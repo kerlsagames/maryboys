@@ -6,6 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { useRoster } from "@/hooks/useSeasonData";
 import { useMemberWinningBets } from "@/hooks/useHistoryData";
+import { useBets, useMemberMap } from "@/hooks/useClubData";
 import { formatKickoff, money } from "@/lib/club";
 
 export const Route = createFileRoute("/_authenticated/recent-wins")({
@@ -25,22 +26,60 @@ export const Route = createFileRoute("/_authenticated/recent-wins")({
   component: RecentWins,
 });
 
+type WinRow = {
+  id: string;
+  memberKey: string | null;
+  name: string;
+  description: string;
+  amount: number;
+  date: string;
+  subtitle: string;
+};
+
 function RecentWins() {
   const allWins = useMemberWinningBets(undefined);
   const roster = useRoster();
-
-  const wins = useMemo(() => {
-    return (allWins.data ?? [])
-      .filter((bet) => bet.bet_date)
-      .sort((a, b) => (b.bet_date ?? "").localeCompare(a.bet_date ?? ""))
-      .slice(0, 10);
-  }, [allWins.data]);
+  const bets = useBets();
+  const { map: profileMap } = useMemberMap();
 
   const nameByKey = useMemo(() => {
     const map = new Map<string, string>();
     for (const member of roster.data ?? []) map.set(member.member_key, member.display_name);
     return map;
   }, [roster.data]);
+
+  const wins = useMemo<WinRow[]>(() => {
+    const historical: WinRow[] = (allWins.data ?? [])
+      .filter((bet) => bet.bet_date)
+      .map((bet) => ({
+        id: `hist-${bet.id}`,
+        memberKey: bet.member_key,
+        name: nameByKey.get(bet.member_key) ?? bet.member_key,
+        description: bet.description,
+        amount: Number(bet.amount),
+        date: bet.bet_date as string,
+        subtitle: `${bet.season_year} season`,
+      }));
+
+    const live: WinRow[] = (bets.data ?? [])
+      .filter((bet) => bet.status === "won")
+      .map((bet) => {
+        const profile = profileMap.get(bet.user_id);
+        return {
+          id: `bet-${bet.id}`,
+          memberKey: profile?.member_key ?? null,
+          name: profile?.display_name ?? "Member",
+          description: bet.selection,
+          amount: Number(bet.actual_return ?? 0),
+          date: bet.settled_at ?? bet.placed_at,
+          subtitle: [bet.event_name, bet.competition ?? bet.sport].filter(Boolean).join(" · ") || "Settled bet",
+        };
+      });
+
+    return [...live, ...historical]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 10);
+  }, [allWins.data, bets.data, nameByKey, profileMap]);
 
   return (
     <AppShell title="Recent wins">
@@ -67,26 +106,32 @@ function RecentWins() {
             No winners logged yet. Someone get up.
           </p>
         ) : null}
-        {wins.map((bet) => (
-          <Link
-            key={bet.id}
-            to="/punter/$member"
-            params={{ member: bet.member_key }}
-            className="grid grid-cols-[1fr_auto] items-start gap-3 border-b border-border/60 px-4 py-3 transition-colors hover:bg-muted/30 last:border-b-0"
-          >
-            <div className="min-w-0">
-              <p className="font-display text-lg leading-tight tracking-wide text-primary">
-                {nameByKey.get(bet.member_key) ?? bet.member_key}
-              </p>
-              <p className="text-sm font-medium">{bet.description}</p>
-              <p className="text-xs text-muted-foreground">{bet.season_year} season</p>
+        {wins.map((bet) => {
+          const inner = (
+            <>
+              <div className="min-w-0">
+                <p className="font-display text-lg leading-tight tracking-wide text-primary">{bet.name}</p>
+                <p className="text-sm font-medium">{bet.description}</p>
+                <p className="text-xs text-muted-foreground">{bet.subtitle}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-base font-semibold text-success">+{money(bet.amount)}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{formatKickoff(bet.date)}</p>
+              </div>
+            </>
+          );
+          const className =
+            "grid grid-cols-[1fr_auto] items-start gap-3 border-b border-border/60 px-4 py-3 transition-colors hover:bg-muted/30 last:border-b-0";
+          return bet.memberKey ? (
+            <Link key={bet.id} to="/punter/$member" params={{ member: bet.memberKey }} className={className}>
+              {inner}
+            </Link>
+          ) : (
+            <div key={bet.id} className={className}>
+              {inner}
             </div>
-            <div className="text-right">
-              <p className="text-base font-semibold text-success">+{money(Number(bet.amount))}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{formatKickoff(bet.bet_date)}</p>
-            </div>
-          </Link>
-        ))}
+          );
+        })}
       </div>
     </AppShell>
   );
