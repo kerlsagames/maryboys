@@ -169,22 +169,42 @@ function Admin() {
       </div>
 
       <section className="mb-8">
-        <h2 className="mb-3 font-display text-2xl tracking-wide">Bets to settle ({queue.length})</h2>
+        <h2 className="mb-1 font-display text-2xl tracking-wide">Bets to settle ({queue.length})</h2>
+        <p className="mb-3 text-xs text-muted-foreground">
+          {flaggedCount
+            ? `${flaggedCount} flagged as needing a look — they're at the top.`
+            : "Nothing flagged. Tap a bet to fix its details."}
+        </p>
         {queue.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing waiting on a result.</p>
         ) : null}
         <div className="space-y-2">
           {queue.map((bet) => (
-            <div key={bet.id} className="rounded-xl border border-border bg-card p-3">
+            <div
+              key={bet.id}
+              className={`rounded-xl border bg-card p-3 ${bet.needs_admin ? "border-warning/60" : "border-border"}`}
+            >
               <p className="text-xs text-muted-foreground">
                 {map.get(bet.user_id)?.display_name ?? "Member"} · {formatKickoff(bet.event_start)}
               </p>
               <p className="mt-0.5 font-medium">{bet.selection}</p>
               <p className="text-xs text-muted-foreground">
                 {money(Number(bet.stake))} @ {odds(Number(bet.odds))}
-                {bet.needs_admin ? " · needs a manual result" : ""}
-                {bet.settlement_note ? ` · ${bet.settlement_note}` : ""}
+                {" · "}
+                {[bet.sport, bet.competition, bet.event_name].filter(Boolean).join(" · ") || "no sport or event"}
               </p>
+              {bet.needs_admin ? (
+                <p className="mt-1 rounded-md bg-warning/10 px-2 py-1 text-xs text-warning">
+                  Flagged{bet.settlement_note ? ` — ${bet.settlement_note}` : ""}
+                </p>
+              ) : bet.settlement_note ? (
+                <p className="mt-1 text-xs text-muted-foreground">{bet.settlement_note}</p>
+              ) : null}
+              <BetFixer
+                bet={bet}
+                saving={busy === `edit-${bet.id}`}
+                onSave={(changes) => void saveDetails(bet.id, changes)}
+              />
               <div className="mt-3 flex gap-2">
                 <Button
                   size="sm"
