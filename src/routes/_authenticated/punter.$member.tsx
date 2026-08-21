@@ -214,8 +214,11 @@ function Punter() {
       entry.collected += Number(bet.amount);
       sports.set(key, entry);
     }
-    const topSports = [...sports.entries()].sort((a, b) => b[1].wins - a[1].wins).slice(0, 3);
-    return { count: bets.length, total, average: total / bets.length, biggest, topSports };
+    const allSports = [...sports.entries()].sort(
+      (a, b) => b[1].wins - a[1].wins || b[1].collected - a[1].collected,
+    );
+    const topSports = allSports.slice(0, 3);
+    return { count: bets.length, total, average: total / bets.length, biggest, topSports, allSports };
   }, [winningBets.data]);
 
 
@@ -572,6 +575,25 @@ function Punter() {
           {(sideBets.data ?? []).length} side bet entries all time.
         </p>
       </Section>
+
+      <Section title="Wins by sport" icon={<Target className="size-4 text-accent" />}>
+        {record && record.allSports.length > 0 ? (
+          <ul className="space-y-1.5">
+            {record.allSports.map(([sport, stats], index) => (
+              <li key={sport} className="flex items-center gap-3 text-sm">
+                <span className="w-5 font-display text-lg leading-none text-muted-foreground">{index + 1}</span>
+                <span className="min-w-0 flex-1 truncate font-medium">{sport}</span>
+                <span className="text-xs text-muted-foreground">
+                  {stats.wins} {stats.wins === 1 ? "win" : "wins"}
+                </span>
+                <span className="w-20 text-right text-success">{money(stats.collected)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">No winning bets logged yet.</p>
+        )}
+      </Section>
     </AppShell>
   );
 }
@@ -603,7 +625,10 @@ const SPORT_PATTERNS: [RegExp, string][] = [
   [/cricket|bbl\b|ipl\b|test\b|t20/i, "Cricket"],
   [/soccer|epl\b|premier league|a-league|champions league|uefa|fifa|world cup/i, "Soccer"],
   [/ufc|mma|boxing|fight/i, "Combat sports"],
-  [/esport|csgo|cs:go|dota|league of legends|lol\b|valorant/i, "Esports"],
+  [
+    /esport|e-sport|csgo|cs:?go|cs2\b|counter[- ]strike|dota|league of legends|\blol\b|\blpl\b|\blck\b|\blec\b|\blcs\b|valorant|overwatch|rocket league|starcraft|call of duty|\bcod\b|bilibili|\bblg\b|weibo gaming|\bjdg\b|\btes\b|\bt1\b|gen\.?\s?g|\bg2\b|fnatic|navi|faze|cloud9|\btsm\b|\bskt\b|worlds\b/i,
+    "Esports",
+  ],
   [/darts/i, "Darts"],
   [/politic|election|novelty|survivor|bachelor/i, "Novelty"],
 ];
