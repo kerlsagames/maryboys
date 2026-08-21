@@ -23,7 +23,7 @@ export type ExtractedBet = {
 const SYSTEM_PROMPT = `You read Australian sportsbook bet slip screenshots (Ladbrokes, Sportsbet, TAB and similar) and return structured JSON.
 
 Rules:
-- Return ONLY a JSON object, no prose, no markdown fences.
+- Return ONLY ONE JSON object, no prose, no markdown fences, and NEVER a JSON array. A multi is still one object: summarise its legs in "selection" separated by " + ".
 - market_type must be one of: "h2h" (match/team to win), "line" (handicap/line), "total" (over/under totals), "multi" (more than one leg), "racing" (horses/greyhounds), "other" (player props, anything else).
 - bet_type is "single" or "multi".
 - line: the handicap or total number as a signed number where relevant, otherwise null.
