@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
+import { BackButton } from "@/components/BackButton";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { useMembers } from "@/hooks/useClubData";
 import {
@@ -315,6 +316,7 @@ function Punter() {
 
   return (
     <AppShell title="Punter profile">
+      <BackButton />
       <header
         className={`relative overflow-hidden rounded-2xl border border-border border-l-4 bg-gradient-to-br from-card via-card to-primary/10 p-5 ${style.edge}`}
       >
