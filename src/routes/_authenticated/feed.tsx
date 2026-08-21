@@ -7,7 +7,6 @@ import { BetCard } from "@/components/BetCard";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useClubSettings, useMemberMap, useBonusCredits, bonusFor } from "@/hooks/useClubData";
-import { usePayments } from "@/hooks/usePayments";
 import { money, monthLabel, monthRange } from "@/lib/club";
 
 import { Progress } from "@/components/ui/progress";
@@ -67,15 +66,6 @@ function MyMonth() {
     0,
   );
 
-  const paymentsQuery = usePayments();
-  const owing = useMemo(() => {
-    // Balance is admin-kept only: the opening figure plus whatever an admin has recorded since.
-    // Bets never move it.
-    const ledger = (paymentsQuery.data ?? [])
-      .filter((payment) => payment.user_id === userId)
-      .reduce((sum, payment) => sum + Number(payment.amount), 0);
-    return -ledger;
-  }, [paymentsQuery.data, userId]);
 
 
   return (
@@ -97,9 +87,8 @@ function MyMonth() {
             Includes {money(bonus)} bonus from the admin — use it before it expires.
           </p>
         ) : null}
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 text-center">
+        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-border pt-4 text-center">
           <Stat label="Potential to collect" value={money(toCollect)} />
-          <Stat label="Owing to the club" value={owing > 0 ? money(owing) : owing < 0 ? `${money(-owing)} credit` : "Square"} />
         </div>
       </section>
 

@@ -1000,6 +1000,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      credit_heado_weekly: { Args: never; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
