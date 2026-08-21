@@ -69,3 +69,68 @@ Rules:
     return null;
   }
 }
+
+/**
+ * Second opinion on the start time only. The fast model regularly flips am/pm or grabs a
+ * finish/settlement time, so a stronger model re-reads the images with one job: the START.
+ */
+export async function verifyEventStart(
+  apiKey: string,
+  images: string[],
+  bet: LookupInput,
+  candidate: string | null,
+): Promise<{ iso: string | null; source: string } | null> {
+  if (!images.length) return null;
+  try {
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-pro",
+        messages: [
+          {
+            role: "system",
+            content: `You read Australian bet slip screenshots and return ONLY when the event STARTS.
+Return ONLY {"event_start": "<ISO 8601 with offset>" | null, "source": "printed" | "countdown" | "knowledge", "read_text": "<the exact date/time text you read, or the countdown>"}.
+Rules:
+- The START time, never a finish, settlement, cash-out or "bet placed" time. Ignore any timestamp of when the bet was placed.
+- Read am/pm exactly as printed. If the slip shows a bare time with no am/pm, decide from the sport's normal schedule (AFL/NRL afternoon–evening, racing 12pm–6pm, European soccer and esports late night/early morning Australian time) and say source "knowledge".
+- A countdown ("9m", "1h 20m", "Starts in 45m", "Live") is relative to the current time given below.
+- Times without a zone are Australia/Melbourne. Include the offset.
+- Multi: use the LATEST leg's start time.
+- If it isn't printed and you can't infer it, return null.`,
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: `Current date and time: ${new Date().toISOString()}. ${
+                  candidate ? `Another reader said ${candidate} — correct it if that's wrong.` : ""
+                }\nContext: ${[bet.sport, bet.competition, bet.event_name, bet.selection].filter(Boolean).join(" · ")}`,
+              },
+              ...images.map((url) => ({ type: "image_url" as const, image_url: { url } })),
+            ],
+          },
+        ],
+      }),
+    });
+    if (!response.ok) return null;
+    const payload = (await response.json()) as { choices?: { message?: { content?: string } }[] };
+    const raw = (payload.choices?.[0]?.message?.content ?? "").replace(/```[a-z]*/gi, "").trim();
+    const slice = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
+    const value = JSON.parse(slice) as { event_start?: unknown; source?: unknown };
+    const iso = typeof value.event_start === "string" ? value.event_start.trim() : "";
+    const source = typeof value.source === "string" ? value.source : "unknown";
+    if (!iso) return { iso: null, source };
+    const when = new Date(iso);
+    if (Number.isNaN(when.getTime())) return { iso: null, source };
+    const now = Date.now();
+    if (when.getTime() < now - 36 * 60 * 60 * 1000) return { iso: null, source };
+    if (when.getTime() > now + 550 * 24 * 60 * 60 * 1000) return { iso: null, source };
+    return { iso: when.toISOString(), source };
+  } catch {
+    return null;
+  }
+}
+
