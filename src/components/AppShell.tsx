@@ -12,7 +12,6 @@ import {
   Wallet,
   TriangleAlert,
   Newspaper,
-  Tags,
   PartyPopper,
 
 } from "lucide-react";
@@ -39,7 +38,6 @@ const MENU = [
   { to: "/feed", label: "My month", icon: Wallet, hint: "Your kitty and your live bets" },
   { to: "/penalties", label: "Penalties", icon: TriangleAlert, hint: "Who missed their $40" },
   { to: "/writeups", label: "Weekly write-ups", icon: Newspaper, hint: "The week that was" },
-  { to: "/team-names", label: "Team names", icon: Tags, hint: "Every name we've ever used" },
   { to: "/extras", label: "Extras", icon: PartyPopper, hint: "Shirt awards, trips and nonsense" },
 ] as const;
 
