@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { Trophy } from "lucide-react";
+import { Trophy, Radio } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
-import { useBets, useMemberMap } from "@/hooks/useClubData";
+import { Button } from "@/components/ui/button";
+import { useRoster } from "@/hooks/useSeasonData";
+import { useMemberWinningBets } from "@/hooks/useHistoryData";
 import { formatKickoff, money } from "@/lib/club";
 
 export const Route = createFileRoute("/_authenticated/recent-wins")({
@@ -24,16 +26,21 @@ export const Route = createFileRoute("/_authenticated/recent-wins")({
 });
 
 function RecentWins() {
-  const bets = useBets();
-  const { map } = useMemberMap();
+  const allWins = useMemberWinningBets(undefined);
+  const roster = useRoster();
 
   const wins = useMemo(() => {
-    const when = (bet: { settled_at: string | null; placed_at: string }) => bet.settled_at ?? bet.placed_at;
-    return (bets.data ?? [])
-      .filter((bet) => bet.status === "won")
-      .sort((a, b) => when(b).localeCompare(when(a)))
+    return (allWins.data ?? [])
+      .filter((bet) => bet.bet_date)
+      .sort((a, b) => (b.bet_date ?? "").localeCompare(a.bet_date ?? ""))
       .slice(0, 10);
-  }, [bets.data]);
+  }, [allWins.data]);
+
+  const nameByKey = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const member of roster.data ?? []) map.set(member.member_key, member.display_name);
+    return map;
+  }, [roster.data]);
 
   return (
     <AppShell title="Recent wins">
@@ -42,9 +49,16 @@ function RecentWins() {
           <Trophy className="size-5" />
           Last {wins.length} winners
         </p>
-        <Link to="/live" className="text-xs font-semibold uppercase tracking-widest text-muted-foreground hover:text-foreground">
-          Live tracker
-        </Link>
+        <Button
+          asChild
+          size="sm"
+          className="gap-1.5 border border-destructive/40 bg-destructive/15 text-destructive shadow-sm hover:bg-destructive/25"
+        >
+          <Link to="/live">
+            <Radio className="size-4" />
+            Live bets
+          </Link>
+        </Button>
       </div>
 
       <div className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
@@ -54,32 +68,24 @@ function RecentWins() {
           </p>
         ) : null}
         {wins.map((bet) => (
-          <div
+          <Link
             key={bet.id}
-            className="grid grid-cols-[1fr_auto] items-start gap-3 border-b border-border/60 px-4 py-3 last:border-b-0"
+            to="/punter/$member"
+            params={{ member: bet.member_key }}
+            className="grid grid-cols-[1fr_auto] items-start gap-3 border-b border-border/60 px-4 py-3 transition-colors hover:bg-muted/30 last:border-b-0"
           >
             <div className="min-w-0">
               <p className="font-display text-lg leading-tight tracking-wide text-primary">
-                {map.get(bet.user_id)?.display_name ?? "Member"}
+                {nameByKey.get(bet.member_key) ?? bet.member_key}
               </p>
-              <p className="text-sm font-medium">{bet.selection}</p>
-              <p className="text-xs text-muted-foreground">
-                {[bet.event_name, bet.competition ?? bet.sport].filter(Boolean).join(" · ") || "—"}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {money(Number(bet.stake))} @ {Number(bet.odds).toFixed(2)}
-                {bet.bet_type !== "single" ? ` · ${bet.bet_type}` : ""}
-              </p>
+              <p className="text-sm font-medium">{bet.description}</p>
+              <p className="text-xs text-muted-foreground">{bet.season_year} season</p>
             </div>
             <div className="text-right">
-              <p className="text-base font-semibold text-success">
-                +{money(Number(bet.actual_return ?? Number(bet.stake) * Number(bet.odds)))}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {formatKickoff(bet.settled_at ?? bet.placed_at)}
-              </p>
+              <p className="text-base font-semibold text-success">+{money(Number(bet.amount))}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{formatKickoff(bet.bet_date)}</p>
             </div>
-          </div>
+          </Link>
         ))}
       </div>
     </AppShell>

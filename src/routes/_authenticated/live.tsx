@@ -39,27 +39,34 @@ function LiveTracker() {
     };
   }, [queryClient]);
 
-  const live = useMemo(
-    () =>
-      (bets.data ?? [])
-        .filter((bet) => bet.status === "pending")
-        .sort((a, b) => {
-          // soonest finish first, bets with no known end date last
-          if (!a.event_start) return 1;
-          if (!b.event_start) return -1;
-          return a.event_start.localeCompare(b.event_start);
-        }),
-    [bets.data],
-  );
+  const { upcoming, futures } = useMemo(() => {
+    const weekMs = 7 * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const pending = (bets.data ?? [])
+      .filter((bet) => bet.status === "pending")
+      .sort((a, b) => {
+        if (!a.event_start) return 1;
+        if (!b.event_start) return -1;
+        return a.event_start.localeCompare(b.event_start);
+      });
+    return {
+      upcoming: pending.filter((bet) => bet.event_start && new Date(bet.event_start).getTime() - now <= weekMs),
+      futures: pending.filter((bet) => !bet.event_start || new Date(bet.event_start).getTime() - now > weekMs),
+    };
+  }, [bets.data]);
 
   return (
     <AppShell title="Live bet tracker">
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 font-display text-2xl tracking-wide text-primary">
           <Radio className="size-5 animate-pulse" />
-          {live.length} bets running
+          {upcoming.length + futures.length} bets running
         </p>
-        <Button asChild variant="outline" size="sm" className="gap-1.5">
+        <Button
+          asChild
+          size="sm"
+          className="gap-1.5 border border-primary/40 bg-primary/15 text-primary shadow-sm hover:bg-primary/25"
+        >
           <Link to="/recent-wins">
             <Trophy className="size-4" />
             Recent wins
@@ -67,88 +74,107 @@ function LiveTracker() {
         </Button>
       </div>
 
-      <div className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
-        <div className="grid grid-cols-[1fr_auto] gap-3 border-b border-border bg-muted/40 px-4 py-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-          <span>Maryboy &amp; bet</span>
-          <span className="text-right">To win / ends</span>
-        </div>
-        {live.length === 0 ? (
-          <p className="py-12 text-center text-sm text-muted-foreground">
-            Nothing running right now. Get something on.
-          </p>
-        ) : null}
-        {live.map((bet) => {
-          const expanded = openId === bet.id;
-          return (
-            <div key={bet.id} className="border-b border-border/60 last:border-b-0">
-              <button
-                type="button"
-                onClick={() => setOpenId(expanded ? null : bet.id)}
-                aria-expanded={expanded}
-                className="grid w-full grid-cols-[1fr_auto] items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40"
-              >
-                <div className="min-w-0">
-                  <p className="font-display text-lg leading-tight tracking-wide text-primary">
-                    {map.get(bet.user_id)?.display_name ?? "Member"}
-                  </p>
-                  <p className={`text-sm font-medium ${expanded ? "" : "truncate"}`}>{bet.selection}</p>
-                  <p className={`text-xs text-muted-foreground ${expanded ? "" : "truncate"}`}>
-                    {[bet.event_name, bet.competition ?? bet.sport].filter(Boolean).join(" · ") || "—"}
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {money(Number(bet.stake))} @ {Number(bet.odds).toFixed(2)}
-                    {bet.bet_type !== "single" ? ` · ${bet.bet_type}` : ""}
-                  </p>
-                </div>
-                <div className="flex items-start gap-1 text-right">
-                  <div>
-                    <p className="text-base font-semibold text-success">
-                      {money(Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)))}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {bet.event_start ? formatKickoff(bet.event_start) : "Date TBC"}
-                    </p>
-                  </div>
-                  <ChevronDown
-                    className={`mt-1 size-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`}
-                  />
-                </div>
-              </button>
+      {["upcoming", "futures"].map((section) => {
+        const isUpcoming = section === "upcoming";
+        const sectionBets = isUpcoming ? upcoming : futures;
+        if (sectionBets.length === 0 && !isUpcoming && upcoming.length === 0) return null;
+        return (
+          <div key={section} className="mt-4">
+            <h3 className="mb-2 flex items-center gap-2 font-display text-sm uppercase tracking-widest text-muted-foreground">
+              {isUpcoming ? (
+                <>
+                  <span className="size-2 rounded-full bg-primary" />
+                  Within the next week
+                </>
+              ) : (
+                <>
+                  <span className="size-2 rounded-full bg-warning" />
+                  Futures (more than a week)
+                </>
+              )}
+            </h3>
+            <div className="overflow-hidden rounded-xl border border-border bg-card">
+              {sectionBets.length === 0 ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">
+                  {isUpcoming ? "Nothing running in the next week." : "No long-term futures running."}
+                </p>
+              ) : (
+                sectionBets.map((bet) => {
+                  const expanded = openId === bet.id;
+                  return (
+                    <div key={bet.id} className="border-b border-border/60 last:border-b-0">
+                      <button
+                        type="button"
+                        onClick={() => setOpenId(expanded ? null : bet.id)}
+                        aria-expanded={expanded}
+                        className="grid w-full grid-cols-[1fr_auto] items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-display text-lg leading-tight tracking-wide text-primary">
+                            {map.get(bet.user_id)?.display_name ?? "Member"}
+                          </p>
+                          <p className={`text-sm font-medium ${expanded ? "" : "truncate"}`}>{bet.selection}</p>
+                          <p className={`text-xs text-muted-foreground ${expanded ? "" : "truncate"}`}>
+                            {[bet.event_name, bet.competition ?? bet.sport].filter(Boolean).join(" · ") || "—"}
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {money(Number(bet.stake))} @ {Number(bet.odds).toFixed(2)}
+                            {bet.bet_type !== "single" ? ` · ${bet.bet_type}` : ""}
+                          </p>
+                        </div>
+                        <div className="flex items-start gap-1 text-right">
+                          <div>
+                            <p className="text-base font-semibold text-success">
+                              {money(Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)))}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {bet.event_start ? formatKickoff(bet.event_start) : "Date TBC"}
+                            </p>
+                          </div>
+                          <ChevronDown
+                            className={`mt-1 size-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`}
+                          />
+                        </div>
+                      </button>
 
-              {expanded ? (
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border/60 bg-muted/20 px-4 py-3 text-xs">
-                  <Detail label="Maryboy" value={map.get(bet.user_id)?.display_name ?? "Member"} />
-                  <Detail label="Bet type" value={bet.bet_type === "multi" ? "Multi" : "Single"} />
-                  <Detail label="Selection" value={bet.selection} full />
-                  <Detail
-                    label="Event"
-                    value={
-                      bet.event_name ||
-                      [bet.home_team, bet.away_team].filter(Boolean).join(" v ") ||
-                      "—"
-                    }
-                    full
-                  />
-                  <Detail label="Sport" value={bet.competition ?? bet.sport ?? "—"} />
-                  <Detail label="Market" value={bet.market_type} />
-                  <Detail label="Stake" value={money(Number(bet.stake))} />
-                  <Detail label="Odds" value={Number(bet.odds).toFixed(2)} />
-                  <Detail
-                    label="To collect"
-                    value={money(Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)))}
-                  />
-                  <Detail
-                    label="Ends"
-                    value={bet.event_start ? formatKickoff(bet.event_start) : "Date TBC"}
-                  />
-                  <Detail label="Placed" value={formatKickoff(bet.placed_at)} />
-                  {bet.needs_admin ? <Detail label="Status" value="With the admin" /> : null}
-                </dl>
-              ) : null}
+                      {expanded ? (
+                        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border/60 bg-muted/20 px-4 py-3 text-xs">
+                          <Detail label="Maryboy" value={map.get(bet.user_id)?.display_name ?? "Member"} />
+                          <Detail label="Bet type" value={bet.bet_type === "multi" ? "Multi" : "Single"} />
+                          <Detail label="Selection" value={bet.selection} full />
+                          <Detail
+                            label="Event"
+                            value={
+                              bet.event_name ||
+                              [bet.home_team, bet.away_team].filter(Boolean).join(" v ") ||
+                              "—"
+                            }
+                            full
+                          />
+                          <Detail label="Sport" value={bet.competition ?? bet.sport ?? "—"} />
+                          <Detail label="Market" value={bet.market_type} />
+                          <Detail label="Stake" value={money(Number(bet.stake))} />
+                          <Detail label="Odds" value={Number(bet.odds).toFixed(2)} />
+                          <Detail
+                            label="To collect"
+                            value={money(Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)))}
+                          />
+                          <Detail
+                            label="Ends"
+                            value={bet.event_start ? formatKickoff(bet.event_start) : "Date TBC"}
+                          />
+                          <Detail label="Placed" value={formatKickoff(bet.placed_at)} />
+                          {bet.needs_admin ? <Detail label="Status" value="With the admin" /> : null}
+                        </dl>
+                      ) : null}
+                    </div>
+                  );
+                })
+              )}
             </div>
-          );
-        })}
-      </div>
+          </div>
+        );
+      })}
     </AppShell>
   );
 }

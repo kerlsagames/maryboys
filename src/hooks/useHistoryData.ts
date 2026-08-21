@@ -78,16 +78,14 @@ export function useMemberSideBets(memberName: string | undefined) {
   });
 }
 
+/** Every winning bet for a single punter, or every winning bet ever when no key is given. */
 export function useMemberWinningBets(memberKey: string | undefined) {
   return useQuery({
-    queryKey: ["member-winning-bets", memberKey],
-    enabled: Boolean(memberKey),
+    queryKey: ["winning-bets", memberKey ?? "all"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("winning_bets")
-        .select("*")
-        .eq("member_key", memberKey!)
-        .order("season_year", { ascending: false });
+      let query = supabase.from("winning_bets").select("*");
+      if (memberKey) query = query.eq("member_key", memberKey);
+      const { data, error } = await query.order("bet_date", { ascending: false });
       if (error) throw error;
       return data;
     },
