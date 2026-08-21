@@ -347,53 +347,53 @@ function Punter() {
             <PlacingCard key={index} index={index} count={count} />
           ))}
         </div>
+      </section>
+
+      <section className="mt-3 rounded-2xl border border-border bg-card p-4">
+        <p className="mb-2 text-xs uppercase tracking-[0.15em] text-muted-foreground">Season by season</p>
         {teamRuns.length > 0 ? (
           <>
-            <div className="mt-3 grid grid-cols-[3.5rem_1fr_auto_auto] gap-x-2 text-[10px] uppercase tracking-wide text-muted-foreground sm:grid-cols-[4.5rem_1fr_auto_auto]">
+            <div className="grid grid-cols-[2.75rem_1fr_3rem_2.5rem_3rem_2.5rem] gap-x-1.5 border-b border-border pb-1 text-[9px] uppercase leading-tight tracking-wide text-muted-foreground sm:grid-cols-[4rem_1fr_4rem_3rem_4rem_3rem] sm:text-[10px]">
               <span>Season</span>
               <span>Team</span>
-              <span className="text-right">Team</span>
-              <span className="text-right">Individual</span>
+              <span className="text-right">Team %</span>
+              <span className="text-right">Team pos</span>
+              <span className="text-right">Ind %</span>
+              <span className="text-right">Ind pos</span>
             </div>
             <ul className="mt-1 space-y-1.5">
               {teamRuns.map((run) => (
                 <li
                   key={`${run.season}-${run.team}`}
-                  className="grid grid-cols-[3.5rem_1fr_auto_auto] items-center gap-x-2 text-sm sm:grid-cols-[4.5rem_1fr_auto_auto]"
+                  className="grid grid-cols-[2.75rem_1fr_3rem_2.5rem_3rem_2.5rem] items-center gap-x-1.5 text-sm sm:grid-cols-[4rem_1fr_4rem_3rem_4rem_3rem]"
                 >
                   <Link
                     to="/season/$season"
                     params={{ season: run.slug }}
-                    className="font-display text-lg tracking-wide text-primary underline-offset-4 hover:underline"
+                    className="font-display text-base tracking-wide text-primary underline-offset-4 hover:underline sm:text-lg"
                   >
                     {run.season}
                   </Link>
                   <span className="min-w-0 truncate">{run.team}</span>
-                  <span className="flex items-center justify-end gap-1.5">
-                    <span className="w-14 text-right text-xs text-muted-foreground">
-                      {run.pct != null ? `${run.pct.toFixed(2)}%` : "—"}
-                    </span>
-                    <Badge
-                      variant="outline"
-                      className={`w-11 shrink-0 justify-center ${
-                        run.position === 1 ? "border-primary/50 bg-primary/15 text-primary" : "border-border"
-                      }`}
-                    >
-                      {ordinal(run.position)}
-                    </Badge>
+                  <span className="text-right text-xs text-muted-foreground">
+                    {run.pct != null ? `${run.pct.toFixed(2)}%` : "—"}
                   </span>
-                  <span className="flex items-center justify-end gap-1.5">
-                    <span className="w-14 text-right text-xs text-muted-foreground">
-                      {run.myPct != null ? `${run.myPct.toFixed(2)}%` : "—"}
-                    </span>
-                    <Badge
-                      variant="outline"
-                      className={`w-11 shrink-0 justify-center ${
-                        run.myPosition === 1 ? "border-primary/50 bg-primary/15 text-primary" : "border-border"
-                      }`}
-                    >
-                      {ordinal(run.myPosition)}
-                    </Badge>
+                  <span
+                    className={`text-right text-xs font-semibold ${
+                      run.position === 1 ? "text-primary" : "text-foreground"
+                    }`}
+                  >
+                    {ordinal(run.position)}
+                  </span>
+                  <span className="text-right text-xs text-muted-foreground">
+                    {run.myPct != null ? `${run.myPct.toFixed(2)}%` : "—"}
+                  </span>
+                  <span
+                    className={`text-right text-xs font-semibold ${
+                      run.myPosition === 1 ? "text-primary" : "text-foreground"
+                    }`}
+                  >
+                    {ordinal(run.myPosition)}
                   </span>
                 </li>
               ))}
@@ -404,6 +404,7 @@ function Punter() {
           <p className="mt-2 text-xs text-muted-foreground">No team ladders recorded yet.</p>
         )}
       </section>
+
 
       {record ? (
         <>
