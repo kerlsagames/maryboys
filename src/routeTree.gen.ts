@@ -31,6 +31,7 @@ import { Route as AuthenticatedExtrasIndexRouteImport } from './routes/_authenti
 import { Route as AuthenticatedExtrasAirlieRouteImport } from './routes/_authenticated/extras.airlie'
 import { Route as AuthenticatedExtrasGalleryRouteImport } from './routes/_authenticated/extras.gallery'
 import { Route as AuthenticatedExtrasPenaltyRouletteRouteImport } from './routes/_authenticated/extras.penalty-roulette'
+import { Route as AuthenticatedExtrasWrapsRouteImport } from './routes/_authenticated/extras.wraps'
 import { Route as AuthenticatedPunterMemberRouteImport } from './routes/_authenticated/punter.$member'
 import { Route as AuthenticatedSeasonSeasonRouteImport } from './routes/_authenticated/season.$season'
 import { Route as AuthenticatedExtrasShirtSeasonRouteImport } from './routes/_authenticated/extras.shirt.$season'
@@ -152,6 +153,12 @@ const AuthenticatedExtrasPenaltyRouletteRoute =
     path: '/extras/penalty-roulette',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedExtrasWrapsRoute =
+  AuthenticatedExtrasWrapsRouteImport.update({
+    id: '/extras/wraps',
+    path: '/extras/wraps',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPunterMemberRoute =
   AuthenticatedPunterMemberRouteImport.update({
     id: '/punter/$member',
@@ -210,6 +217,7 @@ export interface FileRoutesByFullPath {
   '/extras/airlie': typeof AuthenticatedExtrasAirlieRoute
   '/extras/gallery': typeof AuthenticatedExtrasGalleryRoute
   '/extras/penalty-roulette': typeof AuthenticatedExtrasPenaltyRouletteRoute
+  '/extras/wraps': typeof AuthenticatedExtrasWrapsRoute
   '/punter/$member': typeof AuthenticatedPunterMemberRoute
   '/season/$season': typeof AuthenticatedSeasonSeasonRoute
   '/extras/': typeof AuthenticatedExtrasIndexRoute
@@ -239,6 +247,7 @@ export interface FileRoutesByTo {
   '/extras/airlie': typeof AuthenticatedExtrasAirlieRoute
   '/extras/gallery': typeof AuthenticatedExtrasGalleryRoute
   '/extras/penalty-roulette': typeof AuthenticatedExtrasPenaltyRouletteRoute
+  '/extras/wraps': typeof AuthenticatedExtrasWrapsRoute
   '/punter/$member': typeof AuthenticatedPunterMemberRoute
   '/season/$season': typeof AuthenticatedSeasonSeasonRoute
   '/extras': typeof AuthenticatedExtrasIndexRoute
@@ -270,6 +279,7 @@ export interface FileRoutesById {
   '/_authenticated/extras/airlie': typeof AuthenticatedExtrasAirlieRoute
   '/_authenticated/extras/gallery': typeof AuthenticatedExtrasGalleryRoute
   '/_authenticated/extras/penalty-roulette': typeof AuthenticatedExtrasPenaltyRouletteRoute
+  '/_authenticated/extras/wraps': typeof AuthenticatedExtrasWrapsRoute
   '/_authenticated/punter/$member': typeof AuthenticatedPunterMemberRoute
   '/_authenticated/season/$season': typeof AuthenticatedSeasonSeasonRoute
   '/_authenticated/extras/': typeof AuthenticatedExtrasIndexRoute
@@ -301,6 +311,7 @@ export interface FileRouteTypes {
     | '/extras/airlie'
     | '/extras/gallery'
     | '/extras/penalty-roulette'
+    | '/extras/wraps'
     | '/punter/$member'
     | '/season/$season'
     | '/extras/'
@@ -330,6 +341,7 @@ export interface FileRouteTypes {
     | '/extras/airlie'
     | '/extras/gallery'
     | '/extras/penalty-roulette'
+    | '/extras/wraps'
     | '/punter/$member'
     | '/season/$season'
     | '/extras'
@@ -360,6 +372,7 @@ export interface FileRouteTypes {
     | '/_authenticated/extras/airlie'
     | '/_authenticated/extras/gallery'
     | '/_authenticated/extras/penalty-roulette'
+    | '/_authenticated/extras/wraps'
     | '/_authenticated/punter/$member'
     | '/_authenticated/season/$season'
     | '/_authenticated/extras/'
@@ -534,6 +547,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedExtrasPenaltyRouletteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/extras/wraps': {
+      id: '/_authenticated/extras/wraps'
+      path: '/extras/wraps'
+      fullPath: '/extras/wraps'
+      preLoaderRoute: typeof AuthenticatedExtrasWrapsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/punter/$member': {
       id: '/_authenticated/punter/$member'
       path: '/punter/$member'
@@ -598,6 +618,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedExtrasAirlieRoute: typeof AuthenticatedExtrasAirlieRoute
   AuthenticatedExtrasGalleryRoute: typeof AuthenticatedExtrasGalleryRoute
   AuthenticatedExtrasPenaltyRouletteRoute: typeof AuthenticatedExtrasPenaltyRouletteRoute
+  AuthenticatedExtrasWrapsRoute: typeof AuthenticatedExtrasWrapsRoute
   AuthenticatedPunterMemberRoute: typeof AuthenticatedPunterMemberRoute
   AuthenticatedSeasonSeasonRoute: typeof AuthenticatedSeasonSeasonRoute
   AuthenticatedExtrasIndexRoute: typeof AuthenticatedExtrasIndexRoute
@@ -624,6 +645,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedExtrasGalleryRoute: AuthenticatedExtrasGalleryRoute,
   AuthenticatedExtrasPenaltyRouletteRoute:
     AuthenticatedExtrasPenaltyRouletteRoute,
+  AuthenticatedExtrasWrapsRoute: AuthenticatedExtrasWrapsRoute,
   AuthenticatedPunterMemberRoute: AuthenticatedPunterMemberRoute,
   AuthenticatedSeasonSeasonRoute: AuthenticatedSeasonSeasonRoute,
   AuthenticatedExtrasIndexRoute: AuthenticatedExtrasIndexRoute,

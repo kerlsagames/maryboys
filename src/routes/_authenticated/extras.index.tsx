@@ -101,6 +101,15 @@ function ExtrasIndex() {
       hue: "party-1",
     },
     {
+      to: "/extras/wraps",
+      title: "2018-19 season wraps",
+      blurb: "Kerls' end-of-season write-ups for all four teams, reprinted in full.",
+      cta: "4 team wraps",
+      icon: ScrollText,
+      hue: "party-2",
+    },
+
+    {
       to: "/side-bets",
       title: "Side bets",
       blurb: "Tipping comps, sweeps, Brownlow handicaps and the baby betting games.",
