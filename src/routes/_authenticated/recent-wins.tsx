@@ -55,6 +55,7 @@ function RecentWins() {
       .filter((bet) => bet.bet_date && bet.source === "historical")
       .map((bet) => ({
         id: `hist-${bet.id}`,
+        betId: null,
         memberKey: bet.member_key,
         name: nameByKey.get(bet.member_key) ?? bet.member_key,
         description: bet.description,
@@ -69,6 +70,7 @@ function RecentWins() {
         const profile = profileMap.get(bet.user_id);
         return {
           id: `bet-${bet.id}`,
+          betId: bet.id,
           memberKey: profile?.member_key ?? null,
           name: profile?.display_name ?? "Member",
           description: bet.selection,
