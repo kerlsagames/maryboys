@@ -1,0 +1,71 @@
+import { Link, useRouter } from "@tanstack/react-router";
+import { BarChart3, History, MessageSquare, PlusCircle, Trophy, LogOut, Shield } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
+
+const NAV = [
+  { to: "/feed", label: "Bets", icon: BarChart3 },
+  { to: "/leaderboard", label: "Ladder", icon: Trophy },
+  { to: "/new-bet", label: "Add bet", icon: PlusCircle },
+  { to: "/chat", label: "Chat", icon: MessageSquare },
+  { to: "/history", label: "History", icon: History },
+] as const;
+
+export function AppShell({ title, children }: { title: string; children: ReactNode }) {
+  const { profile, isAdmin } = useAuth();
+  const router = useRouter();
+
+  async function signOut() {
+    await supabase.auth.signOut();
+    router.navigate({ to: "/" });
+  }
+
+  return (
+    <div className="min-h-screen bg-background pb-24">
+      <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <p className="font-display text-2xl leading-none tracking-wide text-primary">MARYBOYS</p>
+            <h1 className="text-sm font-medium text-muted-foreground">{title}</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            {isAdmin ? (
+              <Button asChild variant="ghost" size="icon" aria-label="Admin">
+                <Link to="/admin">
+                  <Shield className="size-4" />
+                </Link>
+              </Button>
+            ) : null}
+            <span className="hidden text-sm text-muted-foreground sm:inline">
+              {profile?.display_name ?? ""}
+            </span>
+            <Button variant="ghost" size="icon" aria-label="Sign out" onClick={signOut}>
+              <LogOut className="size-4" />
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-3xl px-4 py-5">{children}</main>
+
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/95 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl">
+          {NAV.map(({ to, label, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              className="flex flex-1 flex-col items-center gap-1 py-3 text-[11px] font-medium text-muted-foreground transition-colors data-[status=active]:text-primary"
+              activeProps={{ "data-status": "active" }}
+            >
+              <Icon className="size-5" />
+              {label}
+            </Link>
+          ))}
+        </div>
+      </nav>
+    </div>
+  );
+}
