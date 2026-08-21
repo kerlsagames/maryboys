@@ -66,6 +66,8 @@ function History() {
   const totals = useSeasonTotals();
   const champions = useMonthlyChampions();
   const winners = useWinningBets();
+  const overall = useOverallWinnings();
+  const overallTotals = useOverallTotals();
 
   const nameFor = useMemo(() => {
     const map = new Map<string, string>();
@@ -97,23 +99,100 @@ function History() {
     return { staked, won, percentage: staked ? (won / staked) * 100 : 0, wins: winners.data?.length ?? 0 };
   }, [perMember, winners.data]);
 
+  const allTime = useMemo(() => {
+    const rows = (overallTotals.data ?? [])
+      .map((row) => {
+        const bet = Number(row.total_bet);
+        const won = Number(row.total_won);
+        const bySeason = new Map<string, number>();
+        for (const season of overall.data ?? []) {
+          if (season.member_key === row.member_key && season.amount !== null) {
+            bySeason.set(season.season_label, Number(season.amount));
+          }
+        }
+        return {
+          key: row.member_key,
+          name: nameFor.get(row.member_key) ?? row.member_key,
+          bet,
+          won,
+          percentage: bet ? (won / bet) * 100 : 0,
+          bySeason,
+        };
+      })
+      .sort((a, b) => b.percentage - a.percentage);
+    const bet = rows.reduce((sum, row) => sum + row.bet, 0);
+    const won = rows.reduce((sum, row) => sum + row.won, 0);
+    return { rows, bet, won, percentage: bet ? (won / bet) * 100 : 0 };
+  }, [overallTotals.data, overall.data, nameFor]);
+
   return (
     <AppShell title="History">
       <div className="mb-4 grid grid-cols-3 gap-2">
-        <Stat label="Club bet" value={money(club.staked)} />
-        <Stat label="Club won" value={money(club.won)} />
-        <Stat label="Return" value={`${club.percentage.toFixed(1)}%`} />
+        <Stat label="All-time bet" value={money(allTime.bet)} />
+        <Stat label="All-time won" value={money(allTime.won)} />
+        <Stat label="Return" value={`${allTime.percentage.toFixed(2)}%`} />
       </div>
 
-      <Tabs defaultValue="winners">
+      <Tabs defaultValue="alltime">
         <TabsList className="w-full">
+          <TabsTrigger value="alltime" className="flex-1">
+            All time
+          </TabsTrigger>
           <TabsTrigger value="winners" className="flex-1">
-            Winning bets
+            {CURRENT_SEASON} wins
           </TabsTrigger>
           <TabsTrigger value="champs" className="flex-1">
-            Monthly champs
+            Champs
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="alltime" className="mt-4 space-y-4">
+          <div className="space-y-2">
+            {allTime.rows.map((row, index) => (
+              <div key={row.key} className="rounded-xl border border-border bg-card p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="w-5 text-center font-display text-lg text-muted-foreground">
+                      {index + 1}
+                    </span>
+                    <div>
+                      <p className="font-display text-xl tracking-wide">{row.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {money(row.bet)} bet · {money(row.won)} won
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`font-semibold ${row.percentage >= 100 ? "text-success" : row.percentage >= 80 ? "text-foreground" : "text-destructive"}`}
+                  >
+                    {row.percentage.toFixed(2)}%
+                  </span>
+                </div>
+                <div className="mt-3 flex gap-1 overflow-x-auto pb-1">
+                  {SEASON_LABELS.map((label) => {
+                    const amount = row.bySeason.get(label);
+                    return (
+                      <div
+                        key={label}
+                        className={`min-w-[58px] shrink-0 rounded-md border px-1.5 py-1 text-center ${
+                          amount === undefined ? "border-border/50 bg-muted/30" : "border-border bg-background"
+                        }`}
+                      >
+                        <p className="text-[10px] text-muted-foreground">{label}</p>
+                        <p className="text-[11px] font-medium">
+                          {amount === undefined ? "—" : amount.toFixed(0)}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Season-by-season winnings since 13-14. Grey squares are seasons a member wasn't in the club.
+          </p>
+        </TabsContent>
 
         <TabsContent value="winners" className="mt-4">
           <p className="mb-3 text-xs text-muted-foreground">
