@@ -104,6 +104,11 @@ function NewBet() {
     }
   }
 
+  /** Admin-only tweak of the extracted slip before it's logged. */
+  function patch(changes: Partial<ExtractedBet>) {
+    setSlip((current) => (current ? { ...current, ...changes } : current));
+  }
+
   async function insertBet(needsAdmin: boolean, note: string | null) {
     if (!userId || !slip) return;
     const stake = Number(slip.stake ?? 0);
