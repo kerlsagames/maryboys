@@ -482,6 +482,33 @@ export type Database = {
           },
         ]
       }
+      notification_preferences: {
+        Row: {
+          bet_placed: boolean
+          bet_won: boolean
+          club_updates: boolean
+          monthly_reminders: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bet_placed?: boolean
+          bet_won?: boolean
+          club_updates?: boolean
+          monthly_reminders?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bet_placed?: boolean
+          bet_won?: boolean
+          club_updates?: boolean
+          monthly_reminders?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string | null
