@@ -46,6 +46,7 @@ function History() {
   const roster = useRoster();
   const overall = useOverallWinnings();
   const overallTotals = useOverallTotals();
+  const seasonTotals = useSeasonTotals();
 
   const nameFor = useMemo(() => {
     const map = new Map<string, string>();
@@ -56,14 +57,19 @@ function History() {
   const allTime = useMemo(() => {
     const rows = (overallTotals.data ?? [])
       .map((row) => {
-        const bet = Number(row.total_bet);
-        const won = Number(row.total_won);
+        // All-time figures include this season's live tally so they move in real time.
+        const current = (seasonTotals.data ?? []).find((entry) => entry.member_key === row.member_key);
+        const currentBet = Number(current?.total_staked ?? 0);
+        const currentWon = Number(current?.total_won ?? 0);
+        const bet = Number(row.total_bet) + currentBet;
+        const won = Number(row.total_won) + currentWon;
         const bySeason = new Map<string, number>();
         for (const season of overall.data ?? []) {
           if (season.member_key === row.member_key && season.amount !== null) {
             bySeason.set(season.season_label, Number(season.amount));
           }
         }
+        if (current) bySeason.set(String(CURRENT_SEASON), currentWon);
         return {
           key: row.member_key,
           name: nameFor.get(row.member_key) ?? row.member_key,
@@ -77,7 +83,8 @@ function History() {
     const bet = rows.reduce((sum, row) => sum + row.bet, 0);
     const won = rows.reduce((sum, row) => sum + row.won, 0);
     return { rows, bet, won, percentage: bet ? (won / bet) * 100 : 0 };
-  }, [overallTotals.data, overall.data, nameFor]);
+  }, [overallTotals.data, overall.data, seasonTotals.data, nameFor]);
+
 
   return (
     <AppShell title="History">
