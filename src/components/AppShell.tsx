@@ -12,6 +12,8 @@ import {
   Wallet,
   TriangleAlert,
   Newspaper,
+  Tags,
+
 } from "lucide-react";
 import type { ReactNode } from "react";
 
