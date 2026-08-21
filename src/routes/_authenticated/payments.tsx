@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/payments")({
   component: Payments,
 });
 
-const PRESETS = [20, 40, 80, 120] as const;
+const PRESETS = [20, 40, 80, 120, 160, 320] as const;
 
 function Payments() {
   const { isAdmin, profile } = useAuth();
@@ -48,6 +48,7 @@ function Payments() {
   const [showAdmin, setShowAdmin] = useState(false);
   const [target, setTarget] = useState<string>("");
   const [amount, setAmount] = useState("");
+  const [other, setOther] = useState(false);
   const [paidOn, setPaidOn] = useState(() => new Date().toISOString().slice(0, 10));
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -87,11 +88,19 @@ function Payments() {
         const linked = profileByKey.get(member.member_key);
         const list = linked ? (paymentsByUser.get(linked.id) ?? []) : [];
         const paid = list.reduce((sum, payment) => sum + Number(payment.amount), 0);
+        // The seeded "Opening balance" row is where everyone started, not a payment they made.
+        const opening = list
+          .filter((payment) => (payment.note ?? "").toLowerCase().includes("opening balance"))
+          .reduce((sum, payment) => sum + Number(payment.amount), 0);
+        const ledger = list.filter(
+          (payment) => !(payment.note ?? "").toLowerCase().includes("opening balance"),
+        );
         const staked = stakedByKey.get(member.member_key) ?? 0;
         return {
           ...member,
           profileId: linked?.id ?? null,
-          payments: list,
+          payments: ledger,
+          opening,
           paid,
           staked,
           owing: dues - paid,
@@ -201,8 +210,16 @@ function Payments() {
 
               {open ? (
                 <div className="border-t border-border px-3 py-2">
+                  <div className="flex items-center justify-between border-b border-border/60 pb-2 text-xs">
+                    <span className="uppercase tracking-[0.16em] text-muted-foreground">Opening balance</span>
+                    <span className={row.opening < 0 ? "font-semibold text-danger-ink" : "font-semibold text-success"}>
+                      {row.opening < 0 ? `${money(-row.opening)} behind` : row.opening > 0 ? `${money(row.opening)} ahead` : "Square"}
+                    </span>
+                  </div>
                   {row.payments.length === 0 ? (
-                    <p className="py-1 text-xs text-muted-foreground">Nothing paid in yet this season.</p>
+                    <p className="py-2 text-xs text-muted-foreground">
+                      No payments recorded yet — everything from here on gets listed below.
+                    </p>
                   ) : (
                     <ul className="divide-y divide-border/60">
                       {row.payments.map((payment) => (
@@ -304,11 +321,42 @@ function Payments() {
 
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {PRESETS.map((preset) => (
-                  <Button key={preset} variant="outline" size="sm" onClick={() => setAmount(String(preset))}>
+                  <Button
+                    key={preset}
+                    variant={!other && amount === String(preset) ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => {
+                      setOther(false);
+                      setAmount(String(preset));
+                    }}
+                  >
                     {money(preset)}
                   </Button>
                 ))}
+                <Button
+                  variant={other ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => {
+                    setOther(true);
+                    setAmount("");
+                  }}
+                >
+                  Other
+                </Button>
               </div>
+              {other ? (
+                <label className="mt-2 block text-xs text-muted-foreground">
+                  Other amount
+                  <Input
+                    className="mt-1"
+                    autoFocus
+                    inputMode="decimal"
+                    placeholder="Type any amount, e.g. 65"
+                    value={amount}
+                    onChange={(event) => setAmount(event.target.value)}
+                  />
+                </label>
+              ) : null}
 
               <label className="mt-2 block text-xs text-muted-foreground">
                 Note (optional)
