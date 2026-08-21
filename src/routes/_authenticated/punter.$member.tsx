@@ -25,6 +25,7 @@ import {
   useMemberSideBets,
   useMemberWinningBets,
   useSeasonHonours,
+  useSeasonLadders,
 } from "@/hooks/useHistoryData";
 import { money, teamStyle } from "@/lib/club";
 import { Badge } from "@/components/ui/badge";
@@ -77,6 +78,7 @@ function Punter() {
   const winningBets = useMemberWinningBets(memberKey);
   const sideBets = useMemberSideBets(name);
   const allWinnings = useOverallWinnings();
+  const ladders = useSeasonLadders();
 
   const current = (seasonTotals.data ?? []).find((row) => row.member_key === memberKey);
 
@@ -230,6 +232,31 @@ function Punter() {
     [sideBets.data],
   );
 
+  /** Where this punter's team finished in each season ladder. */
+  const teamRuns = useMemo(() => {
+    if (!name) return [];
+    return (ladders.data ?? [])
+      .filter((team) =>
+        (team.season_ladder_members ?? []).some((row) => row.member_name === name),
+      )
+      .map((team) => ({
+        season: team.season_label,
+        order: team.season_order,
+        position: team.position,
+        team: team.team_name,
+        pct: team.team_pct == null ? null : Number(team.team_pct),
+      }))
+      .sort((a, b) => b.order - a.order);
+  }, [ladders.data, name]);
+
+  const teamPlacings = useMemo(() => {
+    const counts = [0, 0, 0, 0];
+    for (const run of teamRuns) {
+      if (run.position >= 1 && run.position <= 4) counts[run.position - 1]! += 1;
+    }
+    return counts;
+  }, [teamRuns]);
+
   if (roster.isLoading) {
     return (
       <AppShell title="Punter">
@@ -264,7 +291,8 @@ function Punter() {
         <h2 className={`mt-1 font-display text-5xl leading-none tracking-wide ${style.text}`}>
           {member.display_name}
         </h2>
-        <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-3">
+        <p className="mt-4 font-display text-2xl tracking-wide text-primary">{CURRENT_SEASON} stats</p>
+        <div className="mt-2 flex flex-wrap items-end gap-x-6 gap-y-3">
           <BigFigure label={`${CURRENT_SEASON} return`} value={`${currentPct.toFixed(1)}%`} tone={currentPct >= 100 ? "text-success" : currentPct >= 60 ? "text-foreground" : "text-destructive"} />
           <BigFigure label={`${CURRENT_SEASON} won`} value={money(current?.total_won ?? 0)} tone="text-success" />
           <BigFigure label={`${CURRENT_SEASON} bet`} value={money(current?.total_staked ?? 0)} />
@@ -277,29 +305,49 @@ function Punter() {
         ) : null}
       </header>
 
-      <section className="mt-4 grid grid-cols-4 gap-2">
-        {placings.map((count, index) => (
-          <div
-            key={index}
-            className={`rounded-2xl border p-3 text-center ${
-              index === 0
-                ? "border-primary/50 bg-primary/10"
-                : index === 1
-                  ? "border-border bg-card"
-                  : "border-border bg-card"
-            }`}
-          >
-            <Medal
-              className={`mx-auto size-5 ${
-                index === 0 ? "text-primary" : index === 1 ? "text-muted-foreground" : "text-accent/60"
-              }`}
-            />
-            <p className="mt-1 font-display text-3xl leading-none">{count}</p>
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-              {["1sts", "2nds", "3rds", "4ths"][index]}
-            </p>
-          </div>
-        ))}
+      <h3 className="mb-2 mt-6 font-display text-2xl tracking-wide">Career stats</h3>
+
+      <section className="rounded-2xl border border-border bg-card p-4">
+        <p className="mb-2 text-xs uppercase tracking-[0.15em] text-muted-foreground">
+          Individual finishes
+        </p>
+        <div className="grid grid-cols-4 gap-2">
+          {placings.map((count, index) => (
+            <PlacingCard key={index} index={index} count={count} />
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-3 rounded-2xl border border-border bg-card p-4">
+        <p className="mb-2 text-xs uppercase tracking-[0.15em] text-muted-foreground">Team finishes</p>
+        <div className="grid grid-cols-4 gap-2">
+          {teamPlacings.map((count, index) => (
+            <PlacingCard key={index} index={index} count={count} />
+          ))}
+        </div>
+        {teamRuns.length > 0 ? (
+          <ul className="mt-3 space-y-1.5">
+            {teamRuns.map((run) => (
+              <li key={`${run.season}-${run.team}`} className="flex items-center gap-3 text-sm">
+                <span className="font-display text-lg tracking-wide">{run.season}</span>
+                <span className="min-w-0 flex-1 truncate">{run.team}</span>
+                {run.pct != null ? (
+                  <span className="text-xs text-muted-foreground">{run.pct.toFixed(2)}%</span>
+                ) : null}
+                <Badge
+                  variant="outline"
+                  className={`w-12 shrink-0 justify-center ${
+                    run.position === 1 ? "border-primary/50 bg-primary/15 text-primary" : "border-border"
+                  }`}
+                >
+                  {ordinal(run.position)}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-xs text-muted-foreground">No team ladders recorded yet.</p>
+        )}
       </section>
 
       {record ? (
@@ -307,7 +355,7 @@ function Punter() {
           <section className="mt-4 overflow-hidden rounded-2xl border border-success/40 bg-gradient-to-br from-success/15 via-card to-card p-5">
             <p className="flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-muted-foreground">
               <Flame className="size-3.5 text-success" />
-              Biggest win
+              Career biggest win
             </p>
             <p className="mt-1 font-display text-5xl leading-none text-success">{money(record.biggest.amount)}</p>
             <p className="mt-2 text-sm">
@@ -370,30 +418,72 @@ function Punter() {
         {seasons.length === 0 ? (
           <p className="text-sm text-muted-foreground">No season history recorded.</p>
         ) : (
-          <ul className="space-y-2">
-            {seasons.map((season) => (
-              <li
-                key={season.label}
-                className="flex items-center gap-3 rounded-xl border border-border bg-background/60 px-3 py-2"
-              >
-                <span className="font-display text-xl tracking-wide">{season.label}</span>
-                <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                  {season.team ?? "Team not recorded"}
-                </span>
-                <span className="text-sm text-success">{money(season.amount)}</span>
-                <span className="w-14 text-right text-xs text-muted-foreground">{season.pct.toFixed(1)}%</span>
-                <Badge
-                  variant="outline"
-                  className={`w-12 shrink-0 justify-center ${
-                    season.position === 1 ? "border-primary/50 bg-primary/15 text-primary" : "border-border"
-                  }`}
-                >
-                  {ordinal(season.position)}
-                </Badge>
-              </li>
-            ))}
-          </ul>
+          <Accordion type="multiple" className="w-full">
+            {seasons.map((season) => {
+              const year = yearForLabel(season.label);
+              const bets = (winningBets.data ?? []).filter((bet) => bet.season_year === year);
+              return (
+                <AccordionItem key={season.label} value={season.label}>
+                  <AccordionTrigger className="gap-3">
+                    <span className="flex w-full items-center gap-3 pr-2 text-left">
+                      <span className="font-display text-xl tracking-wide">{season.label}</span>
+                      <span className="min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground">
+                        {season.team ?? "Team not recorded"}
+                      </span>
+                      <span className="text-sm text-success">{money(season.amount)}</span>
+                      <span className="w-14 text-right text-xs font-normal text-muted-foreground">
+                        {season.pct.toFixed(1)}%
+                      </span>
+                      <Badge
+                        variant="outline"
+                        className={`w-12 shrink-0 justify-center ${
+                          season.position === 1 ? "border-primary/50 bg-primary/15 text-primary" : "border-border"
+                        }`}
+                      >
+                        {ordinal(season.position)}
+                      </Badge>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="grid grid-cols-3 gap-2 pb-3 text-center">
+                      <Figure label="Wins" value={String(bets.length)} />
+                      <Figure label="Collected" value={money(season.amount)} tone="text-success" />
+                      <Figure
+                        label="Finished"
+                        value={`${ordinal(season.position)} of ${season.field}`}
+                      />
+                    </div>
+                    {bets.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">No winning bets logged for this season.</p>
+                    ) : (
+                      <ul className="space-y-1.5">
+                        {bets.map((bet) => (
+                          <li key={bet.id} className="flex items-start justify-between gap-3 text-sm">
+                            <span>
+                              {bet.description}
+                              {bet.bet_date ? (
+                                <span className="text-muted-foreground">
+                                  {" "}
+                                  ·{" "}
+                                  {new Date(bet.bet_date).toLocaleDateString("en-AU", {
+                                    day: "numeric",
+                                    month: "short",
+                                  })}
+                                </span>
+                              ) : null}
+                            </span>
+                            <span className="shrink-0 text-success">{money(bet.amount)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
+              );
+            })}
+          </Accordion>
         )}
+        <p className="mt-2 text-xs text-muted-foreground">Tap a season for the full rundown.</p>
       </Section>
 
       <Section title="Winning bets" icon={<DollarSign className="size-4 text-success" />}>
@@ -475,10 +565,38 @@ function seasonLabel(year: number) {
   return `${String(year - 1).slice(2)}-${String(year).slice(2)}`;
 }
 
+/** '13-14' -> 2014, '2023' -> 2023. */
+function yearForLabel(label: string) {
+  const parts = label.split("-");
+  if (parts.length === 2) return 2000 + Number(parts[1]);
+  return Number(label);
+}
+
 function ordinal(position: number) {
   if (position <= 0) return "—";
   const suffix = position % 10 === 1 && position !== 11 ? "st" : position % 10 === 2 && position !== 12 ? "nd" : position % 10 === 3 && position !== 13 ? "rd" : "th";
   return `${position}${suffix}`;
+}
+
+const PLACING_LABELS = ["1sts", "2nds", "3rds", "4ths"] as const;
+const PLACING_STYLES = [
+  { card: "border-primary/50 bg-primary/10", medal: "text-primary" },
+  { card: "border-slate-400/50 bg-slate-400/10", medal: "text-slate-300" },
+  { card: "border-amber-700/50 bg-amber-700/10", medal: "text-amber-600" },
+  { card: "border-border bg-card", medal: "text-muted-foreground" },
+] as const;
+
+function PlacingCard({ index, count }: { index: number; count: number }) {
+  const tone = PLACING_STYLES[index] ?? PLACING_STYLES[3];
+  return (
+    <div className={`rounded-2xl border p-3 text-center ${tone.card}`}>
+      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+        {PLACING_LABELS[index]}
+      </p>
+      <Medal className={`mx-auto mt-1 size-5 ${tone.medal}`} />
+      <p className="mt-1 font-display text-3xl leading-none">{count}</p>
+    </div>
+  );
 }
 
 function BigFigure({ label, value, tone }: { label: string; value: string; tone?: string }) {

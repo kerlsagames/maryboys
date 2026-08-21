@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 
 import { AppShell } from "@/components/AppShell";
@@ -54,31 +54,27 @@ function History() {
   const overallTotals = useOverallTotals();
   const seasonTotals = useSeasonTotals();
 
-  const nameFor = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const member of roster.data ?? []) map.set(member.member_key, member.display_name);
-    return map;
-  }, [roster.data]);
-
   const allTime = useMemo(() => {
-    const rows = (overallTotals.data ?? [])
-      .map((row) => {
+    // Drive off the roster so every current member appears, even brand new ones.
+    const rows = (roster.data ?? [])
+      .map((member) => {
+        const history = (overallTotals.data ?? []).find((row) => row.member_key === member.member_key);
         // All-time figures include this season's live tally so they move in real time.
-        const current = (seasonTotals.data ?? []).find((entry) => entry.member_key === row.member_key);
+        const current = (seasonTotals.data ?? []).find((entry) => entry.member_key === member.member_key);
         const currentBet = Number(current?.total_staked ?? 0);
         const currentWon = Number(current?.total_won ?? 0);
-        const bet = Number(row.total_bet) + currentBet;
-        const won = Number(row.total_won) + currentWon;
+        const bet = Number(history?.total_bet ?? 0) + currentBet;
+        const won = Number(history?.total_won ?? 0) + currentWon;
         const bySeason = new Map<string, number>();
         for (const season of overall.data ?? []) {
-          if (season.member_key === row.member_key && season.amount !== null) {
+          if (season.member_key === member.member_key && season.amount !== null) {
             bySeason.set(season.season_label, Number(season.amount));
           }
         }
         if (current) bySeason.set(String(CURRENT_SEASON), currentWon);
         return {
-          key: row.member_key,
-          name: nameFor.get(row.member_key) ?? row.member_key,
+          key: member.member_key,
+          name: member.display_name,
           bet,
           won,
           percentage: bet ? (won / bet) * 100 : 0,
@@ -89,7 +85,7 @@ function History() {
     const bet = rows.reduce((sum, row) => sum + row.bet, 0);
     const won = rows.reduce((sum, row) => sum + row.won, 0);
     return { rows, bet, won, percentage: bet ? (won / bet) * 100 : 0 };
-  }, [overallTotals.data, overall.data, seasonTotals.data, nameFor]);
+  }, [roster.data, overallTotals.data, overall.data, seasonTotals.data]);
 
 
   return (
@@ -110,7 +106,12 @@ function History() {
         <TabsContent value="alltime" className="mt-4 space-y-4">
           <div className="space-y-2">
             {allTime.rows.map((row, index) => (
-              <div key={row.key} className="rounded-xl border border-border bg-card p-3">
+              <Link
+                key={row.key}
+                to="/punter/$member"
+                params={{ member: row.key }}
+                className="block rounded-xl border border-border bg-card p-3 transition-colors hover:bg-card/70"
+              >
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <span className="w-5 text-center font-display text-lg text-muted-foreground">{index + 1}</span>
@@ -143,7 +144,7 @@ function History() {
                     );
                   })}
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
           <p className="text-xs text-muted-foreground">

@@ -11,6 +11,7 @@ import {
   Shield,
   Wallet,
   TriangleAlert,
+  Newspaper,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -33,6 +34,7 @@ const NAV = [
 const MENU = [
   { to: "/feed", label: "My month", icon: Wallet, hint: "Your kitty and your live bets" },
   { to: "/penalties", label: "Penalties", icon: TriangleAlert, hint: "Who missed their $40" },
+  { to: "/writeups", label: "Weekly write-ups", icon: Newspaper, hint: "The week that was" },
 ] as const;
 
 export function AppShell({ title, children }: { title: string; children: ReactNode }) {
