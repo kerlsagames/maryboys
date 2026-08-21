@@ -33,8 +33,13 @@ If full automatic sync ever matters more than staying on Ladbrokes, Betfair is t
 - Past bets, filterable by member, date, sport, result.
 - Every bet shows the member's name and their slip.
 
-**Settlement and leaderboard**
-- Admin marks each bet Won / Lost / Void / Cash Out with the actual return.
+**Automatic settlement**
+- Each bet is stored as structured data: sport, competition, teams/runners, market type, line, event date and time.
+- After the event start time passes, a scheduled job looks up the final result from a sports results feed and grades the bet itself.
+- It settles immediately: won/lost is set and the return is calculated from stake x odds. The bet shows "auto-settled" plus the score it used, so it can be checked.
+- Auto-gradable: head-to-head/match winner, line/handicap, totals (over/under), and multis where every leg is one of those.
+- Not auto-gradable, so these drop into an admin queue: first scorer and player props, racing, cash outs, voids, and bonus/promo bets. Coverage also varies by sport — mainstream leagues (AFL, NRL, soccer, cricket, major esports) resolve reliably; niche competitions may not have a feed and fall back to the queue.
+- Admin can override any auto-settled bet, and every override is recorded.
 - Leaderboard ranks members on profit/loss, strike rate, ROI, total staked, biggest win.
 - Toggle between this month, this season, all time.
 
