@@ -28,6 +28,7 @@ import {
   useSeasonLadders,
 } from "@/hooks/useHistoryData";
 import { money, teamStyle } from "@/lib/club";
+import { seasonSlug } from "@/lib/seasons";
 import { Badge } from "@/components/ui/badge";
 import {
   Accordion,
