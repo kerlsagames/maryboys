@@ -214,8 +214,11 @@ function Punter() {
       entry.collected += Number(bet.amount);
       sports.set(key, entry);
     }
-    const topSports = [...sports.entries()].sort((a, b) => b[1].wins - a[1].wins).slice(0, 3);
-    return { count: bets.length, total, average: total / bets.length, biggest, topSports };
+    const allSports = [...sports.entries()].sort(
+      (a, b) => b[1].wins - a[1].wins || b[1].collected - a[1].collected,
+    );
+    const topSports = allSports.slice(0, 3);
+    return { count: bets.length, total, average: total / bets.length, biggest, topSports, allSports };
   }, [winningBets.data]);
 
 
