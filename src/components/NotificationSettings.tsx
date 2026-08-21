@@ -37,13 +37,12 @@ export function NotificationSettings() {
   async function update(key: PreferenceKey, checked: boolean) {
     if (!userId) return;
     const current = preferences.data;
-    const row = {
+    const row: Database["public"]["Tables"]["notification_preferences"]["Insert"] = {
       user_id: userId,
-      bet_placed: current?.bet_placed ?? true,
-      bet_won: current?.bet_won ?? true,
-      monthly_reminders: current?.monthly_reminders ?? true,
-      club_updates: current?.club_updates ?? true,
-      [key]: checked,
+      bet_placed: key === "bet_placed" ? checked : (current?.bet_placed ?? true),
+      bet_won: key === "bet_won" ? checked : (current?.bet_won ?? true),
+      monthly_reminders: key === "monthly_reminders" ? checked : (current?.monthly_reminders ?? true),
+      club_updates: key === "club_updates" ? checked : (current?.club_updates ?? true),
     };
     queryClient.setQueryData(["notification-preferences", userId], { ...current, ...row });
     const { error } = await supabase.from("notification_preferences").upsert(row);
