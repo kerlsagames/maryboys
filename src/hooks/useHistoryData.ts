@@ -98,18 +98,31 @@ export function useMemberWinningBets(memberKey: string | undefined) {
   return useQuery({
     queryKey: ["winning-bets", memberKey ?? "all"],
     queryFn: async (): Promise<MemberWin[]> => {
-      let query = supabase.from("winning_bets").select("*");
-      if (memberKey) query = query.eq("member_key", memberKey);
+      // The API caps a single read at 1000 rows, so page through the full
+      // history — otherwise the oldest seasons silently vanish from stats.
+      const PAGE = 1000;
+      const rows: NonNullable<Awaited<ReturnType<typeof fetchPage>>["data"]> = [];
+      async function fetchPage(from: number) {
+        let query = supabase.from("winning_bets").select("*");
+        if (memberKey) query = query.eq("member_key", memberKey);
+        return query.order("bet_date", { ascending: false }).range(from, from + PAGE - 1);
+      }
+      for (let from = 0; ; from += PAGE) {
+        const page = await fetchPage(from);
+        if (page.error) throw page.error;
+        const batch = page.data ?? [];
+        rows.push(...batch);
+        if (batch.length < PAGE) break;
+      }
+      const history = { data: rows };
 
-      const [history, live, profiles] = await Promise.all([
-        query.order("bet_date", { ascending: false }),
+      const [live, profiles] = await Promise.all([
         supabase
           .from("bets")
           .select("id, user_id, selection, event_name, sport, competition, actual_return, settled_at, placed_at")
           .eq("status", "won"),
         supabase.from("profiles").select("id, member_key"),
       ]);
-      if (history.error) throw history.error;
       if (live.error) throw live.error;
       if (profiles.error) throw profiles.error;
 
