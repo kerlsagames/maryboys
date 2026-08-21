@@ -175,6 +175,17 @@ function LiveTracker() {
           </div>
         );
       })}
+
+      <Button
+        asChild
+        size="sm"
+        className="mt-4 w-full gap-1.5 border border-destructive/40 bg-destructive/15 text-destructive shadow-sm hover:bg-destructive/25"
+      >
+        <Link to="/losing-bets">
+          <ThumbsDown className="size-4" />
+          Losing bets
+        </Link>
+      </Button>
     </AppShell>
   );
 }
