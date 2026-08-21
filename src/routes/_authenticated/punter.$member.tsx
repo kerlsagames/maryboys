@@ -344,6 +344,12 @@ function Punter() {
   );
 }
 
+/** Seasons up to 2022 ran October → September, so show them as split years. */
+function seasonLabel(year: number) {
+  if (year > 2022) return String(year);
+  return `${String(year - 1).slice(2)}-${String(year).slice(2)}`;
+}
+
 function Figure({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="rounded-lg border border-border bg-background/60 p-2">
