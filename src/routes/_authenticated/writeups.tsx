@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,6 +30,7 @@ function Writeups() {
   const { map } = useMemberMap();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [weekOf, setWeekOf] = useState(() => new Date().toISOString().slice(0, 10));
   const [body, setBody] = useState("");
