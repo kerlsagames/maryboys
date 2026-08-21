@@ -198,6 +198,38 @@ export type Database = {
           },
         ]
       }
+      chat_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          id: string
+          message_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          emoji: string
+          id?: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       club_members: {
         Row: {
           created_at: string
@@ -429,6 +461,90 @@ export type Database = {
         }
         Relationships: []
       }
+      season_honours: {
+        Row: {
+          best_individual_member: string | null
+          best_individual_pct: number | null
+          biggest_win_amount: number | null
+          biggest_win_member: string | null
+          created_at: string
+          hall_of_shame_member: string | null
+          hall_of_shame_pct: number | null
+          id: string
+          losers: Json
+          losing_pct: number | null
+          losing_team: string | null
+          most_awards_count: number | null
+          most_awards_member: string | null
+          most_penalties_count: number | null
+          most_penalties_member: string | null
+          season_label: string
+          season_order: number
+          shirt_note: string | null
+          shirt_trophy_count: number | null
+          shirt_trophy_member: string | null
+          total_club_pct: number | null
+          total_penalties: number | null
+          winners: Json
+          winning_pct: number | null
+          winning_team: string | null
+        }
+        Insert: {
+          best_individual_member?: string | null
+          best_individual_pct?: number | null
+          biggest_win_amount?: number | null
+          biggest_win_member?: string | null
+          created_at?: string
+          hall_of_shame_member?: string | null
+          hall_of_shame_pct?: number | null
+          id?: string
+          losers?: Json
+          losing_pct?: number | null
+          losing_team?: string | null
+          most_awards_count?: number | null
+          most_awards_member?: string | null
+          most_penalties_count?: number | null
+          most_penalties_member?: string | null
+          season_label: string
+          season_order: number
+          shirt_note?: string | null
+          shirt_trophy_count?: number | null
+          shirt_trophy_member?: string | null
+          total_club_pct?: number | null
+          total_penalties?: number | null
+          winners?: Json
+          winning_pct?: number | null
+          winning_team?: string | null
+        }
+        Update: {
+          best_individual_member?: string | null
+          best_individual_pct?: number | null
+          biggest_win_amount?: number | null
+          biggest_win_member?: string | null
+          created_at?: string
+          hall_of_shame_member?: string | null
+          hall_of_shame_pct?: number | null
+          id?: string
+          losers?: Json
+          losing_pct?: number | null
+          losing_team?: string | null
+          most_awards_count?: number | null
+          most_awards_member?: string | null
+          most_penalties_count?: number | null
+          most_penalties_member?: string | null
+          season_label?: string
+          season_order?: number
+          shirt_note?: string | null
+          shirt_trophy_count?: number | null
+          shirt_trophy_member?: string | null
+          total_club_pct?: number | null
+          total_penalties?: number | null
+          winners?: Json
+          winning_pct?: number | null
+          winning_team?: string | null
+        }
+        Relationships: []
+      }
       season_totals: {
         Row: {
           id: string
@@ -461,6 +577,80 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "club_members"
             referencedColumns: ["member_key"]
+          },
+        ]
+      }
+      side_bet_games: {
+        Row: {
+          category: string
+          created_at: string
+          detail: string | null
+          id: string
+          notes: string | null
+          season_label: string
+          season_order: number
+          title: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          detail?: string | null
+          id?: string
+          notes?: string | null
+          season_label: string
+          season_order: number
+          title: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          detail?: string | null
+          id?: string
+          notes?: string | null
+          season_label?: string
+          season_order?: number
+          title?: string
+        }
+        Relationships: []
+      }
+      side_bet_results: {
+        Row: {
+          created_at: string
+          game_id: string
+          id: string
+          member_name: string
+          placing_label: string | null
+          score: number | null
+          selection: string | null
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          game_id: string
+          id?: string
+          member_name: string
+          placing_label?: string | null
+          score?: number | null
+          selection?: string | null
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          game_id?: string
+          id?: string
+          member_name?: string
+          placing_label?: string | null
+          score?: number | null
+          selection?: string | null
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "side_bet_results_game_id_fkey"
+            columns: ["game_id"]
+            isOneToOne: false
+            referencedRelation: "side_bet_games"
+            referencedColumns: ["id"]
           },
         ]
       }
