@@ -43,6 +43,16 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
             <h1 className="text-sm font-medium text-muted-foreground">{title}</h1>
           </div>
           <div className="flex items-center gap-2">
+            <Button asChild variant="ghost" size="icon" aria-label="Champions">
+              <Link to="/champions">
+                <Crown className="size-4" />
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="icon" aria-label="Side bets">
+              <Link to="/side-bets">
+                <Dice5 className="size-4" />
+              </Link>
+            </Button>
             <Button asChild variant="ghost" size="icon" aria-label="Weekly write-ups">
               <Link to="/writeups">
                 <Newspaper className="size-4" />
