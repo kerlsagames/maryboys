@@ -41,6 +41,8 @@ function Payments() {
   const members = useMembers();
   const totals = useSeasonTotals();
   const payments = usePayments();
+  const settings = useClubSettings();
+
 
   const [expanded, setExpanded] = useState<string | null>(null);
   const [showAdmin, setShowAdmin] = useState(false);
