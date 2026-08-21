@@ -137,7 +137,12 @@ function RecentWins() {
                 <p className="mt-1 text-xs text-muted-foreground">{formatKickoff(bet.date)}</p>
               </div>
             </div>
-            {bet.betId ? <BetResultControls betId={bet.betId} status="won" amount={bet.amount} /> : null}
+            {bet.betId ? (
+              <>
+                <BetReactions betId={bet.betId} />
+                <BetResultControls betId={bet.betId} status="won" amount={bet.amount} />
+              </>
+            ) : null}
           </div>
         ))}
       </div>
