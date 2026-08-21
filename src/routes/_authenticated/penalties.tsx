@@ -47,6 +47,7 @@ function Penalties() {
   const [openBook, setOpenBook] = useState(false);
   const [target, setTarget] = useState("");
   const [reason, setReason] = useState("");
+  const [isSuper, setIsSuper] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
 
