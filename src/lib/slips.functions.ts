@@ -94,13 +94,25 @@ export const extractBetSlip = createServerFn({ method: "POST" })
         choices?: { message?: { content?: string } }[];
       };
       const raw = payload.choices?.[0]?.message?.content ?? "";
-      const json = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
+      // Strip markdown fences, then take the outermost object OR array — the model
+      // sometimes returns an array of bets/legs instead of one object.
+      const body = raw.replace(/```[a-z]*/gi, "").trim();
+      const objStart = body.indexOf("{");
+      const arrStart = body.indexOf("[");
+      const useArray = arrStart !== -1 && (objStart === -1 || arrStart < objStart);
+      const slice = useArray
+        ? body.slice(arrStart, body.lastIndexOf("]") + 1)
+        : body.slice(objStart, body.lastIndexOf("}") + 1);
+      let value: unknown;
       try {
-        return JSON.parse(json) as Record<string, unknown>;
+        value = JSON.parse(slice);
       } catch {
-        console.error("slip extraction returned unparseable content", model, raw.slice(0, 400));
+        console.error("slip extraction returned unparseable content", model, body.slice(0, 400));
         return null;
       }
+      if (Array.isArray(value)) return combineLegs(value as Record<string, unknown>[]);
+      return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
+
     }
 
     const readable = (candidate: Record<string, unknown> | null) => {
