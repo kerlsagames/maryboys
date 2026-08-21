@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Dice5, Palmtree, PartyPopper, Shirt, Sparkles, Tags } from "lucide-react";
+import { useState } from "react";
+import { Dice5, Images, Palmtree, PartyPopper, Shirt, Sparkles, Tags } from "lucide-react";
 
-import { AppShell } from "@/components/AppShell";
+import { ExtrasPage } from "@/components/ExtrasPage";
 import { SHIRT_SEASONS } from "@/lib/shirtAwards";
 
 export const Route = createFileRoute("/_authenticated/extras/")({
@@ -11,10 +12,10 @@ export const Route = createFileRoute("/_authenticated/extras/")({
       {
         name: "description",
         content:
-          "The fun stuff: shirt award nomination archives, trip legends, side bets and every team name the Maryboys have ever used.",
+          "The fun stuff: shirt award nomination archives, trip legends, the club gallery, side bets and every team name the Maryboys have ever used.",
       },
       { property: "og:title", content: "Extras — Maryboys Punters Club" },
-      { property: "og:description", content: "Shirt awards, trips, side bets and team names." },
+      { property: "og:description", content: "Shirt awards, trips, gallery, side bets and team names." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -53,8 +54,27 @@ const HUE: Record<Tile["hue"], { text: string; border: string; glow: string; bar
   },
 };
 
+/** Little bit of fairground nonsense the boys can poke at. */
+const TAGLINES = [
+  "No kitty. No ladder. No rules.",
+  "Where the receipts live.",
+  "Nominations open. Dignity closed.",
+  "15 seasons of poor decisions.",
+  "Gamble irresponsibly.",
+];
+
 function ExtrasIndex() {
+  const [spin, setSpin] = useState(0);
+
   const tiles: Tile[] = [
+    {
+      to: "/extras/gallery",
+      title: "Club gallery",
+      blurb: "Every stubby holder, the Kerlsbrokes ads and the Fonzarelli merch range.",
+      cta: "Tap to blow them up",
+      icon: Images,
+      hue: "party-2",
+    },
     ...SHIRT_SEASONS.map((season, i) => ({
       to: "/extras/shirt/$season",
       params: { season: season.slug },
@@ -91,54 +111,58 @@ function ExtrasIndex() {
   ];
 
   return (
-    <AppShell title="Extras">
-      <div className="-mx-4 -my-5 min-h-[70vh] bg-party-bg px-4 py-5 text-party-ink">
-        <header className="relative overflow-hidden rounded-3xl border border-party-1/40 bg-gradient-to-br from-party-1/35 via-party-bg to-party-2/30 p-6">
-          <Sparkles className="pointer-events-none absolute -right-6 -top-6 size-32 rotate-12 text-party-3/30" />
-          <p className="text-[11px] font-bold uppercase tracking-[0.32em] text-party-2">
-            No kitty. No ladder.
-          </p>
-          <h1 className="mt-1 flex items-center gap-2 font-display text-4xl tracking-wide text-party-ink">
-            <PartyPopper className="size-8 text-party-3" />
-            Extras
-          </h1>
-          <p className="mt-2 max-w-md text-sm text-party-ink/75">
-            Shirt award archives, trip legends, side bets and the team name hall of filth.
-          </p>
-        </header>
+    <ExtrasPage
+      skin="carnival"
+      back={false}
+      title="Extras"
+      kicker="Off the record"
+      decoration={
+        <>
+          <Sparkles className="pointer-events-none absolute -right-8 top-2 size-40 rotate-12 text-party-3/20" />
+          <PartyPopper className="pointer-events-none absolute -left-6 bottom-6 size-32 -rotate-12 text-party-1/15" />
+        </>
+      }
+    >
+      <button
+        type="button"
+        onClick={() => setSpin((value) => (value + 1) % TAGLINES.length)}
+        className="mb-5 inline-flex items-center gap-2 rounded-full border border-party-2/50 bg-party-card px-4 py-2 text-left text-sm text-party-ink transition hover:border-party-2 active:scale-95"
+      >
+        <PartyPopper className="size-4 shrink-0 text-party-3" />
+        <span className="skin-sub">{TAGLINES[spin]}</span>
+      </button>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {tiles.map((tile) => {
-            const hue = HUE[tile.hue];
-            const Icon = tile.icon;
-            return (
-              <Link
-                key={tile.title}
-                to={tile.to}
-                params={tile.params as never}
-                className={`group relative overflow-hidden rounded-3xl border bg-party-card p-5 transition-all hover:-translate-y-1 hover:shadow-2xl ${hue.border}`}
-              >
-                <span className={`absolute inset-x-0 top-0 h-1.5 ${hue.bar}`} />
-                <span
-                  className={`pointer-events-none absolute -bottom-10 -right-10 size-32 rounded-full blur-2xl transition-opacity group-hover:opacity-100 ${hue.glow} opacity-60`}
-                />
-                <Icon
-                  className={`size-8 transition-transform group-hover:-rotate-12 group-hover:scale-110 ${hue.text}`}
-                />
-                <h2 className="mt-3 font-display text-2xl tracking-wide text-party-ink">{tile.title}</h2>
-                <p className="mt-1 text-xs text-party-ink/70">{tile.blurb}</p>
-                <p className={`mt-4 text-[11px] font-bold uppercase tracking-[0.18em] ${hue.text}`}>
-                  {tile.cta} →
-                </p>
-              </Link>
-            );
-          })}
-        </div>
-
-        <p className="mt-6 text-center text-[11px] uppercase tracking-[0.24em] text-party-ink/50">
-          Maryboys · off the record
-        </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {tiles.map((tile) => {
+          const hue = HUE[tile.hue];
+          const Icon = tile.icon;
+          return (
+            <Link
+              key={tile.title}
+              to={tile.to}
+              params={tile.params as never}
+              className={`group relative overflow-hidden rounded-3xl border bg-party-card p-5 transition-all duration-300 hover:-translate-y-1.5 hover:rotate-[-0.6deg] hover:shadow-2xl ${hue.border}`}
+            >
+              <span className={`absolute inset-x-0 top-0 h-1.5 ${hue.bar}`} />
+              <span
+                className={`pointer-events-none absolute -bottom-10 -right-10 size-32 rounded-full opacity-50 blur-2xl transition-opacity group-hover:opacity-100 ${hue.glow}`}
+              />
+              <Icon
+                className={`size-8 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110 ${hue.text}`}
+              />
+              <h2 className="skin-title mt-3 text-2xl text-party-ink">{tile.title}</h2>
+              <p className="mt-1 text-xs text-party-ink/70">{tile.blurb}</p>
+              <p className={`mt-4 text-[11px] font-bold uppercase tracking-[0.18em] ${hue.text}`}>
+                {tile.cta} →
+              </p>
+            </Link>
+          );
+        })}
       </div>
-    </AppShell>
+
+      <p className="mt-6 text-center text-[11px] uppercase tracking-[0.24em] text-party-ink/50">
+        Maryboys · off the record
+      </p>
+    </ExtrasPage>
   );
 }
