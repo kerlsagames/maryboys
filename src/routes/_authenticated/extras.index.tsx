@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Dice5, Images, Palmtree, PartyPopper, Shirt, Sparkles, Tags } from "lucide-react";
+import { Dice5, Images, Palmtree, PartyPopper, ScrollText, Shirt, Sparkles, Tags } from "lucide-react";
 
 import { ExtrasPage } from "@/components/ExtrasPage";
 import { SHIRT_SEASONS } from "@/lib/shirtAwards";
@@ -100,6 +100,15 @@ function ExtrasIndex() {
       icon: Dice5,
       hue: "party-1",
     },
+    {
+      to: "/extras/wraps",
+      title: "2018-19 season wraps",
+      blurb: "Kerls' end-of-season write-ups for all four teams, reprinted in full.",
+      cta: "4 team wraps",
+      icon: ScrollText,
+      hue: "party-2",
+    },
+
     {
       to: "/side-bets",
       title: "Side bets",

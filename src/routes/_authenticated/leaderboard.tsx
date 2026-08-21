@@ -220,6 +220,10 @@ function Leaderboard() {
         </TabsContent>
       </Tabs>
 
+      <p className="mt-6 text-center text-xs uppercase tracking-[0.18em] text-muted-foreground">
+        Click a player to see individual statistics
+      </p>
     </AppShell>
+
   );
 }

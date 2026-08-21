@@ -146,6 +146,32 @@ function Penalties() {
   const clean = superRows.filter((row) => row.count === 0).length;
   const maxCount = Math.max(1, worst?.count ?? 1);
 
+  /** History leaderboard = 2013–2023 records plus everything logged live this season. */
+  const allTimeRows = useMemo(() => {
+    const live = new Map<string, number>();
+    for (const member of roster.data ?? []) {
+      const booked = (supers.data ?? []).filter((p) => p.member_key === member.member_key).length;
+      const missed = rows.find((row) => row.member_key === member.member_key)?.penalties ?? 0;
+      const total = booked + missed;
+      if (total > 0) live.set(member.display_name, total);
+    }
+    const merged = new Map<string, { member: string; count: number; live: number }>();
+    for (const row of ALL_TIME_PENALTIES) {
+      merged.set(row.member, { member: row.member, count: row.count, live: 0 });
+    }
+    for (const [name, count] of live) {
+      const existing = merged.get(name);
+      if (existing) {
+        existing.count += count;
+        existing.live = count;
+      } else {
+        merged.set(name, { member: name, count, live: count });
+      }
+    }
+    return [...merged.values()].sort((a, b) => b.count - a.count || a.member.localeCompare(b.member));
+  }, [roster.data, supers.data, rows]);
+
+
   async function addPenalty() {
     if (!target) return;
     setBusy("add");
@@ -410,11 +436,11 @@ function Penalties() {
           <section>
             <h2 className="font-display text-2xl tracking-wide">All-time penalty leaderboard</h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Every recorded penalty from 2013–14 to 2023 added together.
+              Every recorded penalty from 2013–14 to 2023, plus this season's live tally.
             </p>
             <ol className="mt-3 overflow-hidden rounded-xl border border-border bg-card">
-              {ALL_TIME_PENALTIES.map((row, index) => {
-                const top = ALL_TIME_PENALTIES[0]?.count ?? 1;
+              {allTimeRows.map((row, index) => {
+                const top = allTimeRows[0]?.count ?? 1;
                 return (
                   <li
                     key={row.member}
@@ -443,9 +469,11 @@ function Penalties() {
                     </span>
                     <span className="shrink-0 text-right">
                       <strong className="font-display text-xl tracking-wide text-danger-ink">{row.count}</strong>
-                      <span className="block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                        {row.seasons} {row.seasons === 1 ? "season" : "seasons"}
-                      </span>
+                      {row.live > 0 ? (
+                        <span className="block text-[10px] uppercase tracking-[0.14em] text-primary">
+                          +{row.live} in 2026
+                        </span>
+                      ) : null}
                     </span>
                   </li>
                 );
@@ -455,6 +483,7 @@ function Penalties() {
           <section>
             <h2 className="font-display text-2xl tracking-wide">Season tallies</h2>
             <p className="mt-1 text-xs text-muted-foreground">Recorded penalties from 2013–14 through to 2023.</p>
+
             <div className="mt-3 space-y-3">
               {ALL_PENALTY_SEASONS.map((season) => {
                 const ranked = Object.entries(season.counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
