@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 
-export type ExtrasSkin = "carnival" | "neon" | "tropical" | "felt" | "newsprint" | "typewriter";
+export type ExtrasSkin = "carnival" | "neon" | "tropical" | "felt" | "newsprint" | "typewriter" | "funhouse" | "mourning";
 
 /**
  * Every Extras page runs its own skin — different surface, ink and display face —

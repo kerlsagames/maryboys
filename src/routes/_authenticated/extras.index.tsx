@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Boxes, Dice5, Images, Palmtree, PartyPopper, ScrollText, Shirt, Sparkles, Tags } from "lucide-react";
+import { Boxes, CloudRain, Dice5, Images, Palmtree, PartyPopper, ScrollText, Shirt, Smile, Sparkles, Tags } from "lucide-react";
 
 import { ExtrasPage } from "@/components/ExtrasPage";
 import { SHIRT_SEASONS } from "@/lib/shirtAwards";
@@ -67,6 +67,22 @@ function ExtrasIndex() {
   const [spin, setSpin] = useState(0);
 
   const tiles: Tile[] = [
+    {
+      to: "/extras/smiles",
+      title: "Pics to make you smile",
+      blurb: "A random pic from the club bank every time you tap. Upload your own — no moderation.",
+      cta: "More smiles",
+      icon: Smile,
+      hue: "party-3",
+    },
+    {
+      to: "/extras/cry",
+      title: "Pics to make you cry",
+      blurb: "One photo. One loss. Enter quietly.",
+      cta: "R.I.P Kerlsisgay 2026",
+      icon: CloudRain,
+      hue: "party-2",
+    },
     {
       to: "/extras/figurines",
       title: "Action figurines",
@@ -157,7 +173,7 @@ function ExtrasIndex() {
         <span className="skin-sub">{TAGLINES[spin]}</span>
       </button>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         {tiles.map((tile) => {
           const hue = HUE[tile.hue];
           const Icon = tile.icon;
@@ -166,18 +182,18 @@ function ExtrasIndex() {
               key={tile.title}
               to={tile.to}
               params={tile.params as never}
-              className={`group relative overflow-hidden rounded-3xl border bg-party-card p-5 transition-all duration-300 hover:-translate-y-1.5 hover:rotate-[-0.6deg] hover:shadow-2xl ${hue.border}`}
+              className={`group relative overflow-hidden rounded-3xl border bg-party-card p-3.5 transition-all sm:p-5 duration-300 hover:-translate-y-1.5 hover:rotate-[-0.6deg] hover:shadow-2xl ${hue.border}`}
             >
               <span className={`absolute inset-x-0 top-0 h-1.5 ${hue.bar}`} />
               <span
                 className={`pointer-events-none absolute -bottom-10 -right-10 size-32 rounded-full opacity-50 blur-2xl transition-opacity group-hover:opacity-100 ${hue.glow}`}
               />
               <Icon
-                className={`size-8 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110 ${hue.text}`}
+                className={`size-7 sm:size-8 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110 ${hue.text}`}
               />
-              <h2 className="skin-title mt-3 text-2xl text-party-ink">{tile.title}</h2>
-              <p className="mt-1 text-xs text-party-ink/70">{tile.blurb}</p>
-              <p className={`mt-4 text-[11px] font-bold uppercase tracking-[0.18em] ${hue.text}`}>
+              <h2 className="skin-title mt-3 text-xl leading-tight text-party-ink sm:text-2xl">{tile.title}</h2>
+              <p className="mt-1 text-[11px] leading-snug text-party-ink/70 sm:text-xs">{tile.blurb}</p>
+              <p className={`mt-3 text-[10px] font-bold uppercase tracking-[0.16em] sm:mt-4 sm:text-[11px] ${hue.text}`}>
                 {tile.cta} →
               </p>
             </Link>

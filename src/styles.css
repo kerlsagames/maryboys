@@ -234,6 +234,40 @@
 }
 .skin-typewriter .skin-title { font-family: var(--font-typewriter); color: oklch(0.88 0.14 85); }
 
+/* Funhouse — pics to make you smile. Bright, silly, bouncy. */
+.skin-funhouse {
+  background:
+    radial-gradient(circle at 15% 10%, oklch(0.9 0.16 95 / 35%), transparent 55%),
+    radial-gradient(circle at 85% 80%, oklch(0.85 0.15 200 / 35%), transparent 55%),
+    linear-gradient(180deg, oklch(0.32 0.09 320), oklch(0.2 0.06 300));
+  color: oklch(0.97 0.02 320);
+}
+.skin-funhouse .skin-title { font-family: var(--font-marker); color: oklch(0.92 0.16 95); }
+.skin-funhouse .skin-sub { font-family: var(--font-retro); color: oklch(0.88 0.13 200); }
+
+/* Mourning — pics to make you cry. Grey, still, drizzling. */
+.skin-mourning {
+  background: linear-gradient(180deg, oklch(0.19 0.006 260), oklch(0.11 0.004 260));
+  color: oklch(0.72 0.008 260);
+}
+.skin-mourning .skin-title {
+  font-family: var(--font-typewriter);
+  color: oklch(0.82 0.01 260);
+  letter-spacing: 0.06em;
+}
+.skin-mourning .skin-sub { font-family: var(--font-typewriter); color: oklch(0.55 0.01 260); }
+@keyframes extras-weep {
+  0% { transform: translateY(-8px); opacity: 0; }
+  20% { opacity: 0.5; }
+  100% { transform: translateY(90px); opacity: 0; }
+}
+.extras-weep { animation: extras-weep 5s ease-in infinite; }
+@keyframes extras-breathe {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.9; }
+}
+.extras-breathe { animation: extras-breathe 6s ease-in-out infinite; }
+
 /* Shared little bits of life. */
 @keyframes extras-bob {
   0%, 100% { transform: translateY(0); }
