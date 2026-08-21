@@ -152,7 +152,7 @@ function Leaderboard() {
                   </p>
                 ) : null}
               </div>
-            </div>
+            </Link>
           ))}
         </TabsContent>
 
