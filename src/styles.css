@@ -64,6 +64,13 @@
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-turf: var(--turf);
+  --color-danger-ink: var(--danger-ink);
+  --color-party-1: var(--party-1);
+  --color-party-2: var(--party-2);
+  --color-party-3: var(--party-3);
+  --color-party-ink: var(--party-ink);
+  --color-party-bg: var(--party-bg);
+  --color-party-card: var(--party-card);
   --font-display: "Bebas Neue", "Barlow", system-ui, sans-serif;
   --font-sans: "Barlow", system-ui, sans-serif;
 }
