@@ -119,12 +119,233 @@ function Penalties() {
   const currentMonth = months[0];
   const atRisk = rows.filter((row) => row.perMonth[0] && row.perMonth[0].short > 0);
 
+  /** Super penalty ladder for the current season — worst offender up top. */
+  const superRows = useMemo(() => {
+    const byKey = new Map<string, typeof supers.data>();
+    for (const penalty of supers.data ?? []) {
+      const list = byKey.get(penalty.member_key) ?? [];
+      list.push(penalty);
+      byKey.set(penalty.member_key, list);
+    }
+    return (roster.data ?? [])
+      .filter((member) => member.team !== "Alumni")
+      .map((member) => {
+        const list = byKey.get(member.member_key) ?? [];
+        return { ...member, count: list.length, list };
+      })
+      .sort((a, b) => b.count - a.count || a.display_name.localeCompare(b.display_name));
+  }, [roster.data, supers.data]);
+
+  const superTotal = superRows.reduce((sum, row) => sum + row.count, 0);
+  const worst = superRows[0];
+  const clean = superRows.filter((row) => row.count === 0).length;
+  const maxCount = Math.max(1, worst?.count ?? 1);
+
+  async function addPenalty() {
+    if (!target) return;
+    setBusy("add");
+    try {
+      const { error } = await supabase.from("club_penalties").insert({
+        member_key: target,
+        season_year: CURRENT_SEASON,
+        reason: reason.trim() || null,
+        created_by: userId,
+      });
+      if (error) throw error;
+      await queryClient.invalidateQueries({ queryKey: ["club-penalties"] });
+      setReason("");
+      toast.success("Super penalty recorded.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't record that penalty.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function removePenalty(id: string) {
+    setBusy(id);
+    try {
+      const { error } = await supabase.from("club_penalties").delete().eq("id", id);
+      if (error) throw error;
+      await queryClient.invalidateQueries({ queryKey: ["club-penalties"] });
+      toast.success("Penalty wiped.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't remove that penalty.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <AppShell title="Penalties">
       <h1 className="font-display text-3xl tracking-wide">Penalties</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         Everyone has to put {money(allowance)} through each month. Don't get it on and the month closes as a penalty.
       </p>
+
+      <section className="mt-5 overflow-hidden rounded-2xl border border-border bg-gradient-to-b from-primary/10 via-card to-card">
+        <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
+          <div>
+            <p className="flex items-center gap-1.5 font-display text-2xl tracking-wide">
+              <Gavel className="size-5 text-primary" />
+              Super penalties
+            </p>
+            <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
+              Season {CURRENT_SEASON} · {superTotal} handed out
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">Squeaky clean</p>
+            <p className="font-display text-xl tracking-wide text-success">
+              {clean}/{superRows.length}
+            </p>
+          </div>
+        </div>
+
+        <ol className="divide-y divide-border/60">
+          {superRows.map((row, index) => {
+            const style = teamStyle(row.team);
+            const open = expanded === row.member_key;
+            const leader = row.count > 0 && row.count === maxCount;
+            return (
+              <li key={row.member_key}>
+                <button
+                  type="button"
+                  onClick={() => setExpanded(open ? null : row.member_key)}
+                  className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition ${
+                    leader ? "bg-destructive/10" : ""
+                  }`}
+                >
+                  <span
+                    className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                      leader
+                        ? "bg-destructive text-destructive-foreground"
+                        : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {index + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={`flex items-center gap-1.5 font-display text-lg tracking-wide ${style.text}`}>
+                      {row.display_name}
+                      {leader ? <Crown className="size-4 text-destructive" /> : null}
+                    </span>
+                    <span className="mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <span
+                        className={`block h-full rounded-full ${row.count > 0 ? "bg-destructive" : "bg-success/60"}`}
+                        style={{ width: `${Math.max((row.count / maxCount) * 100, row.count > 0 ? 12 : 4)}%` }}
+                      />
+                    </span>
+                  </span>
+                  <span
+                    className={`shrink-0 rounded-full border px-2.5 py-1 text-sm font-semibold ${
+                      row.count > 0
+                        ? "border-destructive/40 bg-destructive/15 text-destructive"
+                        : "border-success/40 bg-success/10 text-success"
+                    }`}
+                  >
+                    {row.count}
+                  </span>
+                </button>
+
+                {open ? (
+                  <div className="border-t border-border/60 bg-background/40 px-4 py-2">
+                    {row.list.length === 0 ? (
+                      <p className="py-1 text-xs text-muted-foreground">Clean sheet. For now.</p>
+                    ) : (
+                      <ul className="divide-y divide-border/50">
+                        {row.list.map((penalty) => (
+                          <li key={penalty.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                            <div className="min-w-0">
+                              <p className="truncate">{penalty.reason ?? "No reason given"}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {new Date(`${penalty.occurred_on}T00:00:00`).toLocaleDateString("en-AU", {
+                                  day: "numeric",
+                                  month: "short",
+                                })}
+                              </p>
+                            </div>
+                            {canSteward ? (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-8 text-muted-foreground"
+                                disabled={busy === penalty.id}
+                                onClick={() => removePenalty(penalty.id)}
+                                aria-label="Remove penalty"
+                              >
+                                {busy === penalty.id ? (
+                                  <Loader2 className="size-4 animate-spin" />
+                                ) : (
+                                  <Trash2 className="size-4" />
+                                )}
+                              </Button>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      {canSteward ? (
+        <section className="mt-4">
+          <Button
+            variant={openBook ? "secondary" : "default"}
+            className="w-full"
+            onClick={() => setOpenBook((value) => !value)}
+          >
+            <Gavel className="mr-2 size-4" />
+            Add penalty
+          </Button>
+
+          {openBook ? (
+            <div className="mt-3 rounded-2xl border border-border bg-card p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Who's copping it
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {superRows.map((row) => (
+                  <button
+                    key={row.member_key}
+                    type="button"
+                    onClick={() => setTarget(row.member_key)}
+                    className={`rounded-full border px-3 py-1.5 text-sm transition ${
+                      target === row.member_key
+                        ? "border-primary bg-primary/15 text-primary"
+                        : "border-border bg-background text-foreground"
+                    }`}
+                  >
+                    {row.display_name}
+                  </button>
+                ))}
+              </div>
+
+              <label className="mt-3 block text-xs text-muted-foreground">
+                Reason
+                <Textarea
+                  className="mt-1"
+                  rows={3}
+                  placeholder="What did they do?"
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                />
+              </label>
+
+              <Button className="mt-3 w-full" disabled={!target || busy === "add"} onClick={addPenalty}>
+                {busy === "add" ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
+                Give super penalty
+              </Button>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
 
       {currentMonth ? (
         <section className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
