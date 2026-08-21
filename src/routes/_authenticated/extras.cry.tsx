@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Droplet } from "lucide-react";
 
 import { ExtrasPage } from "@/components/ExtrasPage";
-import ripAsset from "@/assets/extras/smiles/Screenshot_20260822-082915.png.asset.json";
+import ripAsset from "@/assets/extras/cry/Screenshot_20260822-082915.png.asset.json";
 
 export const Route = createFileRoute("/_authenticated/extras/cry")({
   head: () => ({
