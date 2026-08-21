@@ -92,7 +92,7 @@ export function useWinningBets(season = CURRENT_SEASON) {
         source: "historical",
       }));
 
-      const settled: SeasonWin[] = (live.data ?? [])
+      const settled = (live.data ?? [])
         .map((bet) => {
           const memberKey = keyFor.get(bet.user_id);
           if (!memberKey) return null;
