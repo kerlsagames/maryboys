@@ -6,6 +6,8 @@ import { AppShell } from "@/components/AppShell";
 import {
   CURRENT_SEASON,
   useMonthlyChampions,
+  useOverallTotals,
+  useOverallWinnings,
   useRoster,
   useSeasonTotals,
   useWinningBets,
@@ -13,6 +15,24 @@ import {
 import { money } from "@/lib/club";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+const SEASON_LABELS = [
+  "13-14",
+  "14-15",
+  "15-16",
+  "16-17",
+  "17-18",
+  "18-19",
+  "19-20",
+  "20-21",
+  "21-22",
+  "2023",
+  "2024",
+  "2025",
+  "2026",
+  "2027",
+  "2028",
+];
 
 const MONTHS = [
   "January",
