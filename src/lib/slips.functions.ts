@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { combineLegs } from "@/lib/slips.parse";
-import { lookupEventStart } from "@/lib/slips.lookup.server";
+import { lookupEventStart, verifyEventStart } from "@/lib/slips.lookup.server";
 
 
 export type ExtractedBet = {
@@ -32,7 +32,8 @@ Rules:
 - sport, competition and event_name must NEVER be null when you can work them out. Read the market/heading text on the slip, and otherwise infer from the selection using your own knowledge: an AFL player named in a Brownlow/Coleman/Rising Star market is sport "AFL" with competition and event_name like "AFL Brownlow 2026"; an NRL market is "NRL"; a soccer market names its league. Only leave them null if the slip is truly unreadable, and then add a warning.
 - selection: exactly what was backed, e.g. "Richmond Tigers", "Under 42.5", "Nick Daicos 25+ disposals".
 - stake and odds as plain numbers (odds in decimal form).
-- event_start: ISO 8601 with timezone. Work it out in this order: (1) a printed date/time on the slip (assume Australia/Melbourne when a time has no zone); (2) a countdown or relative timer on the slip such as "9m", "1h 20m", "Starts in 45m", "Live" or a clock icon with minutes next to it — add that offset to the current time given below (treat "Live"/"In play" as the current time); (3) your own knowledge of the event — for a season-long award or futures market (e.g. Brownlow Medal, Rising Star, premiership, Grand Final) use the known presentation/decision date for that year, and for a scheduled fixture, esports match or tournament use the known date of that match. Only return null when none of these work, and add a warning saying so.
+- event_start: the ISO 8601 time (with timezone) when the event STARTS — never a finish time, settlement time, cash-out time, or the timestamp of when the bet was placed. Work it out in this order: (1) a printed date/time on the slip, read the am/pm exactly as shown (assume Australia/Melbourne when a time has no zone; if a bare time has no am/pm, choose the half of the day that matches how that sport is normally scheduled and warn that it was inferred); (2) a countdown or relative timer on the slip such as "9m", "1h 20m", "Starts in 45m", "Live" or a clock icon with minutes next to it — add that offset to the current time given below (treat "Live"/"In play" as the current time); (3) your own knowledge of the event — for a season-long award or futures market (e.g. Brownlow Medal, Rising Star, premiership, Grand Final) use the known presentation/decision date for that year, and for a scheduled fixture, esports match or tournament use the known date of that match. Only return null when none of these work, and add a warning saying so.
+- event_start_text: copy the exact date/time or countdown text you read off the slip (e.g. "Sat 22 Aug 7:54am" or "9m"), or null if there wasn't one.
 - Esports slips (CS2, Dota 2, League of Legends, Valorant, Rocket League, EA FC) almost always show a countdown rather than a date — use the countdown rule above rather than returning null.
 - Racing slips (horses, greyhounds, harness): always capture the track/venue and race number in event_name, e.g. "Flemington R7" or "Randwick R4 + Sandown R2" for a multi, and put the runner names (with saddlecloth numbers if shown) in selection. competition is the code, e.g. "Thoroughbred racing", "Greyhounds". Race meetings run to a published schedule, so if the slip shows no time, work out when the next meeting at that track is from the venue name and add a warning that it was inferred.
 - When you infer rather than read the date, add a warning like "Event start estimated from the 9m countdown on the slip".
@@ -161,6 +162,29 @@ export const extractBetSlip = createServerFn({ method: "POST" })
       : [];
 
     let eventStart = str(parsed["event_start"]);
+
+    // Always get a second opinion on the start time from the stronger model reading the
+    // same images — the fast model flips am/pm and sometimes grabs a finish time.
+    const verified = await verifyEventStart(apiKey, images, base, eventStart);
+    if (verified?.iso) {
+      const first = eventStart ? new Date(eventStart).getTime() : NaN;
+      const second = new Date(verified.iso).getTime();
+      const gapHours = Number.isFinite(first) ? Math.abs(first - second) / 3_600_000 : Infinity;
+      if (!Number.isFinite(first) || gapHours > 0.5) {
+        eventStart = verified.iso;
+        if (Number.isFinite(first)) {
+          warnings.push(
+            gapHours > 11 && gapHours < 13
+              ? "Two readings of the start time disagreed by 12 hours (am/pm) — using the checked one, confirm it's right."
+              : "Start time corrected on a second read — double-check it.",
+          );
+        }
+      }
+      if (verified.source === "knowledge") {
+        warnings.push("Start time inferred from the fixture, not printed on the slip — double-check it.");
+      }
+    }
+
     if (!eventStart) {
       // The slip didn't print a start time — look the fixture up instead of leaving it blank.
       const looked = await lookupEventStart(apiKey, base);
@@ -169,6 +193,15 @@ export const extractBetSlip = createServerFn({ method: "POST" })
         warnings.push("Event start looked up from the fixture list — double-check it.");
       }
     }
+
+    // A freshly placed bet can't have started long ago; flag rather than silently mis-settle.
+    if (eventStart) {
+      const when = new Date(eventStart).getTime();
+      if (Number.isFinite(when) && when < Date.now() - 6 * 60 * 60 * 1000) {
+        warnings.push("The start time reads as already well past — check it before saving.");
+      }
+    }
+
 
     return {
       ...base,

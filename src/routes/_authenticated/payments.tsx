@@ -7,10 +7,12 @@ import { ChevronDown, Loader2, Trash2, Wallet } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { useMembers } from "@/hooks/useClubData";
+import { useMembers, useClubSettings } from "@/hooks/useClubData";
 import { CURRENT_SEASON, useRoster, useSeasonTotals } from "@/hooks/useSeasonData";
 import { usePayments } from "@/hooks/usePayments";
 import { money, teamStyle } from "@/lib/club";
+import { seasonDues } from "@/lib/dues";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -39,6 +41,8 @@ function Payments() {
   const members = useMembers();
   const totals = useSeasonTotals();
   const payments = usePayments();
+  const settings = useClubSettings();
+
 
   const [expanded, setExpanded] = useState<string | null>(null);
   const [showAdmin, setShowAdmin] = useState(false);
@@ -73,6 +77,9 @@ function Payments() {
     return map;
   }, [payments.data]);
 
+  /** Flat monthly dues for the season so far — placing a bet never changes what you owe. */
+  const dues = seasonDues(CURRENT_SEASON, Number(settings.data?.monthly_allowance ?? 40));
+
   const rows = useMemo(() => {
     return (roster.data ?? [])
       .filter((member) => member.team !== "Alumni")
@@ -87,11 +94,12 @@ function Payments() {
           payments: list,
           paid,
           staked,
-          owing: staked - paid,
+          owing: dues - paid,
         };
       })
       .sort((a, b) => b.owing - a.owing || a.display_name.localeCompare(b.display_name));
-  }, [roster.data, profileByKey, paymentsByUser, stakedByKey]);
+  }, [roster.data, profileByKey, paymentsByUser, stakedByKey, dues]);
+
 
   const totalOwed = rows.reduce((sum, row) => sum + Math.max(row.owing, 0), 0);
   const square = rows.filter((row) => row.owing <= 0).length;
@@ -139,8 +147,10 @@ function Payments() {
     <AppShell title="Payments">
       <h1 className="font-display text-3xl tracking-wide">Payments</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        What everyone's put through this season against what they've paid in. Square up with Aram and it'll show here.
+        Monthly club dues ({money(Number(settings.data?.monthly_allowance ?? 40))} a month) against what everyone's
+        paid in. Placing bets doesn't change this. Square up with Aram and it'll show here.
       </p>
+
 
       <div className="mt-4 grid grid-cols-3 gap-2">
         <Card label="Owed to club" value={money(totalOwed)} tone="destructive" />
