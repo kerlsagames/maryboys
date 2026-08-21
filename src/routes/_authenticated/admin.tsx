@@ -54,7 +54,22 @@ function Admin() {
   );
   const flaggedCount = pending.filter((bet) => bet.needs_admin).length;
 
-  async function saveDetails(betId: string, changes: Record<string, unknown>) {
+  async function saveDetails(
+    betId: string,
+    changes: {
+      sport?: string | null;
+      competition?: string | null;
+      event_name?: string | null;
+      selection?: string;
+      stake?: number;
+      odds?: number;
+      potential_return?: number | null;
+      event_start?: string | null;
+      bet_type?: string;
+      needs_admin?: boolean;
+      settlement_note?: string | null;
+    },
+  ) {
     setBusy(`edit-${betId}`);
     try {
       const { error } = await supabase.from("bets").update(changes).eq("id", betId);
