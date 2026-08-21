@@ -575,6 +575,25 @@ function Punter() {
           {(sideBets.data ?? []).length} side bet entries all time.
         </p>
       </Section>
+
+      <Section title="Wins by sport" icon={<Target className="size-4 text-accent" />}>
+        {record && record.allSports.length > 0 ? (
+          <ul className="space-y-1.5">
+            {record.allSports.map(([sport, stats], index) => (
+              <li key={sport} className="flex items-center gap-3 text-sm">
+                <span className="w-5 font-display text-lg leading-none text-muted-foreground">{index + 1}</span>
+                <span className="min-w-0 flex-1 truncate font-medium">{sport}</span>
+                <span className="text-xs text-muted-foreground">
+                  {stats.wins} {stats.wins === 1 ? "win" : "wins"}
+                </span>
+                <span className="w-20 text-right text-success">{money(stats.collected)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">No winning bets logged yet.</p>
+        )}
+      </Section>
     </AppShell>
   );
 }
