@@ -4,7 +4,7 @@ import { Crown, DollarSign, Flame, Shirt, Star, TriangleAlert, Trophy } from "lu
 import { AppShell } from "@/components/AppShell";
 import { useSeasonHonours, honourMembers } from "@/hooks/useHistoryData";
 import { useRoster } from "@/hooks/useSeasonData";
-import { money, teamStyle } from "@/lib/club";
+import { money } from "@/lib/club";
 import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/_authenticated/champions")({
@@ -27,7 +27,6 @@ function Champions() {
   const honours = useSeasonHonours();
   const roster = useRoster();
 
-  const teamOf = new Map((roster.data ?? []).map((member) => [member.display_name, member.team] as const));
   const keyOf = new Map((roster.data ?? []).map((member) => [member.display_name, member.member_key] as const));
 
   function PunterName({ name, pct }: { name: string; pct?: number | null }) {
