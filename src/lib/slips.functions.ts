@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { combineLegs } from "@/lib/slips.parse";
 import { lookupEventStart, verifyEventStart } from "@/lib/slips.lookup.server";
+import { findFixtureStart } from "@/lib/fixtures.server";
 
 
 export type ExtractedBet = {
@@ -185,14 +186,29 @@ export const extractBetSlip = createServerFn({ method: "POST" })
       }
     }
 
+    // The draw beats any reading of the slip: look the actual fixture up and trust it.
+    const fixture = await findFixtureStart(base);
+    if (fixture) {
+      const current = eventStart ? new Date(eventStart).getTime() : NaN;
+      const real = new Date(fixture.iso).getTime();
+      const gapHours = Number.isFinite(current) ? Math.abs(current - real) / 3_600_000 : Infinity;
+      if (!Number.isFinite(current) || gapHours > 0.5) {
+        eventStart = fixture.iso;
+        warnings.push(
+          `Start time set from the fixture list (${fixture.event}${fixture.league ? `, ${fixture.league}` : ""}).`,
+        );
+      }
+    }
+
     if (!eventStart) {
-      // The slip didn't print a start time — look the fixture up instead of leaving it blank.
+      // No fixture match and the slip didn't print a start time — fall back to the model.
       const looked = await lookupEventStart(apiKey, base);
       if (looked) {
         eventStart = looked;
         warnings.push("Event start looked up from the fixture list — double-check it.");
       }
     }
+
 
     // A freshly placed bet can't have already started. When the read says otherwise the
     // date was misread, so throw it away and work the fixture out from the draw instead.

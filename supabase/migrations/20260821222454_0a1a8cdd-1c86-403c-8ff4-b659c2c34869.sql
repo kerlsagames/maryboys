@@ -1,0 +1,2 @@
+update public.bets set event_start = '2026-08-22T06:15:00+00' where id = '1a1b4f67-b8cd-4e4e-8585-e1c3d1fa9df0';
+update public.bet_legs set event_start = case when selection ilike '%bulldogs%' then '2026-08-22T06:15:00+00'::timestamptz else '2026-08-22T03:15:00+00'::timestamptz end where bet_id = '1a1b4f67-b8cd-4e4e-8585-e1c3d1fa9df0';

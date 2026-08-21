@@ -1,0 +1,230 @@
+/**
+ * Real fixture lookup (TheSportsDB) so start times come from the actual draw
+ * rather than a model's memory of it.
+ */
+
+type FixtureInput = {
+  sport: string | null;
+  competition: string | null;
+  event_name: string | null;
+  selection: string | null;
+  home_team: string | null;
+  away_team: string | null;
+};
+
+export type FixtureHit = {
+  iso: string;
+  event: string;
+  league: string | null;
+};
+
+function apiKey() {
+  return process.env["SPORTSDB_API_KEY"] ?? "3";
+}
+
+const STOP_WORDS = new Set([
+  "to",
+  "win",
+  "the",
+  "and",
+  "line",
+  "multi",
+  "head",
+  "vs",
+  "v",
+  "at",
+  "over",
+  "under",
+  "draw",
+  "any",
+  "first",
+  "anytime",
+  "goal",
+  "scorer",
+  "double",
+  "chance",
+  "handicap",
+  "margin",
+  "total",
+  "points",
+  "match",
+  "result",
+  "final",
+  "medal",
+  "leg",
+]);
+
+/** Pull plausible team names out of the slip text. */
+function candidateTeams(bet: FixtureInput): string[] {
+  const out: string[] = [];
+  const push = (value: string | null | undefined) => {
+    const clean = (value ?? "")
+      .replace(/[()]/g, " ")
+      .replace(/[-+]\s?\d+(\.\d+)?/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (clean.length >= 3) out.push(clean);
+  };
+
+  push(bet.home_team);
+  push(bet.away_team);
+
+  for (const raw of [bet.event_name, bet.selection]) {
+    if (!raw) continue;
+    for (const leg of raw.split(/[\n;,+]|\s+\+\s+/)) {
+      for (const side of leg.split(/\s+(?:vs?\.?|@|versus)\s+/i)) {
+        const words = side
+          .split(/\s+/)
+          .filter((word) => word.length > 2 && !STOP_WORDS.has(word.toLowerCase()) && !/^\d/.test(word));
+        if (words.length) push(words.join(" "));
+      }
+    }
+  }
+
+  const seen = new Set<string>();
+  return out.filter((name) => {
+    const key = name.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function sportHint(bet: FixtureInput): string | null {
+  const text = `${bet.sport ?? ""} ${bet.competition ?? ""}`.toLowerCase();
+  if (/afl|australian rules|aussie rules/.test(text)) return "Australian Football";
+  if (/nrl|rugby league/.test(text)) return "Rugby";
+  if (/rugby union|super rugby/.test(text)) return "Rugby";
+  if (/soccer|football|epl|premier league|a-league|uefa|champions/.test(text)) return "Soccer";
+  if (/nba|basketball|nbl/.test(text)) return "Basketball";
+  if (/nfl|american football/.test(text)) return "American Football";
+  if (/cricket|bbl|test|odi|t20/.test(text)) return "Cricket";
+  if (/tennis|atp|wta/.test(text)) return "Tennis";
+  if (/baseball|mlb/.test(text)) return "Baseball";
+  if (/ice hockey|nhl/.test(text)) return "Ice Hockey";
+  if (/esport|league of legends|dota|cs2|counter-strike|valorant/.test(text)) return "Esports";
+  return null;
+}
+
+async function getJson(url: string): Promise<Record<string, unknown> | null> {
+  try {
+    const response = await fetch(url, { headers: { Accept: "application/json" } });
+    if (!response.ok) return null;
+    return (await response.json()) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+function normalise(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/football club|fc|afc|club|the /g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function tokens(value: string) {
+  return normalise(value).split(" ").filter((word) => word.length > 2);
+}
+
+/** Does this fixture name look like it involves the given team text? */
+function mentions(eventName: string, team: string) {
+  const eventTokens = new Set(tokens(eventName));
+  const teamTokens = tokens(team);
+  if (!teamTokens.length) return false;
+  return teamTokens.some((token) => eventTokens.has(token));
+}
+
+/** Common short names used on slips vs how the fixture list spells them. */
+const AFL_ALIASES: Record<string, string> = {
+  carlton: "Carlton Football Club",
+  fremantle: "Fremantle Football Club",
+  freo: "Fremantle Football Club",
+  collingwood: "Collingwood Football Club",
+  essendon: "Essendon Football Club",
+  richmond: "Richmond Football Club",
+  hawthorn: "Hawthorn Football Club",
+  geelong: "Geelong Cats",
+  melbourne: "Melbourne Football Club",
+  "north melbourne": "North Melbourne Football Club",
+  kangaroos: "North Melbourne Football Club",
+  "st kilda": "St Kilda Football Club",
+  saints: "St Kilda Football Club",
+  bulldogs: "Western Bulldogs",
+  "western bulldogs": "Western Bulldogs",
+  "port adelaide": "Port Adelaide Football Club",
+  adelaide: "Adelaide Crows",
+  crows: "Adelaide Crows",
+  "west coast": "West Coast Eagles",
+  eagles: "West Coast Eagles",
+  sydney: "Sydney Swans",
+  swans: "Sydney Swans",
+  gws: "Greater Western Sydney Giants",
+  giants: "Greater Western Sydney Giants",
+  brisbane: "Brisbane Lions",
+  lions: "Brisbane Lions",
+  "gold coast": "Gold Coast Suns",
+  suns: "Gold Coast Suns",
+};
+
+/**
+
+ * Look each team in the bet up in the fixture list and return the LATEST upcoming
+ * fixture that matches, i.e. the leg that settles last.
+ */
+export async function findFixtureStart(bet: FixtureInput): Promise<FixtureHit | null> {
+  const teams = candidateTeams(bet).slice(0, 6);
+  if (!teams.length) return null;
+  const hint = sportHint(bet);
+  const now = Date.now();
+  const hits: FixtureHit[] = [];
+
+  for (const team of teams) {
+    // Australian clubs are usually listed with their full name ("Carlton Football Club"),
+    // so try a few spellings before giving up on a leg.
+    const variants = [team, `${team} Football Club`, `${team} FC`, AFL_ALIASES[normalise(team)] ?? ""].filter(Boolean);
+    let match: Record<string, string> | undefined;
+    for (const variant of variants) {
+      const search = await getJson(
+        `https://www.thesportsdb.com/api/v1/json/${apiKey()}/searchteams.php?t=${encodeURIComponent(variant)}`,
+      );
+      const found = (search?.["teams"] as Record<string, string>[] | null) ?? [];
+      if (!found.length) continue;
+      match =
+        found.find((candidate) => {
+          if (hint && candidate["strSport"] !== hint) return false;
+          return mentions(candidate["strTeam"] ?? "", team);
+        }) ?? (hint ? found.find((candidate) => candidate["strSport"] === hint) : found[0]);
+      if (match?.["idTeam"]) break;
+    }
+    if (!match?.["idTeam"]) continue;
+
+
+
+    const upcoming = await getJson(
+      `https://www.thesportsdb.com/api/v1/json/${apiKey()}/eventsnext.php?id=${match["idTeam"]}`,
+    );
+    const events = (upcoming?.["events"] as Record<string, string>[] | null) ?? [];
+    for (const event of events) {
+      const stamp = event["strTimestamp"];
+      if (!stamp) continue;
+      // TheSportsDB timestamps are UTC without a zone marker.
+      const when = new Date(`${stamp.replace(" ", "T")}${/[zZ]|[+-]\d\d:?\d\d$/.test(stamp) ? "" : "Z"}`);
+      if (Number.isNaN(when.getTime())) continue;
+      if (when.getTime() < now - 3 * 60 * 60 * 1000) continue;
+      if (when.getTime() > now + 400 * 24 * 60 * 60 * 1000) continue;
+      if (!mentions(event["strEvent"] ?? "", team)) continue;
+      hits.push({
+        iso: when.toISOString(),
+        event: event["strEvent"] ?? "",
+        league: event["strLeague"] ?? null,
+      });
+      break; // nearest upcoming fixture for this team
+    }
+  }
+
+  if (!hits.length) return null;
+  // Latest leg decides when the whole bet can be settled.
+  return hits.reduce((latest, hit) => (new Date(hit.iso) > new Date(latest.iso) ? hit : latest));
+}
