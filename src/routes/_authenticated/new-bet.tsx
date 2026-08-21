@@ -207,7 +207,7 @@ function NewBet() {
             <Row
               label="Event"
               value={
-                slip.event_name ??
+                slip.event_name ||
                 [slip.home_team, slip.away_team].filter(Boolean).join(" v ") ||
                 slip.competition ||
                 "—"
