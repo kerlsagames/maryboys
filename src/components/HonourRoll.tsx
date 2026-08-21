@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Crown, DollarSign, Flame, Shirt, Star, TriangleAlert, Trophy } from "lucide-react";
 
-import { useSeasonHonours, honourMembers } from "@/hooks/useHistoryData";
+import { useSeasonHonours, honourMembers, useSeasonLadders } from "@/hooks/useHistoryData";
 import { useRoster } from "@/hooks/useSeasonData";
 import { money } from "@/lib/club";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +9,15 @@ import { Badge } from "@/components/ui/badge";
 /** The club's season-by-season honour board, shared by the History tab and the Champions page. */
 export function HonourRoll({ showIntro = true }: { showIntro?: boolean }) {
   const honours = useSeasonHonours();
+  const ladders = useSeasonLadders();
   const roster = useRoster();
+
+  const laddersBySeason = new Map<string, NonNullable<typeof ladders.data>>();
+  for (const team of ladders.data ?? []) {
+    const list = laddersBySeason.get(team.season_label) ?? [];
+    list.push(team);
+    laddersBySeason.set(team.season_label, list);
+  }
 
   const keyOf = new Map((roster.data ?? []).map((member) => [member.display_name, member.member_key] as const));
 
@@ -92,6 +100,43 @@ export function HonourRoll({ showIntro = true }: { showIntro?: boolean }) {
                         </span>
                       ))}
                     </div>
+                  </div>
+                ) : null}
+
+                {(laddersBySeason.get(season.season_label) ?? []).length > 1 ? (
+                  <div className="mt-3 overflow-hidden rounded-xl border border-border">
+                    <p className="border-b border-border bg-background/60 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                      {season.season_label} ladder
+                    </p>
+                    <ul className="divide-y divide-border/60">
+                      {(laddersBySeason.get(season.season_label) ?? []).map((team) => (
+                        <li key={team.id} className="px-3 py-2.5">
+                          <div className="flex items-baseline justify-between gap-3">
+                            <p className="font-medium">
+                              <span className="mr-2 text-xs text-muted-foreground">{team.position}.</span>
+                              {team.team_name}
+                            </p>
+                            {team.team_pct != null ? (
+                              <span className="text-sm font-semibold text-primary">
+                                {Number(team.team_pct).toFixed(2)}%
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {[...team.season_ladder_members]
+                              .sort((a, b) => a.sort_order - b.sort_order)
+                              .map((entry, index) => (
+                                <span
+                                  key={`${entry.member_name}-${index}`}
+                                  className="rounded-full border border-border bg-background/60 px-2.5 py-1 text-xs"
+                                >
+                                  <PunterName name={entry.member_name} pct={entry.member_pct} />
+                                </span>
+                              ))}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 ) : null}
 

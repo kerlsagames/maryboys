@@ -166,6 +166,39 @@ export type Database = {
         }
         Relationships: []
       }
+      bonus_credits: {
+        Row: {
+          amount: number
+          created_at: string
+          expires_at: string
+          granted_by: string | null
+          id: string
+          note: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          expires_at?: string
+          granted_by?: string | null
+          id?: string
+          note?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          expires_at?: string
+          granted_by?: string | null
+          id?: string
+          note?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       chat_messages: {
         Row: {
           bet_id: string | null
@@ -545,6 +578,77 @@ export type Database = {
           winners?: Json
           winning_pct?: number | null
           winning_team?: string | null
+        }
+        Relationships: []
+      }
+      season_ladder_members: {
+        Row: {
+          created_at: string
+          id: string
+          member_name: string
+          member_pct: number | null
+          sort_order: number
+          team_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          member_name: string
+          member_pct?: number | null
+          sort_order?: number
+          team_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_name?: string
+          member_pct?: number | null
+          sort_order?: number
+          team_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_ladder_members_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "season_ladder_teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      season_ladder_teams: {
+        Row: {
+          created_at: string
+          id: string
+          position: number
+          season_label: string
+          season_order: number
+          team_name: string
+          team_pct: number | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          position: number
+          season_label: string
+          season_order: number
+          team_name: string
+          team_pct?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          position?: number
+          season_label?: string
+          season_order?: number
+          team_name?: string
+          team_pct?: number | null
+          updated_at?: string
         }
         Relationships: []
       }

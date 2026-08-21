@@ -1,25 +1,23 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Loader2, RefreshCw, BellRing } from "lucide-react";
+import { Loader2, RefreshCw, BellRing, Upload, Gift } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { useBets, useMemberMap, useMembers } from "@/hooks/useClubData";
-import { useRoster } from "@/hooks/useSeasonData";
+import { useBets, useMemberMap, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
 import { formatKickoff, money, odds } from "@/lib/club";
 import { settleNow, sendBudgetReminders } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
       { title: "Admin — Maryboys Punters Club" },
-      { name: "description", content: "Club admin tools: settle bets that need a manual result, run reminders and link member accounts to the ladder." },
+      { name: "description", content: "Club admin tools: settle bets that need a manual result, run reminders and log bets for members." },
       { property: "og:title", content: "Admin — Maryboys Punters Club" },
       { property: "og:description", content: "Settle bets and manage the club roster." },
     ],
@@ -33,10 +31,11 @@ function Admin() {
   const bets = useBets();
   const { map } = useMemberMap();
   const members = useMembers();
-  const roster = useRoster();
   const runSettle = useServerFn(settleNow);
   const runReminders = useServerFn(sendBudgetReminders);
   const [busy, setBusy] = useState<string | null>(null);
+  const bonuses = useBonusCredits();
+  const [bonusFor_, setBonusFor] = useState<string | null>(null);
 
   if (!isAdmin) {
     return (
@@ -74,19 +73,33 @@ function Admin() {
     }
   }
 
-  async function linkMember(profileId: string, memberKey: string) {
-    const member = (roster.data ?? []).find((row) => row.member_key === memberKey);
+  /** Hand a member extra dollars on top of their $40, good for 30 days. */
+  async function giveBonus(profileId: string, amount: number) {
+    setBusy(`bonus-${profileId}`);
     try {
+      const expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
       const { error } = await supabase
-        .from("profiles")
-        .update({ member_key: memberKey, team: member?.team ?? null })
-        .eq("id", profileId);
+        .from("bonus_credits")
+        .insert({ user_id: profileId, amount, expires_at: expires, note: `${money(amount)} bonus bet` });
       if (error) throw error;
-      await queryClient.invalidateQueries({ queryKey: ["members"] });
-      toast.success("Account linked to the ladder.");
+      await queryClient.invalidateQueries({ queryKey: ["bonus-credits"] });
+      setBonusFor(null);
+      toast.success(`${money(amount)} bonus added — 30 days to use it.`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't link that account.");
+      toast.error(error instanceof Error ? error.message : "Couldn't add that bonus.");
+    } finally {
+      setBusy(null);
     }
+  }
+
+  async function removeBonus(id: string) {
+    const { error } = await supabase.from("bonus_credits").delete().eq("id", id);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    await queryClient.invalidateQueries({ queryKey: ["bonus-credits"] });
+    toast.success("Bonus removed.");
   }
 
   async function runJob(kind: "settle" | "reminders") {
@@ -170,37 +183,91 @@ function Admin() {
         </div>
       </section>
 
-      <section>
-        <h2 className="mb-1 font-display text-2xl tracking-wide">Link accounts to the ladder</h2>
+      <section className="mb-8">
+        <h2 className="mb-1 font-display text-2xl tracking-wide">Give a bonus bet</h2>
         <p className="mb-3 text-xs text-muted-foreground">
-          Match each sign-up to their club nickname so their new bets roll into the season stats.
+          Pick a Maryboy, pick an amount — it sits on top of their usual $40 and lasts 30 days.
         </p>
         <div className="space-y-2">
-          {(members.data ?? []).map((profile) => (
-            <div
-              key={profile.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-3"
-            >
-              <div className="min-w-0">
-                <p className="truncate font-medium">{profile.display_name}</p>
-                <p className="text-xs text-muted-foreground">{profile.team ?? "No team yet"}</p>
+          {(members.data ?? []).map((profile) => {
+            const live = bonusFor(bonuses.data, profile.id);
+            const open = bonusFor_ === profile.id;
+            return (
+              <div key={profile.id} className="rounded-xl border border-border bg-card p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{profile.display_name}</p>
+                    {live > 0 ? (
+                      <p className="text-xs text-primary">{money(live)} bonus live</p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">No bonus running</p>
+                    )}
+                  </div>
+                  <Button size="sm" variant={open ? "secondary" : "outline"} onClick={() => setBonusFor(open ? null : profile.id)}>
+                    <Gift className="mr-1 size-4" />
+                    {open ? "Close" : "Give bonus"}
+                  </Button>
+                </div>
+                {open ? (
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    {[5, 10, 20, 30, 40, 50].map((amount) => (
+                      <Button
+                        key={amount}
+                        size="sm"
+                        variant="outline"
+                        disabled={busy === `bonus-${profile.id}`}
+                        onClick={() => void giveBonus(profile.id, amount)}
+                      >
+                        ${amount}
+                      </Button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
-              <Select
-                {...(profile.member_key ? { value: profile.member_key } : {})}
-                onValueChange={(value) => linkMember(profile.id, value)}
-              >
-                <SelectTrigger className="w-40">
-                  <SelectValue placeholder="Pick nickname" />
-                </SelectTrigger>
-                <SelectContent>
-                  {(roster.data ?? []).map((member) => (
-                    <SelectItem key={member.member_key} value={member.member_key}>
-                      {member.display_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            );
+          })}
+        </div>
+
+        {(bonuses.data ?? []).filter((credit) => credit.expires_at > new Date().toISOString()).length ? (
+          <div className="mt-3 rounded-xl border border-border bg-card p-3">
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Live bonuses
+            </p>
+            <ul className="space-y-1.5 text-sm">
+              {(bonuses.data ?? [])
+                .filter((credit) => credit.expires_at > new Date().toISOString())
+                .map((credit) => (
+                  <li key={credit.id} className="flex items-center justify-between gap-2">
+                    <span className="truncate">
+                      {map.get(credit.user_id)?.display_name ?? "Member"} · {money(Number(credit.amount))} ·
+                      expires {new Date(credit.expires_at).toLocaleDateString("en-AU")}
+                    </span>
+                    <Button size="sm" variant="ghost" onClick={() => void removeBonus(credit.id)}>
+                      Remove
+                    </Button>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ) : null}
+      </section>
+
+      <section>
+        <h2 className="mb-1 font-display text-2xl tracking-wide">Log a bet for a Maryboy</h2>
+        <p className="mb-3 text-xs text-muted-foreground">
+          Pick a punter and upload their slip — it goes on in their name and against their kitty.
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          {(members.data ?? []).map((profile) => (
+            <Link
+              key={profile.id}
+              to="/new-bet"
+              search={{ for: profile.id }}
+              className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card p-3 text-sm font-medium hover:border-primary/50"
+            >
+              <span className="truncate">{profile.display_name}</span>
+              <Upload className="size-4 shrink-0 text-muted-foreground" />
+            </Link>
           ))}
         </div>
       </section>

@@ -44,3 +44,30 @@ export function useClubSettings() {
     },
   });
 }
+
+/** Bonus bet credits handed out by an admin; each one expires 30 days after it was given. */
+export function useBonusCredits() {
+  return useQuery({
+    queryKey: ["bonus-credits"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("bonus_credits")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** Total live bonus dollars for one member. */
+export function bonusFor(
+  credits: { user_id: string; amount: number; expires_at: string }[] | undefined,
+  userId: string | null | undefined,
+) {
+  if (!credits || !userId) return 0;
+  const now = new Date().toISOString();
+  return credits
+    .filter((credit) => credit.user_id === userId && credit.expires_at > now)
+    .reduce((sum, credit) => sum + Number(credit.amount), 0);
+}

@@ -9,13 +9,15 @@ import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { extractBetSlip, type ExtractedBet } from "@/lib/slips.functions";
 import { useAuth } from "@/hooks/useAuth";
-import { useBets, useClubSettings } from "@/hooks/useClubData";
+import { useBets, useClubSettings, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
 import { formatKickoff, money, monthRange } from "@/lib/club";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/_authenticated/new-bet")({
+  validateSearch: (search: Record<string, unknown>): { for?: string } =>
+    typeof search["for"] === "string" && search["for"] ? { for: search["for"] as string } : {},
   head: () => ({
     meta: [
       { title: "Add a bet — Maryboys Punters Club" },
@@ -28,7 +30,13 @@ export const Route = createFileRoute("/_authenticated/new-bet")({
 });
 
 function NewBet() {
-  const { userId } = useAuth();
+  const { userId: myUserId, isAdmin } = useAuth();
+  const search = Route.useSearch();
+  const members = useMembers();
+  /** Admins can log a bet on another Maryboy's behalf via ?for=<profile id>. */
+  const onBehalfId = isAdmin && search.for ? search.for : null;
+  const onBehalf = (members.data ?? []).find((member) => member.id === onBehalfId) ?? null;
+  const userId = onBehalfId ?? myUserId;
   const router = useRouter();
   const queryClient = useQueryClient();
   const settings = useClubSettings();
@@ -44,7 +52,8 @@ function NewBet() {
   const [flagging, setFlagging] = useState(false);
   const [issue, setIssue] = useState("");
 
-  const allowance = Number(settings.data?.monthly_allowance ?? 40);
+  const bonuses = useBonusCredits();
+  const allowance = Number(settings.data?.monthly_allowance ?? 40) + bonusFor(bonuses.data, userId);
   const { start, end } = monthRange();
   const spent = (bets.data ?? [])
     .filter((bet) => bet.placed_at >= start && bet.placed_at < end)
@@ -56,7 +65,7 @@ function NewBet() {
     const paths: string[] = [];
     for (const file of files) {
       const extension = file.name.split(".").pop()?.toLowerCase() || "png";
-      const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
+      const path = `${myUserId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
       const result = await supabase.storage.from("bet-slips").upload(path, file, {
         contentType: file.type || "image/png",
       });
@@ -133,7 +142,7 @@ function NewBet() {
       return;
     }
     if (stake > left) {
-      toast.error(`That's over your monthly kitty — ${money(left)} left.`);
+      toast.error(`That's over the monthly kitty — ${money(left)} left.`);
       return;
     }
     setSaving(true);
@@ -167,7 +176,13 @@ function NewBet() {
   }
 
   return (
-    <AppShell title="Add a bet">
+    <AppShell title={onBehalf ? `Add a bet for ${onBehalf.display_name}` : "Add a bet"}>
+      {onBehalf ? (
+        <div className="mb-4 rounded-xl border border-primary/40 bg-primary/10 p-3 text-sm">
+          Admin mode — this bet will be logged as{" "}
+          <span className="font-semibold">{onBehalf.display_name}</span>'s and counts against their kitty.
+        </div>
+      ) : null}
       <section className="rounded-xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-2xl tracking-wide">Upload your slip</h2>
@@ -184,7 +199,7 @@ function NewBet() {
           Screenshot the confirmed bet slip — the app reads the details and works out when it settles.
           Big multi? Add as many screenshots as you need and they'll be read as the one bet.
         </p>
-        <p className="mt-2 text-sm text-muted-foreground">{money(left)} left in your kitty this month</p>
+        <p className="mt-2 text-sm text-muted-foreground">{money(left)} left in {onBehalf ? `${onBehalf.display_name}'s` : "your"} kitty this month</p>
         <input
           ref={fileInput}
           type="file"
