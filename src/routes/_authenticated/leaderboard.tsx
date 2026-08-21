@@ -105,9 +105,11 @@ function Leaderboard() {
             ))}
           </div>
           {rows.map((row, index) => (
-            <div
+            <Link
               key={row.member_key}
-              className={`flex items-center gap-3 rounded-xl border border-l-4 border-border bg-card p-3 ${teamStyle(row.team).edge}`}
+              to="/punter/$member"
+              params={{ member: row.member_key }}
+              className={`flex items-center gap-3 rounded-xl border border-l-4 border-border bg-card p-3 transition-colors hover:bg-card/70 ${teamStyle(row.team).edge}`}
             >
               <span
                 className={`w-7 shrink-0 text-center font-display text-xl ${
