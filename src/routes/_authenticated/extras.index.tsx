@@ -63,17 +63,20 @@ function ExtrasIndex() {
             </Link>
           ))}
 
-          <div className="relative overflow-hidden rounded-2xl border border-dashed border-border bg-card/60 p-5">
-            <span className="absolute inset-x-0 top-0 h-1 bg-muted" />
-            <Palmtree className="size-7 text-muted-foreground" />
+          <Link
+            to="/extras/airlie"
+            className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-lg"
+          >
+            <span className="absolute inset-x-0 top-0 h-1 bg-accent" />
+            <Palmtree className="size-7 text-accent transition-transform group-hover:-rotate-6" />
             <h2 className="mt-3 font-display text-xl tracking-wide">2026 Airlie Beach</h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Trip legends, awards and evidence. Send through the data and this one lights up.
+              Taffy award votes, day by day, with the running leaderboard.
             </p>
-            <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Coming soon
+            <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-accent">
+              9 days of 3-2-1s →
             </p>
-          </div>
+          </Link>
         </div>
       </div>
     </AppShell>
