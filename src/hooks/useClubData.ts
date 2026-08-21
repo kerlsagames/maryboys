@@ -21,7 +21,7 @@ export function useMemberMap() {
   return { map, ...members };
 }
 
-export function useBets(options?: { userId?: string }) {
+export function useBets(options?: { userId?: string | undefined }) {
   return useQuery({
     queryKey: ["bets", options?.userId ?? "all"],
     queryFn: async (): Promise<Bet[]> => {
