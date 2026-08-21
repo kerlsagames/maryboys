@@ -3,7 +3,6 @@ import { useMemo } from "react";
 
 import { AppShell } from "@/components/AppShell";
 import { HonourRoll } from "@/components/HonourRoll";
-import { SideBetsList } from "@/components/SideBetsList";
 import {
   CURRENT_SEASON,
   useOverallTotals,
@@ -159,9 +158,6 @@ function History() {
           <HonourRoll showIntro={false} />
         </TabsContent>
 
-        <TabsContent value="sidebets" className="mt-4">
-          <SideBetsList />
-        </TabsContent>
       </Tabs>
     </AppShell>
   );
