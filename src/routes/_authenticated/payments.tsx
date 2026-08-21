@@ -11,7 +11,6 @@ import { useMembers, useClubSettings } from "@/hooks/useClubData";
 import { CURRENT_SEASON, useRoster, useSeasonTotals } from "@/hooks/useSeasonData";
 import { usePayments } from "@/hooks/usePayments";
 import { money, teamStyle } from "@/lib/club";
-import { seasonDues } from "@/lib/dues";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -78,9 +77,10 @@ function Payments() {
     return map;
   }, [payments.data]);
 
-  /** Flat monthly dues for the season so far — placing a bet never changes what you owe. */
-  const dues = seasonDues(CURRENT_SEASON, Number(settings.data?.monthly_allowance ?? 40));
-
+  /**
+   * Balances are admin-kept. Each member starts at their opening figure and the number only
+   * moves when an admin records an adjustment — nothing about betting touches it.
+   */
   const rows = useMemo(() => {
     return (roster.data ?? [])
       .filter((member) => member.team !== "Alumni")
@@ -103,11 +103,11 @@ function Payments() {
           opening,
           paid,
           staked,
-          owing: dues - paid,
+          owing: -paid,
         };
       })
       .sort((a, b) => b.owing - a.owing || a.display_name.localeCompare(b.display_name));
-  }, [roster.data, profileByKey, paymentsByUser, stakedByKey, dues]);
+  }, [roster.data, profileByKey, paymentsByUser, stakedByKey]);
 
 
   const totalOwed = rows.reduce((sum, row) => sum + Math.max(row.owing, 0), 0);
@@ -156,8 +156,8 @@ function Payments() {
     <AppShell title="Payments">
       <h1 className="font-display text-3xl tracking-wide">Payments</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Monthly club dues ({money(Number(settings.data?.monthly_allowance ?? 40))} a month) against what everyone's
-        paid in. Placing bets doesn't change this. Square up with Aram and it'll show here.
+        The club ledger. Everyone starts on their opening balance and the number only moves when an admin
+        records an adjustment — placing bets never changes it.
       </p>
 
 
