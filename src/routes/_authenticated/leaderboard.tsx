@@ -5,7 +5,7 @@ import { Crown } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useBets, useMembers } from "@/hooks/useClubData";
 import { useRoster, useSeasonTotals, CURRENT_SEASON } from "@/hooks/useSeasonData";
-import { money } from "@/lib/club";
+import { money, teamStyle } from "@/lib/club";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 
