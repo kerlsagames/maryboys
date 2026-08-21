@@ -97,8 +97,9 @@ function MyMonth() {
             Includes {money(bonus)} bonus from the admin — use it before it expires.
           </p>
         ) : null}
-        <div className="mt-4 border-t border-border pt-4 text-center">
+        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 text-center">
           <Stat label="Potential to collect" value={money(toCollect)} />
+          <Stat label="Owing to the club" value={owing > 0 ? money(owing) : owing < 0 ? `${money(-owing)} credit` : "Square"} />
         </div>
       </section>
 
