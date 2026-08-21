@@ -358,25 +358,58 @@ function Punter() {
           ))}
         </div>
         {teamRuns.length > 0 ? (
-          <ul className="mt-3 space-y-1.5">
-            {teamRuns.map((run) => (
-              <li key={`${run.season}-${run.team}`} className="flex items-center gap-3 text-sm">
-                <span className="font-display text-lg tracking-wide">{run.season}</span>
-                <span className="min-w-0 flex-1 truncate">{run.team}</span>
-                {run.pct != null ? (
-                  <span className="text-xs text-muted-foreground">{run.pct.toFixed(2)}%</span>
-                ) : null}
-                <Badge
-                  variant="outline"
-                  className={`w-12 shrink-0 justify-center ${
-                    run.position === 1 ? "border-primary/50 bg-primary/15 text-primary" : "border-border"
-                  }`}
+          <>
+            <div className="mt-3 grid grid-cols-[3.5rem_1fr_auto_auto] gap-x-2 text-[10px] uppercase tracking-wide text-muted-foreground sm:grid-cols-[4.5rem_1fr_auto_auto]">
+              <span>Season</span>
+              <span>Team</span>
+              <span className="text-right">Team</span>
+              <span className="text-right">Individual</span>
+            </div>
+            <ul className="mt-1 space-y-1.5">
+              {teamRuns.map((run) => (
+                <li
+                  key={`${run.season}-${run.team}`}
+                  className="grid grid-cols-[3.5rem_1fr_auto_auto] items-center gap-x-2 text-sm sm:grid-cols-[4.5rem_1fr_auto_auto]"
                 >
-                  {ordinal(run.position)}
-                </Badge>
-              </li>
-            ))}
-          </ul>
+                  <Link
+                    to="/season/$season"
+                    params={{ season: run.slug }}
+                    className="font-display text-lg tracking-wide text-primary underline-offset-4 hover:underline"
+                  >
+                    {run.season}
+                  </Link>
+                  <span className="min-w-0 truncate">{run.team}</span>
+                  <span className="flex items-center justify-end gap-1.5">
+                    <span className="w-14 text-right text-xs text-muted-foreground">
+                      {run.pct != null ? `${run.pct.toFixed(2)}%` : "—"}
+                    </span>
+                    <Badge
+                      variant="outline"
+                      className={`w-11 shrink-0 justify-center ${
+                        run.position === 1 ? "border-primary/50 bg-primary/15 text-primary" : "border-border"
+                      }`}
+                    >
+                      {ordinal(run.position)}
+                    </Badge>
+                  </span>
+                  <span className="flex items-center justify-end gap-1.5">
+                    <span className="w-14 text-right text-xs text-muted-foreground">
+                      {run.myPct != null ? `${run.myPct.toFixed(2)}%` : "—"}
+                    </span>
+                    <Badge
+                      variant="outline"
+                      className={`w-11 shrink-0 justify-center ${
+                        run.myPosition === 1 ? "border-primary/50 bg-primary/15 text-primary" : "border-border"
+                      }`}
+                    >
+                      {ordinal(run.myPosition)}
+                    </Badge>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-muted-foreground">Tap a season for that year's full ladder.</p>
+          </>
         ) : (
           <p className="mt-2 text-xs text-muted-foreground">No team ladders recorded yet.</p>
         )}
