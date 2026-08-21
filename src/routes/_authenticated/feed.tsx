@@ -7,7 +7,6 @@ import { BetCard } from "@/components/BetCard";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useClubSettings, useMemberMap, useBonusCredits, bonusFor } from "@/hooks/useClubData";
-import { usePayments } from "@/hooks/usePayments";
 import { money, monthLabel, monthRange } from "@/lib/club";
 
 import { Progress } from "@/components/ui/progress";
