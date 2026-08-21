@@ -12,6 +12,9 @@ import { timeAgo } from "@/lib/club";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+const EMOJIS = ["👍", "😂", "🔥", "💰", "😭", "🐐", "🤡"] as const;
+const LONG_PRESS_MS = 400;
+
 export const Route = createFileRoute("/_authenticated/chat")({
   head: () => ({
     meta: [
@@ -30,7 +33,10 @@ function Chat() {
   const queryClient = useQueryClient();
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
+  const [pickerFor, setPickerFor] = useState<string | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressed = useRef(false);
 
   const messages = useQuery({
     queryKey: ["chat"],
@@ -45,11 +51,23 @@ function Chat() {
     },
   });
 
+  const reactions = useQuery({
+    queryKey: ["chat-reactions"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("chat_reactions").select("*");
+      if (error) throw error;
+      return data;
+    },
+  });
+
   useEffect(() => {
     const channel = supabase
       .channel("club-chat")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, () => {
         queryClient.invalidateQueries({ queryKey: ["chat"] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_reactions" }, () => {
+        queryClient.invalidateQueries({ queryKey: ["chat-reactions"] });
       })
       .subscribe();
     return () => {
@@ -78,8 +96,46 @@ function Chat() {
     }
   }
 
+  async function toggleReaction(messageId: string, emoji: string) {
+    if (!userId) return;
+    setPickerFor(null);
+    const existing = (reactions.data ?? []).find(
+      (row) => row.message_id === messageId && row.user_id === userId && row.emoji === emoji,
+    );
+    try {
+      if (existing) {
+        const { error } = await supabase.from("chat_reactions").delete().eq("id", existing.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("chat_reactions")
+          .insert({ message_id: messageId, user_id: userId, emoji });
+        if (error) throw error;
+      }
+      await queryClient.invalidateQueries({ queryKey: ["chat-reactions"] });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Reaction didn't save.");
+    }
+  }
+
+  function startPress(messageId: string) {
+    longPressed.current = false;
+    pressTimer.current = setTimeout(() => {
+      longPressed.current = true;
+      setPickerFor(messageId);
+    }, LONG_PRESS_MS);
+  }
+
+  function endPress() {
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+    pressTimer.current = null;
+  }
+
   return (
     <AppShell title="Club chat">
+      <p className="mb-3 text-center text-[11px] text-muted-foreground">
+        Hold a message to react.
+      </p>
       <div className="space-y-3">
         {messages.data?.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">
@@ -88,18 +144,82 @@ function Chat() {
         ) : null}
         {messages.data?.map((message) => {
           const mine = message.user_id === userId;
+          const mineReactions = (reactions.data ?? []).filter((row) => row.message_id === message.id);
+          const grouped = new Map<string, { count: number; byMe: boolean }>();
+          for (const row of mineReactions) {
+            const entry = grouped.get(row.emoji) ?? { count: 0, byMe: false };
+            entry.count += 1;
+            if (row.user_id === userId) entry.byMe = true;
+            grouped.set(row.emoji, entry);
+          }
           return (
             <div key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-              <div
-                className={`max-w-[80%] rounded-xl border px-3 py-2 ${
-                  mine ? "border-primary/30 bg-primary/15" : "border-border bg-card"
-                }`}
-              >
-                <p className="text-xs font-semibold text-accent">
-                  {mine ? "You" : (map.get(message.user_id)?.display_name ?? "Member")}
-                </p>
-                <p className="mt-0.5 whitespace-pre-wrap text-sm">{message.body}</p>
-                <p className="mt-1 text-[10px] text-muted-foreground">{timeAgo(message.created_at)}</p>
+              <div className="max-w-[80%]">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onPointerDown={() => startPress(message.id)}
+                  onPointerUp={endPress}
+                  onPointerLeave={endPress}
+                  onPointerCancel={endPress}
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    setPickerFor(message.id);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setPickerFor(pickerFor === message.id ? null : message.id);
+                    }
+                  }}
+                  className={`select-none rounded-xl border px-3 py-2 ${
+                    mine ? "border-primary/30 bg-primary/15" : "border-border bg-card"
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-accent">
+                    {mine ? "You" : (map.get(message.user_id)?.display_name ?? "Member")}
+                  </p>
+                  <p className="mt-0.5 whitespace-pre-wrap text-sm">{message.body}</p>
+                  <p className="mt-1 text-[10px] text-muted-foreground">{timeAgo(message.created_at)}</p>
+                </div>
+
+                {grouped.size > 0 ? (
+                  <div className={`mt-1 flex flex-wrap gap-1 ${mine ? "justify-end" : ""}`}>
+                    {[...grouped.entries()].map(([emoji, { count, byMe }]) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        onClick={() => toggleReaction(message.id, emoji)}
+                        className={`rounded-full border px-2 py-0.5 text-xs transition-colors ${
+                          byMe ? "border-primary/50 bg-primary/20 text-primary" : "border-border bg-card"
+                        }`}
+                        aria-label={`${emoji} ${count}`}
+                      >
+                        {emoji} <span className="tabular-nums">{count}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+
+                {pickerFor === message.id ? (
+                  <div
+                    className={`mt-1 flex flex-wrap gap-1 rounded-full border border-border bg-card p-1 ${
+                      mine ? "justify-end" : ""
+                    }`}
+                  >
+                    {EMOJIS.map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        onClick={() => toggleReaction(message.id, emoji)}
+                        className="rounded-full px-1.5 py-0.5 text-lg transition-transform hover:scale-125"
+                        aria-label={`React ${emoji}`}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             </div>
           );
