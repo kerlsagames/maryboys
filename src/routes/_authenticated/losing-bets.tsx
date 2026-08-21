@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { Radio, ThumbsDown } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
+import { BetResultControls } from "@/components/BetResultControls";
 import { Button } from "@/components/ui/button";
 import { useBets, useMemberMap } from "@/hooks/useClubData";
 import { formatKickoff, money } from "@/lib/club";
@@ -61,23 +62,23 @@ function LosingBets() {
           </p>
         ) : null}
         {losses.map((bet) => (
-          <div
-            key={bet.id}
-            className="grid grid-cols-[1fr_auto] items-start gap-3 border-b border-border/60 px-4 py-3 last:border-b-0"
-          >
-            <div className="min-w-0">
-              <p className="font-display text-lg leading-tight tracking-wide text-destructive">
-                {map.get(bet.user_id)?.display_name ?? "Member"}
-              </p>
-              <p className="text-sm font-medium">{bet.selection}</p>
-              <p className="text-xs text-muted-foreground">
-                {[bet.event_name, bet.competition ?? bet.sport].filter(Boolean).join(" · ") || "—"}
-              </p>
+          <div key={bet.id} className="border-b border-border/60 px-4 py-3 last:border-b-0">
+            <div className="grid grid-cols-[1fr_auto] items-start gap-3">
+              <div className="min-w-0">
+                <p className="font-display text-lg leading-tight tracking-wide text-destructive">
+                  {map.get(bet.user_id)?.display_name ?? "Member"}
+                </p>
+                <p className="text-sm font-medium">{bet.selection}</p>
+                <p className="text-xs text-muted-foreground">
+                  {[bet.event_name, bet.competition ?? bet.sport].filter(Boolean).join(" · ") || "—"}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-base font-semibold text-destructive">-{money(Number(bet.stake))}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{formatKickoff(bet.placed_at)}</p>
+              </div>
             </div>
-            <div className="text-right">
-              <p className="text-base font-semibold text-destructive">-{money(Number(bet.stake))}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{formatKickoff(bet.placed_at)}</p>
-            </div>
+            <BetResultControls betId={bet.id} status="lost" amount={Number(bet.actual_return ?? 0)} />
           </div>
         ))}
       </div>
