@@ -13,6 +13,8 @@ import {
   Shield,
   Newspaper,
   Wallet,
+  TriangleAlert,
+
 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -32,10 +34,12 @@ const NAV = [
 
 const MENU = [
   { to: "/feed", label: "My month", icon: Wallet, hint: "Your kitty and your live bets" },
+  { to: "/penalties", label: "Penalties", icon: TriangleAlert, hint: "Who missed their $40" },
   { to: "/champions", label: "Champions", icon: Crown, hint: "Honour roll since 2013/14" },
   { to: "/side-bets", label: "Side bets", icon: Dice5, hint: "Tipping, sweeps and baby games" },
   { to: "/writeups", label: "Weekly write-ups", icon: Newspaper, hint: "Club news" },
 ] as const;
+
 
 export function AppShell({ title, children }: { title: string; children: ReactNode }) {
   const { profile, isAdmin } = useAuth();

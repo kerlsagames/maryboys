@@ -57,17 +57,6 @@ function MyMonth() {
     return { allowance, spent, left: Math.max(allowance - spent, 0), count: thisMonth.length };
   }, [mine, settings.data]);
 
-  const yearToDate = useMemo(() => {
-    const year = new Date().getFullYear();
-    const rows = mine.filter((bet) => new Date(bet.placed_at).getFullYear() === year);
-    return {
-      year,
-      staked: rows.reduce((sum, bet) => sum + Number(bet.stake), 0),
-      won: rows.reduce((sum, bet) => sum + Number(bet.actual_return ?? 0), 0),
-      count: rows.length,
-    };
-  }, [mine]);
-
   const toCollect = myLive.reduce(
     (sum, bet) => sum + Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)),
     0,
@@ -87,12 +76,11 @@ function MyMonth() {
         <p className="mt-2 text-sm text-muted-foreground">
           {money(budget.spent)} of {money(budget.allowance)} used this month
         </p>
-        <div className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-4 text-center">
-          <Stat label={`Bet in ${yearToDate.year}`} value={money(yearToDate.staked)} />
-          <Stat label={`Won in ${yearToDate.year}`} value={money(yearToDate.won)} />
-          <Stat label="To collect" value={money(toCollect)} />
+        <div className="mt-4 border-t border-border pt-4 text-center">
+          <Stat label="Potential to collect" value={money(toCollect)} />
         </div>
       </section>
+
 
       <h3 className="mt-6 font-display text-2xl tracking-wide">Your live bets ({myLive.length})</h3>
       <div className="mt-3 space-y-3">

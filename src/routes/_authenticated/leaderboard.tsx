@@ -3,11 +3,13 @@ import { useMemo } from "react";
 import { Crown } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
-import { useBets, useMembers } from "@/hooks/useClubData";
+import { MonthlyChamps } from "@/components/MonthlyChamps";
+import { SeasonWins } from "@/components/SeasonWins";
 import { useRoster, useSeasonTotals, CURRENT_SEASON } from "@/hooks/useSeasonData";
 import { money, teamStyle } from "@/lib/club";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+
 
 export const Route = createFileRoute("/_authenticated/leaderboard")({
   head: () => ({
@@ -24,8 +26,6 @@ export const Route = createFileRoute("/_authenticated/leaderboard")({
 function Leaderboard() {
   const roster = useRoster();
   const totals = useSeasonTotals();
-  const bets = useBets();
-  const members = useMembers();
 
   const rows = useMemo(() => {
     const byKey = new Map<string, { staked: number; won: number; champs: number }>();
@@ -35,20 +35,6 @@ function Leaderboard() {
         won: Number(total.total_won),
         champs: total.monthly_champ_wins,
       });
-    }
-
-    // Fold in bets logged through the app, matched by the member's club nickname.
-    const keyByProfile = new Map<string, string>();
-    for (const profile of members.data ?? []) {
-      if (profile.member_key) keyByProfile.set(profile.id, profile.member_key);
-    }
-    for (const bet of bets.data ?? []) {
-      const key = keyByProfile.get(bet.user_id);
-      if (!key) continue;
-      const current = byKey.get(key) ?? { staked: 0, won: 0, champs: 0 };
-      current.staked += Number(bet.stake);
-      current.won += Number(bet.actual_return ?? 0);
-      byKey.set(key, current);
     }
 
     return (roster.data ?? [])
@@ -61,7 +47,8 @@ function Leaderboard() {
         };
       })
       .sort((a, b) => b.won - a.won);
-  }, [roster.data, totals.data, bets.data, members.data]);
+  }, [roster.data, totals.data]);
+
 
   const teams = useMemo(() => {
     const map = new Map<string, { staked: number; won: number }>();
@@ -83,14 +70,21 @@ function Leaderboard() {
   return (
     <AppShell title={`Ladder · ${CURRENT_SEASON} season`}>
       <Tabs defaultValue="members">
-        <TabsList className="w-full">
-          <TabsTrigger value="members" className="flex-1">
+        <TabsList className="grid w-full grid-cols-4 gap-1">
+          <TabsTrigger value="members" className="text-xs">
             Members
           </TabsTrigger>
-          <TabsTrigger value="teams" className="flex-1">
+          <TabsTrigger value="teams" className="text-xs">
             Teams
           </TabsTrigger>
+          <TabsTrigger value="wins" className="text-xs">
+            {CURRENT_SEASON} wins
+          </TabsTrigger>
+          <TabsTrigger value="champs" className="text-xs">
+            Monthly champs
+          </TabsTrigger>
         </TabsList>
+
 
         <TabsContent value="members" className="mt-4 space-y-2">
           <div className="flex flex-wrap gap-2 pb-1">
@@ -180,7 +174,16 @@ function Leaderboard() {
             </div>
           ))}
         </TabsContent>
+
+        <TabsContent value="wins" className="mt-4">
+          <SeasonWins />
+        </TabsContent>
+
+        <TabsContent value="champs" className="mt-4">
+          <MonthlyChamps />
+        </TabsContent>
       </Tabs>
+
     </AppShell>
   );
 }
