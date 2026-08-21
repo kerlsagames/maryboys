@@ -325,34 +325,7 @@ function NewBet() {
                 {slip.stake && slip.odds ? money(Number(slip.stake) * Number(slip.odds)) : "—"}
               </p>
             </div>
-          ) : (
-            <dl className="mt-4 divide-y divide-border/60 rounded-lg border border-border">
-              <Row label="Selection" value={slip.selection ?? "—"} />
-              <Row
-                label="Event"
-                value={
-                  slip.event_name ||
-                  [slip.home_team, slip.away_team].filter(Boolean).join(" v ") ||
-                  slip.competition ||
-                  "—"
-                }
-              />
-              <Row label="Sport" value={slip.competition ?? slip.sport ?? "—"} />
-              <Row label="Stake" value={slip.stake === null ? "—" : money(Number(slip.stake))} />
-              <Row label="Odds" value={slip.odds === null ? "—" : Number(slip.odds).toFixed(2)} />
-              <Row
-                label="Potential return"
-                value={
-                  slip.stake && slip.odds ? money(Number(slip.stake) * Number(slip.odds)) : "—"
-                }
-              />
-              <Row
-                label="Settles"
-                value={slip.event_start ? formatKickoff(slip.event_start) : "Couldn't work it out"}
-              />
-              <Row label="Bet type" value={slip.bet_type === "multi" ? "Multi" : "Single"} />
-            </dl>
-          )}
+          ) : null}
 
           {slip.warnings.length ? (
             <ul className="mt-3 list-inside list-disc text-xs text-warning">
