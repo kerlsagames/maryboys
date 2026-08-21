@@ -630,7 +630,7 @@ const PLACING_STYLES = [
   { card: "border-border bg-card", medal: "text-muted-foreground" },
 ] as const;
 
-function PlacingCard({ index, count, label }: { index: number; count: number; label?: string }) {
+function PlacingCard({ index, count, label }: { index: number; count: number; label?: string | undefined }) {
   const tone = PLACING_STYLES[index] ?? PLACING_STYLES[3];
   return (
     <div className={`rounded-2xl border p-3 text-center ${tone.card}`}>
