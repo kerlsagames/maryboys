@@ -1,8 +1,9 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Tags } from "lucide-react";
+import { Search, Shuffle } from "lucide-react";
 
-import { AppShell } from "@/components/AppShell";
+import { ExtrasPage } from "@/components/ExtrasPage";
+import { Input } from "@/components/ui/input";
 import { useRoster } from "@/hooks/useSeasonData";
 import { useSeasonHonours, useSeasonLadders } from "@/hooks/useHistoryData";
 
@@ -71,6 +72,8 @@ function TeamNames() {
   const ladders = useSeasonLadders();
   const honours = useSeasonHonours();
   const roster = useRoster();
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
 
   const names = useMemo(() => {
     const seen = new Map<string, string>();
@@ -94,31 +97,59 @@ function TeamNames() {
     return [...seen.values()].sort((a, b) => a.localeCompare(b));
   }, [ladders.data, honours.data, roster.data]);
 
-  return (
-    <AppShell title="Team names">
-      <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-5">
-        <header className="space-y-1">
-          <h1 className="flex items-center gap-2 text-lg font-semibold">
-            <Tags className="size-5 text-primary" />
-            Team names
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Every name the boys have run with — {names.length} and counting.
-          </p>
-        </header>
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return names;
+    return names.filter((name) => name.toLowerCase().includes(q));
+  }, [names, query]);
 
-        <ol className="overflow-hidden rounded-xl border border-border bg-card">
-          {names.map((name, i) => (
-            <li
-              key={`${name}-${i}`}
-              className="flex items-center gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-b-0 odd:bg-muted/30"
-            >
-              <span className="w-6 shrink-0 font-mono text-xs text-muted-foreground">{i + 1}</span>
-              <span className="font-medium">{name}</span>
-            </li>
-          ))}
-        </ol>
+  return (
+    <ExtrasPage
+      skin="typewriter"
+      title="Team names"
+      kicker="Club records · confidential"
+      blurb={`${names.length} names typed into the club ledger over 15 seasons. Search them, or let the machine pick one.`}
+    >
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <label className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 opacity-60" />
+          <Input
+            className="border-current/25 bg-black/20 pl-9 font-[inherit] placeholder:opacity-50"
+            placeholder="Search the roll call…"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() => setPicked(names[Math.floor(Math.random() * names.length)] ?? null)}
+          className="inline-flex items-center justify-center gap-2 rounded-md border border-current/30 bg-black/25 px-4 py-2 text-sm uppercase tracking-[0.14em] transition hover:bg-black/40 active:scale-95"
+        >
+          <Shuffle className="size-4" /> Random name
+        </button>
       </div>
-    </AppShell>
+
+      {picked ? (
+        <div className="relative mt-3 overflow-hidden rounded-lg border border-current/25 bg-black/25 px-4 py-3">
+          <p className="text-[10px] uppercase tracking-[0.24em] opacity-60">Machine says</p>
+          <p className="skin-title mt-1 text-2xl">{picked}</p>
+        </div>
+      ) : null}
+
+      <ol className="mt-4 overflow-hidden rounded-lg border border-current/25 bg-black/20">
+        {filtered.map((name, i) => (
+          <li
+            key={`${name}-${i}`}
+            className="flex items-center gap-3 border-b border-current/15 px-4 py-2.5 text-sm transition last:border-b-0 odd:bg-black/15 hover:bg-black/35"
+          >
+            <span className="w-7 shrink-0 text-xs opacity-55">{String(i + 1).padStart(2, "0")}</span>
+            <span>{name}</span>
+          </li>
+        ))}
+        {filtered.length === 0 ? (
+          <li className="px-4 py-6 text-center text-sm opacity-60">Nothing matches "{query}".</li>
+        ) : null}
+      </ol>
+    </ExtrasPage>
   );
 }
