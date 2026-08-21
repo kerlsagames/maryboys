@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
+import { BackButton } from "@/components/BackButton";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { useMembers } from "@/hooks/useClubData";
 import {
