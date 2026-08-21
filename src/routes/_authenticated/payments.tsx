@@ -11,7 +11,6 @@ import { useMembers, useClubSettings } from "@/hooks/useClubData";
 import { CURRENT_SEASON, useRoster, useSeasonTotals } from "@/hooks/useSeasonData";
 import { usePayments } from "@/hooks/usePayments";
 import { money, teamStyle } from "@/lib/club";
-import { seasonDues } from "@/lib/dues";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -157,8 +156,8 @@ function Payments() {
     <AppShell title="Payments">
       <h1 className="font-display text-3xl tracking-wide">Payments</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Monthly club dues ({money(Number(settings.data?.monthly_allowance ?? 40))} a month) against what everyone's
-        paid in. Placing bets doesn't change this. Square up with Aram and it'll show here.
+        The club ledger. Everyone starts on their opening balance and the number only moves when an admin
+        records an adjustment — placing bets never changes it.
       </p>
 
 
