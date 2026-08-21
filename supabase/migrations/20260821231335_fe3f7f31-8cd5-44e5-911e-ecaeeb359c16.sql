@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.record_app_open() FROM anon;

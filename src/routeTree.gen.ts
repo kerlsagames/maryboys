@@ -32,6 +32,7 @@ import { Route as AuthenticatedExtrasIndexRouteImport } from './routes/_authenti
 import { Route as AuthenticatedExtrasAirlieRouteImport } from './routes/_authenticated/extras.airlie'
 import { Route as AuthenticatedExtrasCryRouteImport } from './routes/_authenticated/extras.cry'
 import { Route as AuthenticatedExtrasFigurinesRouteImport } from './routes/_authenticated/extras.figurines'
+import { Route as AuthenticatedExtrasFunFactsRouteImport } from './routes/_authenticated/extras.fun-facts'
 import { Route as AuthenticatedExtrasGalleryRouteImport } from './routes/_authenticated/extras.gallery'
 import { Route as AuthenticatedExtrasPenaltyRouletteRouteImport } from './routes/_authenticated/extras.penalty-roulette'
 import { Route as AuthenticatedExtrasSmilesRouteImport } from './routes/_authenticated/extras.smiles'
@@ -162,6 +163,12 @@ const AuthenticatedExtrasFigurinesRoute =
     path: '/extras/figurines',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedExtrasFunFactsRoute =
+  AuthenticatedExtrasFunFactsRouteImport.update({
+    id: '/extras/fun-facts',
+    path: '/extras/fun-facts',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedExtrasGalleryRoute =
   AuthenticatedExtrasGalleryRouteImport.update({
     id: '/extras/gallery',
@@ -245,6 +252,7 @@ export interface FileRoutesByFullPath {
   '/extras/airlie': typeof AuthenticatedExtrasAirlieRoute
   '/extras/cry': typeof AuthenticatedExtrasCryRoute
   '/extras/figurines': typeof AuthenticatedExtrasFigurinesRoute
+  '/extras/fun-facts': typeof AuthenticatedExtrasFunFactsRoute
   '/extras/gallery': typeof AuthenticatedExtrasGalleryRoute
   '/extras/penalty-roulette': typeof AuthenticatedExtrasPenaltyRouletteRoute
   '/extras/smiles': typeof AuthenticatedExtrasSmilesRoute
@@ -279,6 +287,7 @@ export interface FileRoutesByTo {
   '/extras/airlie': typeof AuthenticatedExtrasAirlieRoute
   '/extras/cry': typeof AuthenticatedExtrasCryRoute
   '/extras/figurines': typeof AuthenticatedExtrasFigurinesRoute
+  '/extras/fun-facts': typeof AuthenticatedExtrasFunFactsRoute
   '/extras/gallery': typeof AuthenticatedExtrasGalleryRoute
   '/extras/penalty-roulette': typeof AuthenticatedExtrasPenaltyRouletteRoute
   '/extras/smiles': typeof AuthenticatedExtrasSmilesRoute
@@ -315,6 +324,7 @@ export interface FileRoutesById {
   '/_authenticated/extras/airlie': typeof AuthenticatedExtrasAirlieRoute
   '/_authenticated/extras/cry': typeof AuthenticatedExtrasCryRoute
   '/_authenticated/extras/figurines': typeof AuthenticatedExtrasFigurinesRoute
+  '/_authenticated/extras/fun-facts': typeof AuthenticatedExtrasFunFactsRoute
   '/_authenticated/extras/gallery': typeof AuthenticatedExtrasGalleryRoute
   '/_authenticated/extras/penalty-roulette': typeof AuthenticatedExtrasPenaltyRouletteRoute
   '/_authenticated/extras/smiles': typeof AuthenticatedExtrasSmilesRoute
@@ -351,6 +361,7 @@ export interface FileRouteTypes {
     | '/extras/airlie'
     | '/extras/cry'
     | '/extras/figurines'
+    | '/extras/fun-facts'
     | '/extras/gallery'
     | '/extras/penalty-roulette'
     | '/extras/smiles'
@@ -385,6 +396,7 @@ export interface FileRouteTypes {
     | '/extras/airlie'
     | '/extras/cry'
     | '/extras/figurines'
+    | '/extras/fun-facts'
     | '/extras/gallery'
     | '/extras/penalty-roulette'
     | '/extras/smiles'
@@ -420,6 +432,7 @@ export interface FileRouteTypes {
     | '/_authenticated/extras/airlie'
     | '/_authenticated/extras/cry'
     | '/_authenticated/extras/figurines'
+    | '/_authenticated/extras/fun-facts'
     | '/_authenticated/extras/gallery'
     | '/_authenticated/extras/penalty-roulette'
     | '/_authenticated/extras/smiles'
@@ -605,6 +618,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedExtrasFigurinesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/extras/fun-facts': {
+      id: '/_authenticated/extras/fun-facts'
+      path: '/extras/fun-facts'
+      fullPath: '/extras/fun-facts'
+      preLoaderRoute: typeof AuthenticatedExtrasFunFactsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/extras/gallery': {
       id: '/_authenticated/extras/gallery'
       path: '/extras/gallery'
@@ -698,6 +718,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedExtrasAirlieRoute: typeof AuthenticatedExtrasAirlieRoute
   AuthenticatedExtrasCryRoute: typeof AuthenticatedExtrasCryRoute
   AuthenticatedExtrasFigurinesRoute: typeof AuthenticatedExtrasFigurinesRoute
+  AuthenticatedExtrasFunFactsRoute: typeof AuthenticatedExtrasFunFactsRoute
   AuthenticatedExtrasGalleryRoute: typeof AuthenticatedExtrasGalleryRoute
   AuthenticatedExtrasPenaltyRouletteRoute: typeof AuthenticatedExtrasPenaltyRouletteRoute
   AuthenticatedExtrasSmilesRoute: typeof AuthenticatedExtrasSmilesRoute
@@ -728,6 +749,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedExtrasAirlieRoute: AuthenticatedExtrasAirlieRoute,
   AuthenticatedExtrasCryRoute: AuthenticatedExtrasCryRoute,
   AuthenticatedExtrasFigurinesRoute: AuthenticatedExtrasFigurinesRoute,
+  AuthenticatedExtrasFunFactsRoute: AuthenticatedExtrasFunFactsRoute,
   AuthenticatedExtrasGalleryRoute: AuthenticatedExtrasGalleryRoute,
   AuthenticatedExtrasPenaltyRouletteRoute:
     AuthenticatedExtrasPenaltyRouletteRoute,

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Boxes, CloudRain, Dice5, Images, Palmtree, PartyPopper, ScrollText, Shirt, Smile, Sparkles, Tags } from "lucide-react";
+import { Boxes, Brain, CloudRain, Dice5, Images, Palmtree, PartyPopper, ScrollText, Shirt, Smile, Sparkles, Tags } from "lucide-react";
 
 import { ExtrasPage } from "@/components/ExtrasPage";
 import { SHIRT_SEASONS } from "@/lib/shirtAwards";
@@ -67,6 +67,14 @@ function ExtrasIndex() {
   const [spin, setSpin] = useState(0);
 
   const tiles: Tile[] = [
+    {
+      to: "/extras/fun-facts",
+      title: "Fun facts",
+      blurb: "The weirdest numbers in club history — droughts, tiny collects and lucky days.",
+      cta: "Worked out live",
+      icon: Brain,
+      hue: "party-1",
+    },
     {
       to: "/extras/smiles",
       title: "Pics to make you smile",
