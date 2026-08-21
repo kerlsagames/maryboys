@@ -10,12 +10,14 @@ import {
   LogOut,
   Shield,
   Newspaper,
+  Wallet,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
+import logo from "@/assets/maryboys-logo.png.asset.json";
 
 const NAV = [
   { to: "/live", label: "Live", icon: Radio },
@@ -38,11 +40,19 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
     <div className="min-h-screen bg-background pb-24">
       <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="font-display text-2xl leading-none tracking-wide text-primary">MARYBOYS</p>
-            <h1 className="text-sm font-medium text-muted-foreground">{title}</h1>
+          <div className="flex min-w-0 items-center gap-3">
+            <Link to="/live" className="shrink-0">
+              <img src={logo.url} alt="Maryboys Punters Club" className="h-7 w-auto" />
+              <h1 className="mt-0.5 truncate text-sm font-medium text-muted-foreground">{title}</h1>
+            </Link>
+            <Button asChild variant="outline" size="sm" className="shrink-0 gap-1.5">
+              <Link to="/feed">
+                <Wallet className="size-4" />
+                My month
+              </Link>
+            </Button>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <Button asChild variant="ghost" size="icon" aria-label="Champions">
               <Link to="/champions">
                 <Crown className="size-4" />

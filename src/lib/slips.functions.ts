@@ -28,7 +28,8 @@ Rules:
 - home_team / away_team: the two teams of the match, home team first when the slip shows "A v B". null for racing.
 - selection: exactly what was backed, e.g. "Richmond Tigers", "Under 42.5", "Nick Daicos 25+ disposals".
 - stake and odds as plain numbers (odds in decimal form).
-- event_start: ISO 8601 with timezone if a date/time is visible, assume Australia/Melbourne when a time has no zone, otherwise null.
+- event_start: ISO 8601 with timezone. If a date/time is printed on the slip use it (assume Australia/Melbourne when a time has no zone). If no date is printed, work it out from your own knowledge of the event: for a season-long award or futures market (e.g. Brownlow Medal, Rising Star, premiership, Grand Final) use the known presentation/decision date for that year; for a scheduled fixture or tournament use the known date of that match. Only return null when you genuinely cannot work out a date, and add a warning saying so.
+- When you infer rather than read the date, add a warning like "Event date estimated from the Brownlow Medal count date".
 - warnings: short strings for anything unreadable or guessed.
 - confidence: "high" only when stake, odds and selection are all clearly legible.`;
 
@@ -63,7 +64,10 @@ export const extractBetSlip = createServerFn({ method: "POST" })
           {
             role: "user",
             content: [
-              { type: "text", text: "Extract this bet slip." },
+              {
+                type: "text",
+                text: `Extract this bet slip. Today's date is ${new Date().toISOString()} (Australia/Melbourne club).`,
+              },
               { type: "image_url", image_url: { url: `data:${mime};base64,${base64}` } },
             ],
           },

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { AppShell } from "@/components/AppShell";
@@ -7,30 +7,31 @@ import { BetCard } from "@/components/BetCard";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useClubSettings, useMemberMap } from "@/hooks/useClubData";
-import { money, monthLabel, monthRange, signedMoney, totalsFor } from "@/lib/club";
+import { money, monthLabel, monthRange } from "@/lib/club";
 import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/_authenticated/feed")({
   head: () => ({
     meta: [
-      { title: "Club bets — Maryboys Punters Club" },
-      { name: "description", content: "Every live and settled bet in the Maryboys club, and how your monthly kitty is tracking." },
-      { property: "og:title", content: "Club bets — Maryboys Punters Club" },
-      { property: "og:description", content: "Live bets, settled bets and monthly budgets for the club." },
+      { title: "My month — Maryboys Punters Club" },
+      {
+        name: "description",
+        content: "Your monthly kitty in the Maryboys club: how much you've bet, how much is left and every bet you have running.",
+      },
+      { property: "og:title", content: "My month — Maryboys Punters Club" },
+      { property: "og:description", content: "Your kitty, your spend and your live bets." },
     ],
   }),
-  component: Feed,
+  component: MyMonth,
 });
 
-function Feed() {
+function MyMonth() {
   const { userId } = useAuth();
   const bets = useBets();
   const { map } = useMemberMap();
   const settings = useClubSettings();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState("live");
 
   useEffect(() => {
     const channel = supabase
@@ -44,85 +45,79 @@ function Feed() {
     };
   }, [queryClient]);
 
-  const all = bets.data ?? [];
-  const live = all.filter((bet) => bet.status === "pending");
-  const past = all.filter((bet) => bet.status !== "pending");
+  const mine = (bets.data ?? []).filter((bet) => bet.user_id === userId);
+  const myLive = mine.filter((bet) => bet.status === "pending");
+  const mySettled = mine.filter((bet) => bet.status !== "pending");
 
   const budget = useMemo(() => {
     const allowance = Number(settings.data?.monthly_allowance ?? 40);
     const { start, end } = monthRange();
-    const mine = all.filter(
-      (bet) => bet.user_id === userId && bet.placed_at >= start && bet.placed_at < end,
-    );
-    const spent = mine.reduce((sum, bet) => sum + Number(bet.stake), 0);
-    return { allowance, spent, left: Math.max(allowance - spent, 0), count: mine.length };
-  }, [all, settings.data, userId]);
-
-  const myTotals = totalsFor(all.filter((bet) => bet.user_id === userId));
+    const thisMonth = mine.filter((bet) => bet.placed_at >= start && bet.placed_at < end);
+    const spent = thisMonth.reduce((sum, bet) => sum + Number(bet.stake), 0);
+    return { allowance, spent, left: Math.max(allowance - spent, 0), count: thisMonth.length };
+  }, [mine, settings.data]);
 
   const yearToDate = useMemo(() => {
     const year = new Date().getFullYear();
-    const mine = all.filter(
-      (bet) => bet.user_id === userId && new Date(bet.placed_at).getFullYear() === year,
-    );
+    const rows = mine.filter((bet) => new Date(bet.placed_at).getFullYear() === year);
     return {
       year,
-      staked: mine.reduce((sum, bet) => sum + Number(bet.stake), 0),
-      count: mine.length,
+      staked: rows.reduce((sum, bet) => sum + Number(bet.stake), 0),
+      won: rows.reduce((sum, bet) => sum + Number(bet.actual_return ?? 0), 0),
+      count: rows.length,
     };
-  }, [all, userId]);
+  }, [mine]);
+
+  const toCollect = myLive.reduce(
+    (sum, bet) => sum + Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)),
+    0,
+  );
 
   return (
-    <AppShell title="Club bets">
+    <AppShell title="My month">
       <section className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-2xl tracking-wide">Your {monthLabel()} kitty</h2>
+          <h2 className="font-display text-2xl tracking-wide">
+            Your {monthLabel()} kitty
+          </h2>
           <span className="text-sm text-muted-foreground">{budget.count} bets</span>
         </div>
         <p className="mt-2 text-3xl font-semibold text-primary">{money(budget.left)} left</p>
         <Progress className="mt-3" value={(budget.spent / budget.allowance) * 100} />
         <p className="mt-2 text-sm text-muted-foreground">
-          {money(budget.spent)} of {money(budget.allowance)} used this month · {money(yearToDate.staked)}{" "}
-          bet across {yearToDate.year} ({yearToDate.count} bets)
+          {money(budget.spent)} of {money(budget.allowance)} used this month
         </p>
         <div className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-4 text-center">
-          <Stat label="All-time P/L" value={signedMoney(myTotals.profit)} />
-          <Stat label="Strike rate" value={`${myTotals.strikeRate.toFixed(0)}%`} />
-          <Stat label="Live bets" value={String(myTotals.pending)} />
+          <Stat label={`Bet in ${yearToDate.year}`} value={money(yearToDate.staked)} />
+          <Stat label={`Won in ${yearToDate.year}`} value={money(yearToDate.won)} />
+          <Stat label="To collect" value={money(toCollect)} />
         </div>
       </section>
 
-      <Tabs value={tab} onValueChange={setTab} className="mt-5">
-        <TabsList className="w-full">
-          <TabsTrigger value="live" className="flex-1">
-            Live ({live.length})
-          </TabsTrigger>
-          <TabsTrigger value="past" className="flex-1">
-            Settled ({past.length})
-          </TabsTrigger>
-        </TabsList>
+      <h3 className="mt-6 font-display text-2xl tracking-wide">Your live bets ({myLive.length})</h3>
+      <div className="mt-3 space-y-3">
+        {bets.isLoading ? <Skeleton className="h-28 w-full" /> : null}
+        {!bets.isLoading && myLive.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            Nothing of yours running. Get something on.
+          </p>
+        ) : null}
+        {myLive.map((bet) => (
+          <BetCard key={bet.id} bet={bet} member={map.get(bet.user_id) ?? null} />
+        ))}
+      </div>
 
-        <TabsContent value="live" className="mt-4 space-y-3">
-          {bets.isLoading ? <Skeleton className="h-28 w-full" /> : null}
-          {!bets.isLoading && live.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">
-              Nothing running. Someone put something on.
-            </p>
-          ) : null}
-          {live.map((bet) => (
-            <BetCard key={bet.id} bet={bet} member={map.get(bet.user_id) ?? null} />
-          ))}
-        </TabsContent>
-
-        <TabsContent value="past" className="mt-4 space-y-3">
-          {past.length === 0 ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">No settled bets yet.</p>
-          ) : null}
-          {past.map((bet) => (
-            <BetCard key={bet.id} bet={bet} member={map.get(bet.user_id) ?? null} />
-          ))}
-        </TabsContent>
-      </Tabs>
+      <h3 className="mt-8 font-display text-2xl tracking-wide">
+        Your settled bets ({mySettled.length})
+      </h3>
+      <div className="mt-3 space-y-3">
+        {mySettled.length === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">Nothing settled yet.</p>
+        ) : null}
+        {mySettled.map((bet) => (
+          <BetCard key={bet.id} bet={bet} member={map.get(bet.user_id) ?? null} />
+        ))}
+      </div>
     </AppShell>
   );
 }

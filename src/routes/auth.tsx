@@ -8,6 +8,7 @@ import { emailForUsername, padPassword } from "@/lib/members";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import logo from "@/assets/maryboys-logo.png.asset.json";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -55,8 +56,8 @@ function AuthPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-5 py-12">
       <div className="w-full max-w-sm">
-        <Link to="/" className="font-display text-3xl tracking-wide text-primary">
-          MARYBOYS
+        <Link to="/" className="block">
+          <img src={logo.url} alt="Maryboys Punters Club" className="h-10 w-auto" />
         </Link>
         <h1 className="mt-4 text-2xl font-semibold">Members only</h1>
         <p className="mt-1 text-sm text-muted-foreground">

@@ -142,7 +142,7 @@ function History() {
             {CURRENT_SEASON} wins
           </TabsTrigger>
           <TabsTrigger value="champs" className="flex-1">
-            Champs
+            Monthly champs
           </TabsTrigger>
         </TabsList>
 
@@ -261,7 +261,9 @@ function History() {
                       <Crown className="size-4" />
                       {nameFor.get(champ.member_key) ?? champ.member_key}
                     </p>
-                    <p className="text-xs text-muted-foreground">{Number(champ.percentage ?? 0).toFixed(1)}%</p>
+                    <p className="text-xs text-muted-foreground">
+                      {money(Number(champ.percentage ?? 0))} won
+                    </p>
                   </>
                 ) : (
                   <p className="mt-1 text-sm text-muted-foreground">Up for grabs</p>
