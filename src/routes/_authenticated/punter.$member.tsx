@@ -208,7 +208,7 @@ function Punter() {
     const biggest = bets.reduce((best, bet) => (Number(bet.amount) > Number(best.amount) ? bet : best), bets[0]!);
     const sports = new Map<string, { wins: number; collected: number }>();
     for (const bet of bets) {
-      const key = sportOf(bet.description);
+      const key = sportOf([bet.sport, bet.description].filter(Boolean).join(" · "));
       const entry = sports.get(key) ?? { wins: 0, collected: 0 };
       entry.wins += 1;
       entry.collected += Number(bet.amount);
