@@ -79,6 +79,7 @@ function LosingBets() {
                 <p className="mt-1 text-xs text-muted-foreground">{formatKickoff(bet.placed_at)}</p>
               </div>
             </div>
+            <BetReactions betId={bet.id} />
             <BetResultControls betId={bet.id} status="lost" amount={Number(bet.actual_return ?? 0)} />
           </div>
         ))}
