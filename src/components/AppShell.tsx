@@ -10,12 +10,14 @@ import {
   LogOut,
   Shield,
   Newspaper,
+  Wallet,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
+import logo from "@/assets/maryboys-logo.png.asset.json";
 
 const NAV = [
   { to: "/live", label: "Live", icon: Radio },
