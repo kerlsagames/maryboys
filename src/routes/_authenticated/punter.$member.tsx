@@ -1,11 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { Crown, DollarSign, Dice5, Flame, Shirt, Star, TriangleAlert, Trophy } from "lucide-react";
+import {
+  Crown,
+  DollarSign,
+  Dice5,
+  Flame,
+  Medal,
+  Shirt,
+  Star,
+  Target,
+  TriangleAlert,
+  Trophy,
+} from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
-import { supabase } from "@/integrations/supabase/client";
-import { useRoster, useSeasonTotals, CURRENT_SEASON } from "@/hooks/useSeasonData";
+import {
+  CURRENT_SEASON,
+  useOverallWinnings,
+  useRoster,
+  useSeasonTotals,
+} from "@/hooks/useSeasonData";
 import {
   honourMembers,
   useMemberSideBets,
@@ -14,6 +28,15 @@ import {
 } from "@/hooks/useHistoryData";
 import { money, teamStyle } from "@/lib/club";
 import { Badge } from "@/components/ui/badge";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+
+/** Every member stakes $40 a month, so a full season is $480 in the kitty. */
+const SEASON_KITTY = 480;
 
 export const Route = createFileRoute("/_authenticated/punter/$member")({
   head: () => ({
@@ -53,41 +76,75 @@ function Punter() {
   const honours = useSeasonHonours();
   const winningBets = useMemberWinningBets(memberKey);
   const sideBets = useMemberSideBets(name);
-
-  const winnings = useQuery({
-    queryKey: ["member-overall-winnings", memberKey],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("overall_winnings")
-        .select("*")
-        .eq("member_key", memberKey)
-        .order("season_order", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const overall = useQuery({
-    queryKey: ["member-overall-totals", memberKey],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("overall_totals")
-        .select("*")
-        .eq("member_key", memberKey)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
+  const allWinnings = useOverallWinnings();
 
   const current = (seasonTotals.data ?? []).find((row) => row.member_key === memberKey);
+
+  /** Season-by-season card: money won, team that year, return % and finishing spot. */
+  const seasons = useMemo(() => {
+    const rows = allWinnings.data ?? [];
+    const bySeason = new Map<string, { member_key: string; amount: number }[]>();
+    for (const row of rows) {
+      if (row.amount == null) continue;
+      const list = bySeason.get(row.season_label) ?? [];
+      list.push({ member_key: row.member_key, amount: Number(row.amount) });
+      bySeason.set(row.season_label, list);
+    }
+
+    const honourFor = new Map<string, (typeof honours.data extends undefined ? never : NonNullable<typeof honours.data>[number])>();
+    for (const season of honours.data ?? []) honourFor.set(season.season_label, season);
+
+    const mine = rows
+      .filter((row) => row.member_key === memberKey && row.amount != null)
+      .sort((a, b) => b.season_order - a.season_order);
+
+    return mine.map((row) => {
+      const field = (bySeason.get(row.season_label) ?? []).sort((a, b) => b.amount - a.amount);
+      const position = field.findIndex((entry) => entry.member_key === memberKey) + 1;
+      const amount = Number(row.amount);
+      const honour = honourFor.get(row.season_label);
+      let team: string | null = null;
+      let pct: number | null = null;
+      if (honour && name) {
+        const winners = honourMembers(honour.winners).find((entry) => entry.member === name);
+        const losers = honourMembers(honour.losers).find((entry) => entry.member === name);
+        if (winners) {
+          team = honour.winning_team ?? null;
+          pct = winners.pct;
+        } else if (losers) {
+          team = honour.losing_team ?? null;
+          pct = losers.pct;
+        }
+      }
+      return {
+        label: row.season_label,
+        amount,
+        team,
+        pct: pct ?? (amount / SEASON_KITTY) * 100,
+        position,
+        field: field.length,
+      };
+    });
+  }, [allWinnings.data, honours.data, memberKey, name]);
+
+  const placings = useMemo(() => {
+    const counts = [0, 0, 0, 0];
+    for (const season of seasons) {
+      if (season.position >= 1 && season.position <= 4) counts[season.position - 1]! += 1;
+    }
+    return counts;
+  }, [seasons]);
 
   const trophies = useMemo(() => {
     if (!name) return [];
     const list: { season: string; label: string; icon: "cup" | "shame" | "money" | "star" | "shirt" | "flame" }[] = [];
     for (const season of honours.data ?? []) {
       if (honourMembers(season.winners).some((entry) => entry.member === name)) {
-        list.push({ season: season.season_label, label: `Champion — ${season.winning_team ?? "winning team"}`, icon: "cup" });
+        list.push({
+          season: season.season_label,
+          label: `Champion — ${season.winning_team ?? "winning team"}`,
+          icon: "cup",
+        });
       }
       if (season.best_individual_member === name) {
         list.push({
@@ -97,7 +154,11 @@ function Punter() {
         });
       }
       if (season.biggest_win_member === name) {
-        list.push({ season: season.season_label, label: `Biggest win ${money(season.biggest_win_amount)}`, icon: "money" });
+        list.push({
+          season: season.season_label,
+          label: `Biggest win ${money(season.biggest_win_amount)}`,
+          icon: "money",
+        });
       }
       if (season.hall_of_shame_member === name) {
         list.push({
@@ -137,20 +198,17 @@ function Punter() {
     const amounts = bets.map((bet) => Number(bet.amount));
     const total = amounts.reduce((sum, value) => sum + value, 0);
     const biggest = bets.reduce((best, bet) => (Number(bet.amount) > Number(best.amount) ? bet : best), bets[0]!);
-    const sports = new Map<string, number>();
+    const sports = new Map<string, { wins: number; collected: number }>();
     for (const bet of bets) {
-      const label = bet.description.split(/[-–]/)[0]!.trim();
-      const key = label.length > 0 && label.length < 22 ? label : "Other";
-      sports.set(key, (sports.get(key) ?? 0) + 1);
+      const label = bet.description.split(/[-–,]/)[0]!.trim();
+      const key = label.length > 0 && label.length < 24 ? label : "Other";
+      const entry = sports.get(key) ?? { wins: 0, collected: 0 };
+      entry.wins += 1;
+      entry.collected += Number(bet.amount);
+      sports.set(key, entry);
     }
-    const favourite = [...sports.entries()].sort((a, b) => b[1] - a[1])[0];
-    return {
-      count: bets.length,
-      total,
-      average: total / bets.length,
-      biggest,
-      favourite,
-    };
+    const topSports = [...sports.entries()].sort((a, b) => b[1].wins - a[1].wins).slice(0, 3);
+    return { count: bets.length, total, average: total / bets.length, biggest, topSports };
   }, [winningBets.data]);
 
   const betsBySeason = useMemo(() => {
@@ -188,59 +246,120 @@ function Punter() {
     );
   }
 
-  const currentPct = current && Number(current.total_staked) > 0
-    ? (Number(current.total_won) / Number(current.total_staked)) * 100
-    : 0;
+  const currentPct =
+    current && Number(current.total_staked) > 0
+      ? (Number(current.total_won) / Number(current.total_staked)) * 100
+      : 0;
 
   return (
     <AppShell title="Punter profile">
-      <header className={`rounded-xl border border-l-4 border-border bg-card p-4 ${style.edge}`}>
-        <h2 className={`font-display text-4xl tracking-wide ${style.text}`}>{member.display_name}</h2>
-        <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+      <header
+        className={`relative overflow-hidden rounded-2xl border border-border border-l-4 bg-gradient-to-br from-card via-card to-primary/10 p-5 ${style.edge}`}
+      >
+        <Trophy className="pointer-events-none absolute -right-4 -top-4 size-32 text-primary/5" />
+        <p className="flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-muted-foreground">
           <span className={`size-2 rounded-full ${style.dot}`} />
           {member.team}
         </p>
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-          <Figure label={`${CURRENT_SEASON} bet`} value={money(current?.total_staked ?? 0)} />
-          <Figure label={`${CURRENT_SEASON} won`} value={money(current?.total_won ?? 0)} />
-          <Figure
-            label={`${CURRENT_SEASON} return`}
-            value={`${currentPct.toFixed(2)}%`}
-            tone={currentPct >= 100 ? "text-success" : currentPct >= 60 ? "" : "text-destructive"}
-          />
+        <h2 className={`mt-1 font-display text-5xl leading-none tracking-wide ${style.text}`}>
+          {member.display_name}
+        </h2>
+        <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-3">
+          <BigFigure label={`${CURRENT_SEASON} return`} value={`${currentPct.toFixed(1)}%`} tone={currentPct >= 100 ? "text-success" : currentPct >= 60 ? "text-foreground" : "text-destructive"} />
+          <BigFigure label={`${CURRENT_SEASON} won`} value={money(current?.total_won ?? 0)} tone="text-success" />
+          <BigFigure label={`${CURRENT_SEASON} bet`} value={money(current?.total_staked ?? 0)} />
         </div>
-        {overall.data ? (
-          <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-            <Figure label="All-time bet" value={money(overall.data.total_bet)} />
-            <Figure label="All-time won" value={money(overall.data.total_won)} />
-            <Figure
-              label="All-time return"
-              value={`${
-                Number(overall.data.total_bet) > 0
-                  ? ((Number(overall.data.total_won) / Number(overall.data.total_bet)) * 100).toFixed(2)
-                  : "0.00"
-              }%`}
-            />
-          </div>
-        ) : null}
         {current && current.monthly_champ_wins > 0 ? (
-          <Badge variant="outline" className="mt-3 border-primary/40 bg-primary/15 text-primary">
+          <Badge variant="outline" className="mt-4 border-primary/40 bg-primary/15 text-primary">
             <Crown className="mr-1 size-3" />
             {current.monthly_champ_wins} monthly champ win{current.monthly_champ_wins === 1 ? "" : "s"} this season
           </Badge>
         ) : null}
       </header>
 
+      <section className="mt-4 grid grid-cols-4 gap-2">
+        {placings.map((count, index) => (
+          <div
+            key={index}
+            className={`rounded-2xl border p-3 text-center ${
+              index === 0
+                ? "border-primary/50 bg-primary/10"
+                : index === 1
+                  ? "border-border bg-card"
+                  : "border-border bg-card"
+            }`}
+          >
+            <Medal
+              className={`mx-auto size-5 ${
+                index === 0 ? "text-primary" : index === 1 ? "text-muted-foreground" : "text-accent/60"
+              }`}
+            />
+            <p className="mt-1 font-display text-3xl leading-none">{count}</p>
+            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+              {["1sts", "2nds", "3rds", "4ths"][index]}
+            </p>
+          </div>
+        ))}
+      </section>
+
+      {record ? (
+        <>
+          <section className="mt-4 overflow-hidden rounded-2xl border border-success/40 bg-gradient-to-br from-success/15 via-card to-card p-5">
+            <p className="flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-muted-foreground">
+              <Flame className="size-3.5 text-success" />
+              Biggest win
+            </p>
+            <p className="mt-1 font-display text-5xl leading-none text-success">{money(record.biggest.amount)}</p>
+            <p className="mt-2 text-sm">
+              {record.biggest.description}
+              <span className="text-muted-foreground"> · {seasonLabel(record.biggest.season_year)}</span>
+            </p>
+          </section>
+
+          <section className="mt-4 rounded-2xl border border-border bg-card p-5">
+            <h3 className="mb-3 flex items-center gap-2 font-display text-xl tracking-wide">
+              <Target className="size-4 text-accent" />
+              Top three sports
+            </h3>
+            <ul className="space-y-2">
+              {record.topSports.map(([sport, stats], index) => (
+                <li key={sport} className="flex items-center gap-3">
+                  <span className="font-display text-2xl leading-none text-primary/70">{index + 1}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{sport}</span>
+                  <span className="text-xs text-muted-foreground">{stats.wins} wins</span>
+                  <span className="w-20 text-right text-sm text-success">{money(stats.collected)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="mt-4 rounded-2xl border border-border bg-card p-5">
+            <h3 className="mb-3 flex items-center gap-2 font-display text-xl tracking-wide">
+              <DollarSign className="size-4 text-success" />
+              Betting record
+            </h3>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <Figure label="Winning bets" value={String(record.count)} />
+              <Figure label="Average win" value={money(record.average)} />
+              <Figure label="Collected all time" value={money(record.total)} tone="text-success" />
+            </div>
+          </section>
+        </>
+      ) : null}
+
       <Section title="Trophy cabinet" icon={<Trophy className="size-4 text-primary" />}>
         {trophies.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing in the cabinet yet.</p>
         ) : (
-          <ul className="space-y-1.5">
+          <ul className="grid gap-2 sm:grid-cols-2">
             {trophies.map((trophy, index) => (
-              <li key={index} className="flex items-center gap-2 text-sm">
+              <li
+                key={index}
+                className="flex items-center gap-2 rounded-xl border border-border bg-background/60 px-3 py-2 text-sm"
+              >
                 <TrophyIcon kind={trophy.icon} />
                 <span className="font-display text-lg tracking-wide text-muted-foreground">{trophy.season}</span>
-                <span>{trophy.label}</span>
+                <span className="min-w-0">{trophy.label}</span>
               </li>
             ))}
           </ul>
@@ -248,70 +367,76 @@ function Punter() {
       </Section>
 
       <Section title="Season by season" icon={<Star className="size-4 text-accent" />}>
-        {(winnings.data ?? []).length === 0 ? (
+        {seasons.length === 0 ? (
           <p className="text-sm text-muted-foreground">No season history recorded.</p>
         ) : (
-          <ul className="divide-y divide-border">
-            {(winnings.data ?? []).map((row) => (
-              <li key={row.id} className="flex items-center justify-between py-1.5 text-sm">
-                <span className="font-display text-lg tracking-wide">{row.season_label}</span>
-                <span className={Number(row.amount ?? 0) > 0 ? "text-success" : "text-muted-foreground"}>
-                  {row.amount == null ? "—" : money(row.amount)}
+          <ul className="space-y-2">
+            {seasons.map((season) => (
+              <li
+                key={season.label}
+                className="flex items-center gap-3 rounded-xl border border-border bg-background/60 px-3 py-2"
+              >
+                <span className="font-display text-xl tracking-wide">{season.label}</span>
+                <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                  {season.team ?? "Team not recorded"}
                 </span>
+                <span className="text-sm text-success">{money(season.amount)}</span>
+                <span className="w-14 text-right text-xs text-muted-foreground">{season.pct.toFixed(1)}%</span>
+                <Badge
+                  variant="outline"
+                  className={`w-12 shrink-0 justify-center ${
+                    season.position === 1 ? "border-primary/50 bg-primary/15 text-primary" : "border-border"
+                  }`}
+                >
+                  {ordinal(season.position)}
+                </Badge>
               </li>
             ))}
           </ul>
         )}
       </Section>
 
-      {record ? (
-        <Section title="Betting record" icon={<Flame className="size-4 text-accent" />}>
-          <div className="grid grid-cols-2 gap-2 text-center">
-            <Figure label="Winning bets" value={String(record.count)} />
-            <Figure label="Collected all time" value={money(record.total)} tone="text-success" />
-            <Figure label="Average win" value={money(record.average)} />
-            <Figure label="Biggest win" value={money(record.biggest.amount)} tone="text-success" />
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Biggest: {record.biggest.description} ({seasonLabel(record.biggest.season_year)})
-            {record.favourite ? ` · Go-to market: ${record.favourite[0]} (${record.favourite[1]} wins)` : ""}
-          </p>
-        </Section>
-      ) : null}
-
       <Section title="Winning bets" icon={<DollarSign className="size-4 text-success" />}>
         {betsBySeason.length === 0 ? (
           <p className="text-sm text-muted-foreground">No winning bets logged yet.</p>
         ) : (
-          <div className="space-y-3">
+          <Accordion type="multiple" className="w-full">
             {betsBySeason.map(([season, bets]) => (
-              <div key={season}>
-                <div className="mb-1 flex items-baseline justify-between border-b border-border pb-1">
-                  <h4 className="font-display text-lg tracking-wide">{seasonLabel(season)}</h4>
-                  <span className="text-xs text-muted-foreground">
-                    {bets.length} wins ·{" "}
-                    {money(bets.reduce((sum, bet) => sum + Number(bet.amount), 0))}
+              <AccordionItem key={season} value={String(season)}>
+                <AccordionTrigger className="gap-3">
+                  <span className="flex w-full items-baseline justify-between gap-3 pr-2">
+                    <span className="font-display text-lg tracking-wide">{seasonLabel(season)}</span>
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {bets.length} wins ·{" "}
+                      {money(bets.reduce((sum, bet) => sum + Number(bet.amount), 0))}
+                    </span>
                   </span>
-                </div>
-                <ul className="space-y-1.5">
-                  {bets.map((bet) => (
-                    <li key={bet.id} className="flex items-start justify-between gap-3 text-sm">
-                      <span>
-                        {bet.description}
-                        {bet.bet_date ? (
-                          <span className="text-muted-foreground">
-                            {" "}
-                            · {new Date(bet.bet_date).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="shrink-0 text-success">{money(bet.amount)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <ul className="space-y-1.5">
+                    {bets.map((bet) => (
+                      <li key={bet.id} className="flex items-start justify-between gap-3 text-sm">
+                        <span>
+                          {bet.description}
+                          {bet.bet_date ? (
+                            <span className="text-muted-foreground">
+                              {" "}
+                              ·{" "}
+                              {new Date(bet.bet_date).toLocaleDateString("en-AU", {
+                                day: "numeric",
+                                month: "short",
+                              })}
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="shrink-0 text-success">{money(bet.amount)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </AccordionContent>
+              </AccordionItem>
             ))}
-          </div>
+          </Accordion>
         )}
       </Section>
 
@@ -350,6 +475,21 @@ function seasonLabel(year: number) {
   return `${String(year - 1).slice(2)}-${String(year).slice(2)}`;
 }
 
+function ordinal(position: number) {
+  if (position <= 0) return "—";
+  const suffix = position % 10 === 1 && position !== 11 ? "st" : position % 10 === 2 && position !== 12 ? "nd" : position % 10 === 3 && position !== 13 ? "rd" : "th";
+  return `${position}${suffix}`;
+}
+
+function BigFigure({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div>
+      <p className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">{label}</p>
+      <p className={`font-display text-3xl leading-none ${tone ?? ""}`}>{value}</p>
+    </div>
+  );
+}
+
 function Figure({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="rounded-lg border border-border bg-background/60 p-2">
@@ -361,8 +501,8 @@ function Figure({ label, value, tone }: { label: string; value: string; tone?: s
 
 function Section({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="mt-4 rounded-xl border border-border bg-card p-4">
-      <h3 className="mb-2 flex items-center gap-2 font-display text-xl tracking-wide">
+    <section className="mt-4 rounded-2xl border border-border bg-card p-5">
+      <h3 className="mb-3 flex items-center gap-2 font-display text-xl tracking-wide">
         {icon}
         {title}
       </h3>
