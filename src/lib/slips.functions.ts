@@ -162,6 +162,29 @@ export const extractBetSlip = createServerFn({ method: "POST" })
       : [];
 
     let eventStart = str(parsed["event_start"]);
+
+    // Always get a second opinion on the start time from the stronger model reading the
+    // same images — the fast model flips am/pm and sometimes grabs a finish time.
+    const verified = await verifyEventStart(apiKey, images, base, eventStart);
+    if (verified?.iso) {
+      const first = eventStart ? new Date(eventStart).getTime() : NaN;
+      const second = new Date(verified.iso).getTime();
+      const gapHours = Number.isFinite(first) ? Math.abs(first - second) / 3_600_000 : Infinity;
+      if (!Number.isFinite(first) || gapHours > 0.5) {
+        eventStart = verified.iso;
+        if (Number.isFinite(first)) {
+          warnings.push(
+            gapHours > 11 && gapHours < 13
+              ? "Two readings of the start time disagreed by 12 hours (am/pm) — using the checked one, confirm it's right."
+              : "Start time corrected on a second read — double-check it.",
+          );
+        }
+      }
+      if (verified.source === "knowledge") {
+        warnings.push("Start time inferred from the fixture, not printed on the slip — double-check it.");
+      }
+    }
+
     if (!eventStart) {
       // The slip didn't print a start time — look the fixture up instead of leaving it blank.
       const looked = await lookupEventStart(apiKey, base);
@@ -170,6 +193,15 @@ export const extractBetSlip = createServerFn({ method: "POST" })
         warnings.push("Event start looked up from the fixture list — double-check it.");
       }
     }
+
+    // A freshly placed bet can't have started long ago; flag rather than silently mis-settle.
+    if (eventStart) {
+      const when = new Date(eventStart).getTime();
+      if (Number.isFinite(when) && when < Date.now() - 6 * 60 * 60 * 1000) {
+        warnings.push("The start time reads as already well past — check it before saving.");
+      }
+    }
+
 
     return {
       ...base,
