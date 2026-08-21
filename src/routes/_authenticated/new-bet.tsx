@@ -3,24 +3,17 @@ import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ExternalLink, Upload, Loader2 } from "lucide-react";
+import { ExternalLink, Upload, Loader2, ShieldAlert } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { extractBetSlip, type ExtractedBet } from "@/lib/slips.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useClubSettings } from "@/hooks/useClubData";
-import { MARKET_TYPES, SPORTS, money, monthRange } from "@/lib/club";
+import { formatKickoff, money, monthRange } from "@/lib/club";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/_authenticated/new-bet")({
   head: () => ({
@@ -34,40 +27,6 @@ export const Route = createFileRoute("/_authenticated/new-bet")({
   component: NewBet,
 });
 
-type Form = {
-  sport: string;
-  competition: string;
-  home_team: string;
-  away_team: string;
-  selection: string;
-  market_type: string;
-  line: string;
-  stake: string;
-  odds: string;
-  event_start: string;
-};
-
-const EMPTY: Form = {
-  sport: "",
-  competition: "",
-  home_team: "",
-  away_team: "",
-  selection: "",
-  market_type: "h2h",
-  line: "",
-  stake: "",
-  odds: "",
-  event_start: "",
-};
-
-function toLocalInput(value: string | null) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
 function NewBet() {
   const { userId } = useAuth();
   const router = useRouter();
@@ -77,12 +36,13 @@ function NewBet() {
   const readSlip = useServerFn(extractBetSlip);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const [form, setForm] = useState<Form>(EMPTY);
+  const [slip, setSlip] = useState<ExtractedBet | null>(null);
   const [slipPath, setSlipPath] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [warnings, setWarnings] = useState<string[]>([]);
+  const [flagging, setFlagging] = useState(false);
+  const [issue, setIssue] = useState("");
 
   const allowance = Number(settings.data?.monthly_allowance ?? 40);
   const { start, end } = monthRange();
@@ -92,30 +52,12 @@ function NewBet() {
   const left = Math.max(allowance - spent, 0);
   const ladbrokes = settings.data?.ladbrokes_url ?? "https://www.ladbrokes.com.au/";
 
-  function set<K extends keyof Form>(key: K, value: string) {
-    setForm((current) => ({ ...current, [key]: value }));
-  }
-
-  function applyExtracted(result: ExtractedBet) {
-    setForm({
-      sport: result.sport ?? "",
-      competition: result.competition ?? "",
-      home_team: result.home_team ?? "",
-      away_team: result.away_team ?? "",
-      selection: result.selection ?? "",
-      market_type: result.market_type,
-      line: result.line === null ? "" : String(result.line),
-      stake: result.stake === null ? "" : String(result.stake),
-      odds: result.odds === null ? "" : String(result.odds),
-      event_start: toLocalInput(result.event_start),
-    });
-    setWarnings(result.warnings);
-  }
-
   async function onFile(file: File) {
     if (!userId) return;
     setReading(true);
-    setWarnings([]);
+    setSlip(null);
+    setFlagging(false);
+    setIssue("");
     try {
       const extension = file.name.split(".").pop()?.toLowerCase() || "png";
       const path = `${userId}/${Date.now()}.${extension}`;
@@ -127,58 +69,81 @@ function NewBet() {
       setPreview(URL.createObjectURL(file));
 
       const result = await readSlip({ data: { slipPath: path } });
-      applyExtracted(result);
-      toast.success(
-        result.confidence === "high"
-          ? "Slip read — check it over and save."
-          : "Slip read, but double-check the details.",
-      );
+      setSlip(result);
+      toast.success("Slip read — have a look and confirm it.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not read that slip.");
+      toast.error(error instanceof Error ? error.message : "Could not read that screenshot.");
     } finally {
       setReading(false);
     }
   }
 
-  async function save(event: React.FormEvent) {
-    event.preventDefault();
-    if (!userId) return;
-    const stake = Number(form.stake);
-    const oddsValue = Number(form.odds);
-    if (!form.selection.trim() || !stake || !oddsValue) {
-      toast.error("Selection, stake and odds are all needed.");
+  async function insertBet(needsAdmin: boolean, note: string | null) {
+    if (!userId || !slip) return;
+    const stake = Number(slip.stake ?? 0);
+    const odds = Number(slip.odds ?? 0);
+    const { error } = await supabase.from("bets").insert({
+      user_id: userId,
+      sport: slip.sport,
+      competition: slip.competition,
+      event_name:
+        slip.event_name ??
+        (slip.home_team && slip.away_team ? `${slip.home_team} v ${slip.away_team}` : null),
+      home_team: slip.home_team,
+      away_team: slip.away_team,
+      selection: slip.selection ?? "Bet slip",
+      market_type: slip.market_type,
+      line: slip.line,
+      bet_type: slip.bet_type,
+      stake,
+      odds,
+      potential_return: Number((stake * odds).toFixed(2)),
+      event_start: slip.event_start,
+      slip_path: slipPath,
+      needs_admin: needsAdmin,
+      settlement_note: note,
+    });
+    if (error) throw error;
+    await queryClient.invalidateQueries({ queryKey: ["bets"] });
+  }
+
+  async function confirm() {
+    if (!slip) return;
+    const stake = Number(slip.stake ?? 0);
+    const odds = Number(slip.odds ?? 0);
+    if (!stake || !odds || !slip.selection) {
+      toast.error("The slip is missing the stake, odds or selection — send it to the admin instead.");
       return;
     }
     if (stake > left) {
       toast.error(`That's over your monthly kitty — ${money(left)} left.`);
       return;
     }
-
     setSaving(true);
     try {
-      const { error } = await supabase.from("bets").insert({
-        user_id: userId,
-        sport: form.sport || null,
-        competition: form.competition || null,
-        event_name:
-          form.home_team && form.away_team ? `${form.home_team} v ${form.away_team}` : null,
-        home_team: form.home_team || null,
-        away_team: form.away_team || null,
-        selection: form.selection.trim(),
-        market_type: form.market_type,
-        line: form.line === "" ? null : Number(form.line),
-        stake,
-        odds: oddsValue,
-        potential_return: Number((stake * oddsValue).toFixed(2)),
-        event_start: form.event_start ? new Date(form.event_start).toISOString() : null,
-        slip_path: slipPath,
-      });
-      if (error) throw error;
-      await queryClient.invalidateQueries({ queryKey: ["bets"] });
+      await insertBet(false, null);
       toast.success("Bet logged. Good luck.");
       router.navigate({ to: "/feed" });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not save that bet.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function sendToAdmin() {
+    if (!slip) return;
+    if (!issue.trim()) {
+      toast.error("Tell the admin what doesn't look right.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await insertBet(true, `Member flagged on upload: ${issue.trim().slice(0, 500)}`);
+      toast.success("Sent to the admin — they'll sort it out.");
+      router.navigate({ to: "/feed" });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not send that to the admin.");
     } finally {
       setSaving(false);
     }
@@ -203,7 +168,8 @@ function NewBet() {
       <section className="mt-5 rounded-xl border border-border bg-card p-5">
         <h2 className="font-display text-2xl tracking-wide">2. Upload the slip</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Screenshot the confirmed bet slip and the app fills in the details.
+          Screenshot the confirmed bet slip — the app reads the details and works out when the event
+          settles.
         </p>
         <input
           ref={fileInput}
@@ -222,127 +188,99 @@ function NewBet() {
           onClick={() => fileInput.current?.click()}
         >
           {reading ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Upload className="mr-2 size-4" />}
-          {reading ? "Reading slip…" : "Choose screenshot"}
+          {reading ? "Reading slip…" : preview ? "Choose a different screenshot" : "Choose screenshot"}
         </Button>
         {preview ? (
           <img src={preview} alt="Uploaded bet slip" className="mt-4 max-h-64 rounded-md border border-border" />
         ) : null}
-        {warnings.length ? (
-          <ul className="mt-3 list-inside list-disc text-xs text-warning">
-            {warnings.map((warning) => (
-              <li key={warning}>{warning}</li>
-            ))}
-          </ul>
-        ) : null}
       </section>
 
-      <form onSubmit={save} className="mt-5 space-y-4 rounded-xl border border-border bg-card p-5">
-        <h2 className="font-display text-2xl tracking-wide">3. Check and save</h2>
+      {slip ? (
+        <section className="mt-5 rounded-xl border border-border bg-card p-5">
+          <h2 className="font-display text-2xl tracking-wide">3. Confirm the bet</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Read straight off your slip and locked in — nobody can edit these numbers.
+          </p>
 
-        <div className="space-y-2">
-          <Label htmlFor="selection">What did you back?</Label>
-          <Input
-            id="selection"
-            value={form.selection}
-            onChange={(event) => set("selection", event.target.value)}
-            placeholder="Richmond Tigers"
-            required
-          />
-        </div>
+          <dl className="mt-4 divide-y divide-border/60 rounded-lg border border-border">
+            <Row label="Selection" value={slip.selection ?? "—"} />
+            <Row
+              label="Event"
+              value={
+                slip.event_name ??
+                [slip.home_team, slip.away_team].filter(Boolean).join(" v ") ||
+                slip.competition ||
+                "—"
+              }
+            />
+            <Row label="Sport" value={slip.competition ?? slip.sport ?? "—"} />
+            <Row label="Stake" value={slip.stake === null ? "—" : money(Number(slip.stake))} />
+            <Row label="Odds" value={slip.odds === null ? "—" : Number(slip.odds).toFixed(2)} />
+            <Row
+              label="Potential return"
+              value={
+                slip.stake && slip.odds ? money(Number(slip.stake) * Number(slip.odds)) : "—"
+              }
+            />
+            <Row
+              label="Settles"
+              value={slip.event_start ? formatKickoff(slip.event_start) : "Couldn't work it out"}
+            />
+            <Row label="Bet type" value={slip.bet_type === "multi" ? "Multi" : "Single"} />
+          </dl>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label>Sport</Label>
-            <Select value={form.sport} onValueChange={(value) => set("sport", value)}>
-              <SelectTrigger>
-                <SelectValue placeholder="Pick a sport" />
-              </SelectTrigger>
-              <SelectContent>
-                {SPORTS.map((sport) => (
-                  <SelectItem key={sport} value={sport}>
-                    {sport}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>Market</Label>
-            <Select value={form.market_type} onValueChange={(value) => set("market_type", value)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {MARKET_TYPES.map((market) => (
-                  <SelectItem key={market.value} value={market.value}>
-                    {market.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="home">Home team</Label>
-            <Input id="home" value={form.home_team} onChange={(event) => set("home_team", event.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="away">Away team</Label>
-            <Input id="away" value={form.away_team} onChange={(event) => set("away_team", event.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="stake">Stake ($)</Label>
-            <Input
-              id="stake"
-              type="number"
-              step="0.01"
-              min="0.01"
-              value={form.stake}
-              onChange={(event) => set("stake", event.target.value)}
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="odds">Odds</Label>
-            <Input
-              id="odds"
-              type="number"
-              step="0.01"
-              min="1.01"
-              value={form.odds}
-              onChange={(event) => set("odds", event.target.value)}
-              required
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="line">Line / total (optional)</Label>
-            <Input
-              id="line"
-              type="number"
-              step="0.5"
-              value={form.line}
-              onChange={(event) => set("line", event.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="start">Kick-off</Label>
-            <Input
-              id="start"
-              type="datetime-local"
-              value={form.event_start}
-              onChange={(event) => set("event_start", event.target.value)}
-            />
-          </div>
-        </div>
+          {slip.warnings.length ? (
+            <ul className="mt-3 list-inside list-disc text-xs text-warning">
+              {slip.warnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+          ) : null}
 
-        <p className="text-xs text-muted-foreground">
-          Match-winner, line and total bets settle themselves once results come in. Props and racing go to
-          the club admin to mark off.
-        </p>
+          <Button className="mt-4 w-full" disabled={saving} onClick={() => void confirm()}>
+            {saving ? "Saving…" : "That's right — log this bet"}
+          </Button>
 
-        <Button type="submit" className="w-full" disabled={saving}>
-          {saving ? "Saving…" : "Log this bet"}
-        </Button>
-      </form>
+          {flagging ? (
+            <div className="mt-4 space-y-2 rounded-lg border border-warning/40 bg-warning/10 p-4">
+              <Label htmlFor="issue">What doesn't look right? Admin will try fix</Label>
+              <Textarea
+                id="issue"
+                value={issue}
+                maxLength={500}
+                onChange={(event) => setIssue(event.target.value)}
+                placeholder="e.g. the odds should be 4.75, not 4.15"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="outline" onClick={() => setFlagging(false)} disabled={saving}>
+                  Cancel
+                </Button>
+                <Button variant="secondary" onClick={() => void sendToAdmin()} disabled={saving}>
+                  {saving ? "Sending…" : "Send to admin"}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              variant="ghost"
+              className="mt-2 w-full text-warning"
+              onClick={() => setFlagging(true)}
+            >
+              <ShieldAlert className="mr-2 size-4" />
+              Doesn't look right — send to admin
+            </Button>
+          )}
+        </section>
+      ) : null}
     </AppShell>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-start justify-between gap-4 px-4 py-2.5">
+      <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dd className="text-right text-sm font-medium">{value}</dd>
+    </div>
   );
 }
