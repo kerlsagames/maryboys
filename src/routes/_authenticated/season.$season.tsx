@@ -152,6 +152,7 @@ function SeasonPage() {
 
   return (
     <AppShell title={`${title} season`}>
+      <BackButton />
       <header className="rounded-2xl border border-border bg-gradient-to-br from-card via-card to-primary/10 p-5">
         <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Season ladder</p>
         <h2 className="font-display text-5xl leading-none tracking-wide text-primary">{title}</h2>
