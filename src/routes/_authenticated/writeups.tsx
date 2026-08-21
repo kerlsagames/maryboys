@@ -140,30 +140,46 @@ function Writeups() {
             No write-ups yet. The admins will get the first one up soon.
           </p>
         ) : null}
-        {writeups.data?.map((item) => (
-          <article key={item.id} className="rounded-xl border border-border bg-card p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="font-display text-2xl tracking-wide">{item.title}</h2>
-                <p className="text-xs text-muted-foreground">
-                  Week of{" "}
-                  {new Date(item.week_of).toLocaleDateString("en-AU", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  })}
-                  {item.author_id ? ` · ${map.get(item.author_id)?.display_name ?? "Admin"}` : ""}
-                </p>
+        {writeups.data?.map((item) => {
+          const isOpen = openId === item.id;
+          return (
+            <article key={item.id} className="overflow-hidden rounded-xl border border-border bg-card">
+              <div className="flex items-start justify-between gap-3 p-4">
+                <button
+                  type="button"
+                  className="flex-1 text-left"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenId(isOpen ? null : item.id)}
+                >
+                  <p className="text-xs font-semibold uppercase tracking-widest text-primary">
+                    {new Date(item.week_of).toLocaleDateString("en-AU", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </p>
+                  <h2 className="font-display text-2xl tracking-wide">{item.title}</h2>
+                  <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                    {isOpen ? "Tap to close" : "Tap to read"}
+                    <ChevronDown className={`size-3 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                    {item.author_id ? `· ${map.get(item.author_id)?.display_name ?? "Admin"}` : ""}
+                  </p>
+                </button>
+                {isAdmin ? (
+                  <Button variant="ghost" size="icon" aria-label="Delete" onClick={() => remove(item.id)}>
+                    <Trash2 className="size-4" />
+                  </Button>
+                ) : null}
               </div>
-              {isAdmin ? (
-                <Button variant="ghost" size="icon" aria-label="Delete" onClick={() => remove(item.id)}>
-                  <Trash2 className="size-4" />
-                </Button>
+              {isOpen ? (
+                <p className="whitespace-pre-wrap border-t border-border px-4 py-4 text-sm leading-relaxed">
+                  {item.body}
+                </p>
               ) : null}
-            </div>
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{item.body}</p>
-          </article>
-        ))}
+            </article>
+          );
+        })}
+
       </div>
     </AppShell>
   );
