@@ -9,6 +9,7 @@ import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useMemberMap, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
+import { useAppOpens } from "@/hooks/useAppOpens";
 import { formatKickoff, money, odds } from "@/lib/club";
 import { settleNow, sendBudgetReminders } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ function Admin() {
   const runReminders = useServerFn(sendBudgetReminders);
   const [busy, setBusy] = useState<string | null>(null);
   const bonuses = useBonusCredits();
+  const opens = useAppOpens(isAdmin);
   const [bonusFor_, setBonusFor] = useState<string | null>(null);
 
   if (!isAdmin) {
@@ -305,6 +307,42 @@ function Admin() {
                 ))}
             </ul>
           </div>
+        ) : null}
+      </section>
+
+      <section className="mb-8">
+        <h2 className="mb-1 font-display text-2xl tracking-wide">App opens</h2>
+        <p className="mb-3 text-xs text-muted-foreground">
+          One count per time a Maryboy loads the app. Admins only — nobody else can see this.
+        </p>
+        {opens.isLoading ? (
+          <p className="text-sm text-muted-foreground">Loading…</p>
+        ) : (opens.data ?? []).length === 0 ? (
+          <p className="text-sm text-muted-foreground">No opens counted yet.</p>
+        ) : (
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+            {(opens.data ?? []).map((row, index) => (
+              <li key={row.user_id} className="flex items-center gap-3 px-3 py-2.5">
+                <span className="w-5 font-display text-lg leading-none text-muted-foreground">{index + 1}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                  {map.get(row.user_id)?.display_name ?? "Member"}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  last {new Date(row.last_open_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}
+                </span>
+                <span className="w-14 text-right font-display text-xl leading-none text-primary">{row.opens}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {(members.data ?? []).some((profile) => !(opens.data ?? []).some((row) => row.user_id === profile.id)) ? (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Not opened since tracking started:{" "}
+            {(members.data ?? [])
+              .filter((profile) => !(opens.data ?? []).some((row) => row.user_id === profile.id))
+              .map((profile) => profile.display_name)
+              .join(", ")}
+          </p>
         ) : null}
       </section>
 
