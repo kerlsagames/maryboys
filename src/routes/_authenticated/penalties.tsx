@@ -410,11 +410,11 @@ function Penalties() {
           <section>
             <h2 className="font-display text-2xl tracking-wide">All-time penalty leaderboard</h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Every recorded penalty from 2013–14 to 2023 added together.
+              Every recorded penalty from 2013–14 to 2023, plus this season's live tally.
             </p>
             <ol className="mt-3 overflow-hidden rounded-xl border border-border bg-card">
-              {ALL_TIME_PENALTIES.map((row, index) => {
-                const top = ALL_TIME_PENALTIES[0]?.count ?? 1;
+              {allTimeRows.map((row, index) => {
+                const top = allTimeRows[0]?.count ?? 1;
                 return (
                   <li
                     key={row.member}
@@ -443,9 +443,11 @@ function Penalties() {
                     </span>
                     <span className="shrink-0 text-right">
                       <strong className="font-display text-xl tracking-wide text-danger-ink">{row.count}</strong>
-                      <span className="block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                        {row.seasons} {row.seasons === 1 ? "season" : "seasons"}
-                      </span>
+                      {row.live > 0 ? (
+                        <span className="block text-[10px] uppercase tracking-[0.14em] text-primary">
+                          +{row.live} in 2026
+                        </span>
+                      ) : null}
                     </span>
                   </li>
                 );
@@ -455,6 +457,7 @@ function Penalties() {
           <section>
             <h2 className="font-display text-2xl tracking-wide">Season tallies</h2>
             <p className="mt-1 text-xs text-muted-foreground">Recorded penalties from 2013–14 through to 2023.</p>
+
             <div className="mt-3 space-y-3">
               {ALL_PENALTY_SEASONS.map((season) => {
                 const ranked = Object.entries(season.counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
