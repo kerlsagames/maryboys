@@ -33,28 +33,31 @@ Rules:
 - When you infer rather than read the date, add a warning like "Event start estimated from the 9m countdown on the slip".
 - warnings: short strings for anything unreadable or guessed.
 - confidence: "high" only when stake, odds and selection are all clearly legible.
-- You may be given SEVERAL screenshots of the SAME bet (a long multi split across images). Treat them as one bet: combine every leg, use the single stake/odds/potential return shown, and set bet_type "multi" with market_type "multi" when there is more than one leg.
+- You may be given SEVERAL screenshots of the SAME bet (a long multi split across images). Treat them as one bet: combine every leg, use the single stake/odds/potential return shown, and set bet_type "multi" with market_type "multi" when there is more than one leg.`;
 
 export const extractBetSlip = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { slipPath: string }) => {
-    if (!input?.slipPath || typeof input.slipPath !== "string") throw new Error("slipPath is required");
-    return input;
+  .inputValidator((input: { slipPaths: string[] }) => {
+    const paths = (input?.slipPaths ?? []).filter((path) => typeof path === "string" && path.length > 0);
+    if (!paths.length) throw new Error("At least one screenshot is required");
+    return { slipPaths: paths.slice(0, 6) };
   })
   .handler(async ({ data, context }): Promise<ExtractedBet> => {
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) throw new Error("AI is not configured for this app yet.");
 
-    const download = await context.supabase.storage.from("bet-slips").download(data.slipPath);
-    if (download.error || !download.data) throw new Error("Could not open that screenshot.");
+    const images: string[] = [];
+    for (const slipPath of data.slipPaths) {
+      const download = await context.supabase.storage.from("bet-slips").download(slipPath);
+      if (download.error || !download.data) throw new Error("Could not open that screenshot.");
 
-    const bytes = new Uint8Array(await download.data.arrayBuffer());
-    let binary = "";
-    for (let i = 0; i < bytes.length; i += 8192) {
-      binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      const bytes = new Uint8Array(await download.data.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 8192) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      }
+      images.push(`data:${download.data.type || "image/png"};base64,${btoa(binary)}`);
     }
-    const base64 = btoa(binary);
-    const mime = download.data.type || "image/png";
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -68,14 +71,15 @@ export const extractBetSlip = createServerFn({ method: "POST" })
             content: [
               {
                 type: "text",
-                text: `Extract this bet slip. Today's date is ${new Date().toISOString()} (Australia/Melbourne club).`,
+                text: `Extract this bet slip${images.length > 1 ? ` (${images.length} screenshots of the same bet)` : ""}. The current date and time is ${new Date().toISOString()} (Australia/Melbourne club), so any countdown on the slip is relative to that.`,
               },
-              { type: "image_url", image_url: { url: `data:${mime};base64,${base64}` } },
+              ...images.map((url) => ({ type: "image_url" as const, image_url: { url } })),
             ],
           },
         ],
       }),
     });
+
 
     if (!response.ok) {
       const detail = await response.text();
