@@ -198,6 +198,27 @@ export type Database = {
           },
         ]
       }
+      club_members: {
+        Row: {
+          created_at: string
+          display_name: string
+          member_key: string
+          team: string
+        }
+        Insert: {
+          created_at?: string
+          display_name: string
+          member_key: string
+          team: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          member_key?: string
+          team?: string
+        }
+        Relationships: []
+      }
       club_settings: {
         Row: {
           id: boolean
@@ -258,6 +279,38 @@ export type Database = {
         }
         Relationships: []
       }
+      monthly_champions: {
+        Row: {
+          id: string
+          member_key: string | null
+          month: number
+          percentage: number | null
+          season_year: number
+        }
+        Insert: {
+          id?: string
+          member_key?: string | null
+          month: number
+          percentage?: number | null
+          season_year: number
+        }
+        Update: {
+          id?: string
+          member_key?: string | null
+          month?: number
+          percentage?: number | null
+          season_year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "monthly_champions_member_key_fkey"
+            columns: ["member_key"]
+            isOneToOne: false
+            referencedRelation: "club_members"
+            referencedColumns: ["member_key"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           body: string | null
@@ -295,6 +348,8 @@ export type Database = {
           display_name: string
           id: string
           joined_at: string
+          member_key: string | null
+          team: string | null
         }
         Insert: {
           avatar_url?: string | null
@@ -302,6 +357,8 @@ export type Database = {
           display_name: string
           id: string
           joined_at?: string
+          member_key?: string | null
+          team?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -309,8 +366,45 @@ export type Database = {
           display_name?: string
           id?: string
           joined_at?: string
+          member_key?: string | null
+          team?: string | null
         }
         Relationships: []
+      }
+      season_totals: {
+        Row: {
+          id: string
+          member_key: string
+          monthly_champ_wins: number
+          season_year: number
+          total_staked: number
+          total_won: number
+        }
+        Insert: {
+          id?: string
+          member_key: string
+          monthly_champ_wins?: number
+          season_year: number
+          total_staked?: number
+          total_won?: number
+        }
+        Update: {
+          id?: string
+          member_key?: string
+          monthly_champ_wins?: number
+          season_year?: number
+          total_staked?: number
+          total_won?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_totals_member_key_fkey"
+            columns: ["member_key"]
+            isOneToOne: false
+            referencedRelation: "club_members"
+            referencedColumns: ["member_key"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -332,6 +426,44 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      winning_bets: {
+        Row: {
+          amount: number
+          bet_date: string | null
+          created_at: string
+          description: string
+          id: string
+          member_key: string
+          season_year: number
+        }
+        Insert: {
+          amount?: number
+          bet_date?: string | null
+          created_at?: string
+          description: string
+          id?: string
+          member_key: string
+          season_year: number
+        }
+        Update: {
+          amount?: number
+          bet_date?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          member_key?: string
+          season_year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "winning_bets_member_key_fkey"
+            columns: ["member_key"]
+            isOneToOne: false
+            referencedRelation: "club_members"
+            referencedColumns: ["member_key"]
+          },
+        ]
       }
     }
     Views: {
