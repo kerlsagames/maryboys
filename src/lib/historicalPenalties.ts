@@ -62,3 +62,34 @@ export const PENALTIES_2023: HistoricalPenaltyEvent[] = [
   { date: "19 Sep", member: "Ash", reason: failure },
   { date: "26 Sep", member: "Tucka", reason: failure },
 ];
+
+/** 2023 season tally, derived from the log above so the two can never drift apart. */
+export const PENALTY_2023_TALLY: HistoricalPenaltyTally = {
+  season: "2023",
+  counts: PENALTIES_2023.reduce<Record<string, number>>((counts, penalty) => {
+    counts[penalty.member] = (counts[penalty.member] ?? 0) + 1;
+    return counts;
+  }, {}),
+};
+
+/** Every recorded season tally, newest first. */
+export const ALL_PENALTY_SEASONS: HistoricalPenaltyTally[] = [
+  PENALTY_2023_TALLY,
+  ...HISTORICAL_PENALTY_TALLIES,
+];
+
+/** All-time penalty leaderboard across every recorded season. */
+export const ALL_TIME_PENALTIES: { member: string; count: number; seasons: number }[] = (() => {
+  const totals = new Map<string, { count: number; seasons: number }>();
+  for (const season of ALL_PENALTY_SEASONS) {
+    for (const [member, count] of Object.entries(season.counts)) {
+      const row = totals.get(member) ?? { count: 0, seasons: 0 };
+      row.count += count;
+      if (count > 0) row.seasons += 1;
+      totals.set(member, row);
+    }
+  }
+  return [...totals.entries()]
+    .map(([member, row]) => ({ member, ...row }))
+    .sort((a, b) => b.count - a.count || a.member.localeCompare(b.member));
+})();
