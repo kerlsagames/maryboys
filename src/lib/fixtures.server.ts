@@ -90,19 +90,38 @@ function candidateTeams(bet: FixtureInput): string[] {
   });
 }
 
+/** Racing markets have no team fixture list — a race is its own event. */
+export function isRacing(bet: FixtureInput): boolean {
+  const text = `${bet.sport ?? ""} ${bet.competition ?? ""} ${bet.event_name ?? ""}`.toLowerCase();
+  return /horse|thoroughbred|harness|greyhound|gallop|racing|race \d|r\d\b|trots|maiden|handicap plate|cup day/.test(
+    text,
+  );
+}
+
 function sportHint(bet: FixtureInput): string | null {
-  const text = `${bet.sport ?? ""} ${bet.competition ?? ""}`.toLowerCase();
-  if (/afl|australian rules|aussie rules/.test(text)) return "Australian Football";
-  if (/nrl|rugby league/.test(text)) return "Rugby";
-  if (/rugby union|super rugby/.test(text)) return "Rugby";
-  if (/soccer|football|epl|premier league|a-league|uefa|champions/.test(text)) return "Soccer";
-  if (/nba|basketball|nbl/.test(text)) return "Basketball";
-  if (/nfl|american football/.test(text)) return "American Football";
-  if (/cricket|bbl|test|odi|t20/.test(text)) return "Cricket";
-  if (/tennis|atp|wta/.test(text)) return "Tennis";
+  const text = `${bet.sport ?? ""} ${bet.competition ?? ""} ${bet.event_name ?? ""}`.toLowerCase();
+  if (/afl|australian rules|aussie rules|aflw/.test(text)) return "Australian Football";
+  if (/nrl|rugby league|state of origin|super league/.test(text)) return "Rugby";
+  if (/rugby union|super rugby|wallabies|six nations/.test(text)) return "Rugby";
+  if (/nba|nbl|wnba|basketball|ncaab/.test(text)) return "Basketball";
+  if (/nfl|american football|ncaaf|super bowl/.test(text)) return "American Football";
+  if (/mma|ufc|boxing|fight/.test(text)) return "Fighting";
+  if (/cricket|bbl|wbbl|ipl|test match|odi|t20|ashes/.test(text)) return "Cricket";
+  if (/tennis|atp|wta|open$/.test(text)) return "Tennis";
   if (/baseball|mlb/.test(text)) return "Baseball";
   if (/ice hockey|nhl/.test(text)) return "Ice Hockey";
-  if (/esport|league of legends|dota|cs2|counter-strike|valorant/.test(text)) return "Esports";
+  if (/golf|pga|masters/.test(text)) return "Golf";
+  if (/motogp|formula 1|f1|nascar|supercars/.test(text)) return "Motorsport";
+  if (
+    /esport|e-sport|league of legends|lol\b|lck|lpl|lec|dota|the international|cs2|csgo|counter-strike|valorant|rocket league|overwatch|call of duty/.test(
+      text,
+    )
+  ) {
+    return "Esports";
+  }
+  if (/soccer|football|epl|premier league|a-league|uefa|champions|la liga|serie a|bundesliga|mls|world cup/.test(text)) {
+    return "Soccer";
+  }
   return null;
 }
 
