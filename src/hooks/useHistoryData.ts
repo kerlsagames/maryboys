@@ -93,3 +93,19 @@ export function useMemberWinningBets(memberKey: string | undefined) {
     },
   });
 }
+
+/** Full ladders for each season: the teams in finishing order with their members. */
+export function useSeasonLadders() {
+  return useQuery({
+    queryKey: ["season-ladders"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("season_ladder_teams")
+        .select("*, season_ladder_members(member_name, member_pct, sort_order)")
+        .order("season_order", { ascending: false })
+        .order("position");
+      if (error) throw error;
+      return data;
+    },
+  });
+}

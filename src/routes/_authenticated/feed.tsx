@@ -6,7 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { BetCard } from "@/components/BetCard";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { useBets, useClubSettings, useMemberMap } from "@/hooks/useClubData";
+import { useBets, useClubSettings, useMemberMap, useBonusCredits, bonusFor } from "@/hooks/useClubData";
 import { money, monthLabel, monthRange } from "@/lib/club";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -49,13 +49,16 @@ function MyMonth() {
   const myLive = mine.filter((bet) => bet.status === "pending");
   const mySettled = mine.filter((bet) => bet.status !== "pending");
 
+  const bonuses = useBonusCredits();
+  const bonus = bonusFor(bonuses.data, userId);
+
   const budget = useMemo(() => {
-    const allowance = Number(settings.data?.monthly_allowance ?? 40);
+    const allowance = Number(settings.data?.monthly_allowance ?? 40) + bonus;
     const { start, end } = monthRange();
     const thisMonth = mine.filter((bet) => bet.placed_at >= start && bet.placed_at < end);
     const spent = thisMonth.reduce((sum, bet) => sum + Number(bet.stake), 0);
     return { allowance, spent, left: Math.max(allowance - spent, 0), count: thisMonth.length };
-  }, [mine, settings.data]);
+  }, [mine, settings.data, bonus]);
 
   const toCollect = myLive.reduce(
     (sum, bet) => sum + Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)),
@@ -76,6 +79,11 @@ function MyMonth() {
         <p className="mt-2 text-sm text-muted-foreground">
           {money(budget.spent)} of {money(budget.allowance)} used this month
         </p>
+        {bonus > 0 ? (
+          <p className="mt-2 rounded-lg border border-primary/40 bg-primary/10 p-2 text-xs text-primary">
+            Includes {money(bonus)} bonus from the admin — use it before it expires.
+          </p>
+        ) : null}
         <div className="mt-4 border-t border-border pt-4 text-center">
           <Stat label="Potential to collect" value={money(toCollect)} />
         </div>
