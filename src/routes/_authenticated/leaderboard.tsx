@@ -188,13 +188,19 @@ function Leaderboard() {
             >
               <div className="flex items-center justify-between">
                 <h2 className={`font-display text-2xl tracking-wide ${teamStyle(team.team).text}`}>{team.team}</h2>
-                <Badge variant="outline" className={index === 0 ? "border-primary/40 bg-primary/15 text-primary" : ""}>
-                  {team.percentage.toFixed(2)}%
-                </Badge>
+                <div className="text-right">
+                  <Badge variant="outline" className={index === 0 ? "border-primary/40 bg-primary/15 text-primary" : ""}>
+                    {team.percentage.toFixed(2)}%
+                  </Badge>
+                  {team.pending > 0 ? (
+                    <p className="mt-1 text-xs text-primary">{money(team.pending)} to win live</p>
+                  ) : null}
+                </div>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
                 {money(team.staked)} bet · {money(team.won)} won
               </p>
+
               <p className="mt-2 text-xs text-muted-foreground">
                 {rows
                   .filter((row) => row.team === team.team)
