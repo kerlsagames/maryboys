@@ -73,6 +73,9 @@ function Payments() {
     return map;
   }, [payments.data]);
 
+  /** Flat monthly dues for the season so far — placing a bet never changes what you owe. */
+  const dues = seasonDues(CURRENT_SEASON, Number(settings.data?.monthly_allowance ?? 40));
+
   const rows = useMemo(() => {
     return (roster.data ?? [])
       .filter((member) => member.team !== "Alumni")
@@ -87,11 +90,12 @@ function Payments() {
           payments: list,
           paid,
           staked,
-          owing: staked - paid,
+          owing: dues - paid,
         };
       })
       .sort((a, b) => b.owing - a.owing || a.display_name.localeCompare(b.display_name));
-  }, [roster.data, profileByKey, paymentsByUser, stakedByKey]);
+  }, [roster.data, profileByKey, paymentsByUser, stakedByKey, dues]);
+
 
   const totalOwed = rows.reduce((sum, row) => sum + Math.max(row.owing, 0), 0);
   const square = rows.filter((row) => row.owing <= 0).length;
