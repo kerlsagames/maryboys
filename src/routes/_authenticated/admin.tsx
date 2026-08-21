@@ -47,7 +47,27 @@ function Admin() {
     );
   }
 
-  const queue = (bets.data ?? []).filter((bet) => bet.status === "pending");
+  const pending = (bets.data ?? []).filter((bet) => bet.status === "pending");
+  /** Anything a member flagged, or the auto-settler couldn't grade, jumps the queue. */
+  const queue = [...pending].sort(
+    (a, b) => Number(b.needs_admin) - Number(a.needs_admin),
+  );
+  const flaggedCount = pending.filter((bet) => bet.needs_admin).length;
+
+  async function saveDetails(betId: string, changes: Record<string, unknown>) {
+    setBusy(`edit-${betId}`);
+    try {
+      const { error } = await supabase.from("bets").update(changes).eq("id", betId);
+      if (error) throw error;
+      await queryClient.invalidateQueries({ queryKey: ["bets"] });
+      toast.success("Bet details updated.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't update that bet.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
 
   async function settle(betId: string, status: "won" | "lost" | "void", stake: number, price: number) {
     setBusy(betId + status);
