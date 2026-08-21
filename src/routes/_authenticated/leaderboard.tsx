@@ -6,9 +6,11 @@ import { AppShell } from "@/components/AppShell";
 import { MonthlyChamps } from "@/components/MonthlyChamps";
 import { SeasonWins } from "@/components/SeasonWins";
 import { useRoster, useSeasonTotals, CURRENT_SEASON } from "@/hooks/useSeasonData";
+import { useBets, useMembers } from "@/hooks/useClubData";
 import { money, teamStyle } from "@/lib/club";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+
 
 
 export const Route = createFileRoute("/_authenticated/leaderboard")({
