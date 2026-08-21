@@ -68,7 +68,7 @@ function Leaderboard() {
           percentage: stats.staked ? (stats.won / stats.staked) * 100 : 0,
         };
       })
-      .sort((a, b) => b.percentage - a.percentage || b.won - a.won);
+      .sort((a, b) => b.won - a.won || b.percentage - a.percentage);
   }, [roster.data, totals.data, pendingByKey]);
 
 
