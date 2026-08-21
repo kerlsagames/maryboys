@@ -3,6 +3,7 @@ import { useEffect } from "react";
 
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
+import { InstallPrompt } from "@/components/InstallPrompt";
 import logo from "@/assets/maryboys-logo.png.asset.json";
 
 export const Route = createFileRoute("/")({
@@ -41,6 +42,7 @@ function Landing() {
           <Link to="/auth">Sign in</Link>
         </Button>
       </div>
+      <InstallPrompt />
     </div>
   );
 }
