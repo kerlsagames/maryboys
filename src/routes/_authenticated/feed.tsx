@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/feed")({
       { property: "og:description", content: "Your kitty, your spend and your live bets." },
     ],
   }),
-  component: MyMonth;
+  component: MyMonth,
 });
 
 function MyMonth() {
