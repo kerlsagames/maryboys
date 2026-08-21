@@ -71,13 +71,13 @@ function MyMonth() {
 
   const paymentsQuery = usePayments();
   const owing = useMemo(() => {
-    // Flat monthly dues — bets never change what you owe.
-    const dues = seasonDues(CURRENT_SEASON, Number(settings.data?.monthly_allowance ?? 40));
-    const paid = (paymentsQuery.data ?? [])
+    // Balance is admin-kept only: the opening figure plus whatever an admin has recorded since.
+    // Bets never move it.
+    const ledger = (paymentsQuery.data ?? [])
       .filter((payment) => payment.user_id === userId)
       .reduce((sum, payment) => sum + Number(payment.amount), 0);
-    return dues - paid;
-  }, [paymentsQuery.data, settings.data, userId]);
+    return -ledger;
+  }, [paymentsQuery.data, userId]);
 
 
   return (
