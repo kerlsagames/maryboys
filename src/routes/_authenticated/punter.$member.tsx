@@ -131,6 +131,38 @@ function Punter() {
     return list;
   }, [honours.data, name]);
 
+  const record = useMemo(() => {
+    const bets = winningBets.data ?? [];
+    if (bets.length === 0) return null;
+    const amounts = bets.map((bet) => Number(bet.amount));
+    const total = amounts.reduce((sum, value) => sum + value, 0);
+    const biggest = bets.reduce((best, bet) => (Number(bet.amount) > Number(best.amount) ? bet : best), bets[0]!);
+    const sports = new Map<string, number>();
+    for (const bet of bets) {
+      const label = bet.description.split(/[-–]/)[0]!.trim();
+      const key = label.length > 0 && label.length < 22 ? label : "Other";
+      sports.set(key, (sports.get(key) ?? 0) + 1);
+    }
+    const favourite = [...sports.entries()].sort((a, b) => b[1] - a[1])[0];
+    return {
+      count: bets.length,
+      total,
+      average: total / bets.length,
+      biggest,
+      favourite,
+    };
+  }, [winningBets.data]);
+
+  const betsBySeason = useMemo(() => {
+    const groups = new Map<number, typeof winningBets.data extends (infer T)[] | undefined ? T[] : never>();
+    for (const bet of winningBets.data ?? []) {
+      const list = groups.get(bet.season_year) ?? [];
+      list.push(bet);
+      groups.set(bet.season_year, list);
+    }
+    return [...groups.entries()].sort((a, b) => b[0] - a[0]);
+  }, [winningBets.data]);
+
   const sideBetHonours = useMemo(
     () =>
       (sideBets.data ?? [])
