@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Crown, DollarSign, Flame, Shirt, Star, TriangleAlert } from "lucide-react";
+import { Crown, DollarSign, Flame, Shirt, Star, TriangleAlert, Trophy } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { useSeasonHonours, honourMembers } from "@/hooks/useHistoryData";
