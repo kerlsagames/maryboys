@@ -4,6 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Radio, ThumbsDown, Trophy } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
+import { BetActions } from "@/components/BetActions";
+import { BetReactions } from "@/components/BetReactions";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useBets, useMemberMap } from "@/hooks/useClubData";
