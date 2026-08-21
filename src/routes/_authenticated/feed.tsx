@@ -69,14 +69,14 @@ function MyMonth() {
 
   const paymentsQuery = usePayments();
   const owing = useMemo(() => {
-    const staked = mine
-      .filter((bet) => new Date(bet.placed_at).getFullYear() === CURRENT_SEASON)
-      .reduce((sum, bet) => sum + Number(bet.stake), 0);
+    // Flat monthly dues — bets never change what you owe.
+    const dues = seasonDues(CURRENT_SEASON, Number(settings.data?.monthly_allowance ?? 40));
     const paid = (paymentsQuery.data ?? [])
       .filter((payment) => payment.user_id === userId)
       .reduce((sum, payment) => sum + Number(payment.amount), 0);
-    return staked - paid;
-  }, [mine, paymentsQuery.data, userId]);
+    return dues - paid;
+  }, [paymentsQuery.data, settings.data, userId]);
+
 
   return (
     <AppShell title="My month">
