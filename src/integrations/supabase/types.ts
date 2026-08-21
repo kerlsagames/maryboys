@@ -317,6 +317,44 @@ export type Database = {
         }
         Relationships: []
       }
+      club_penalties: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          member_key: string
+          occurred_on: string
+          reason: string | null
+          season_year: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          member_key: string
+          occurred_on?: string
+          reason?: string | null
+          season_year?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          member_key?: string
+          occurred_on?: string
+          reason?: string | null
+          season_year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_penalties_member_key_fkey"
+            columns: ["member_key"]
+            isOneToOne: false
+            referencedRelation: "club_members"
+            referencedColumns: ["member_key"]
+          },
+        ]
+      }
       club_settings: {
         Row: {
           id: boolean
