@@ -6,9 +6,11 @@ import { AppShell } from "@/components/AppShell";
 import { MonthlyChamps } from "@/components/MonthlyChamps";
 import { SeasonWins } from "@/components/SeasonWins";
 import { useRoster, useSeasonTotals, CURRENT_SEASON } from "@/hooks/useSeasonData";
+import { useBets, useMembers } from "@/hooks/useClubData";
 import { money, teamStyle } from "@/lib/club";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+
 
 
 export const Route = createFileRoute("/_authenticated/leaderboard")({
@@ -26,6 +28,25 @@ export const Route = createFileRoute("/_authenticated/leaderboard")({
 function Leaderboard() {
   const roster = useRoster();
   const totals = useSeasonTotals();
+  const members = useMembers();
+  const bets = useBets();
+
+  /** Potential return still riding on pending bets, per member key. */
+  const pendingByKey = useMemo(() => {
+    const keyByUser = new Map<string, string>();
+    for (const member of members.data ?? []) {
+      if (member.member_key) keyByUser.set(member.id, member.member_key);
+    }
+    const map = new Map<string, number>();
+    for (const bet of bets.data ?? []) {
+      if (bet.status !== "pending") continue;
+      const key = keyByUser.get(bet.user_id);
+      if (!key) continue;
+      const potential = Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)) || 0;
+      map.set(key, (map.get(key) ?? 0) + potential);
+    }
+    return map;
+  }, [members.data, bets.data]);
 
   const rows = useMemo(() => {
     const byKey = new Map<string, { staked: number; won: number; champs: number }>();
@@ -43,19 +64,21 @@ function Leaderboard() {
         return {
           ...member,
           ...stats,
+          pending: pendingByKey.get(member.member_key) ?? 0,
           percentage: stats.staked ? (stats.won / stats.staked) * 100 : 0,
         };
       })
-      .sort((a, b) => b.won - a.won);
-  }, [roster.data, totals.data]);
+      .sort((a, b) => b.percentage - a.percentage || b.won - a.won);
+  }, [roster.data, totals.data, pendingByKey]);
 
 
   const teams = useMemo(() => {
-    const map = new Map<string, { staked: number; won: number }>();
+    const map = new Map<string, { staked: number; won: number; pending: number }>();
     for (const row of rows) {
-      const current = map.get(row.team) ?? { staked: 0, won: 0 };
+      const current = map.get(row.team) ?? { staked: 0, won: 0, pending: 0 };
       current.staked += row.staked;
       current.won += row.won;
+      current.pending += row.pending;
       map.set(row.team, current);
     }
     return [...map.entries()]
@@ -64,8 +87,9 @@ function Leaderboard() {
         ...stats,
         percentage: stats.staked ? (stats.won / stats.staked) * 100 : 0,
       }))
-      .sort((a, b) => b.won - a.won);
+      .sort((a, b) => b.percentage - a.percentage || b.won - a.won);
   }, [rows]);
+
 
   return (
     <AppShell title={`Ladder · ${CURRENT_SEASON} season`}>
@@ -131,7 +155,7 @@ function Leaderboard() {
                   {money(row.won)}
                 </p>
               </div>
-              <div className="w-16 text-right">
+              <div className="w-20 text-right">
                 <p
                   className={`font-semibold ${
                     row.percentage >= 100 ? "text-success" : row.percentage >= 60 ? "text-foreground" : "text-destructive"
@@ -139,6 +163,11 @@ function Leaderboard() {
                 >
                   {row.percentage.toFixed(2)}%
                 </p>
+                {row.pending > 0 ? (
+                  <p className="mt-0.5 text-[11px] leading-tight text-primary">
+                    {money(row.pending)} live
+                  </p>
+                ) : null}
                 {row.champs > 0 ? (
                   <p className="mt-0.5 flex items-center justify-end gap-1 text-xs text-primary">
                     <Crown className="size-3" />
@@ -146,6 +175,7 @@ function Leaderboard() {
                   </p>
                 ) : null}
               </div>
+
             </Link>
           ))}
         </TabsContent>
@@ -158,13 +188,19 @@ function Leaderboard() {
             >
               <div className="flex items-center justify-between">
                 <h2 className={`font-display text-2xl tracking-wide ${teamStyle(team.team).text}`}>{team.team}</h2>
-                <Badge variant="outline" className={index === 0 ? "border-primary/40 bg-primary/15 text-primary" : ""}>
-                  {team.percentage.toFixed(2)}%
-                </Badge>
+                <div className="text-right">
+                  <Badge variant="outline" className={index === 0 ? "border-primary/40 bg-primary/15 text-primary" : ""}>
+                    {team.percentage.toFixed(2)}%
+                  </Badge>
+                  {team.pending > 0 ? (
+                    <p className="mt-1 text-xs text-primary">{money(team.pending)} to win live</p>
+                  ) : null}
+                </div>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
                 {money(team.staked)} bet · {money(team.won)} won
               </p>
+
               <p className="mt-2 text-xs text-muted-foreground">
                 {rows
                   .filter((row) => row.team === team.team)
