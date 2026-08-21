@@ -96,7 +96,7 @@ function ShirtAwardPage() {
         <header className="paper extras-shimmer relative overflow-hidden rounded-sm border-2 border-double p-5">
           <p className="skin-sub text-[10px] uppercase tracking-[0.3em]">Late edition · nominations</p>
           <div className="mt-3 flex flex-wrap gap-2">
-          <div className="mt-3 flex flex-wrap gap-2">
+
             <Badge variant="secondary">{real.length} nominations</Badge>
             {topDog ? (
               <Badge variant="secondary">
