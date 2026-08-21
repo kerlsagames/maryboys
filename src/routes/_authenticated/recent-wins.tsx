@@ -106,11 +106,24 @@ function RecentWins() {
             No winners logged yet. Someone get up.
           </p>
         ) : null}
-        {wins.map((bet) => {
-          const inner = (
-            <>
+        {wins.map((bet) => (
+          <div
+            key={bet.id}
+            className="border-b border-border/60 px-4 py-3 transition-colors last:border-b-0 hover:bg-muted/30"
+          >
+            <div className="grid grid-cols-[1fr_auto] items-start gap-3">
               <div className="min-w-0">
-                <p className="font-display text-lg leading-tight tracking-wide text-primary">{bet.name}</p>
+                {bet.memberKey ? (
+                  <Link
+                    to="/punter/$member"
+                    params={{ member: bet.memberKey }}
+                    className="font-display text-lg leading-tight tracking-wide text-primary"
+                  >
+                    {bet.name}
+                  </Link>
+                ) : (
+                  <p className="font-display text-lg leading-tight tracking-wide text-primary">{bet.name}</p>
+                )}
                 <p className="text-sm font-medium">{bet.description}</p>
                 <p className="text-xs text-muted-foreground">{bet.subtitle}</p>
               </div>
@@ -118,20 +131,10 @@ function RecentWins() {
                 <p className="text-base font-semibold text-success">+{money(bet.amount)}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{formatKickoff(bet.date)}</p>
               </div>
-            </>
-          );
-          const className =
-            "grid grid-cols-[1fr_auto] items-start gap-3 border-b border-border/60 px-4 py-3 transition-colors hover:bg-muted/30 last:border-b-0";
-          return bet.memberKey ? (
-            <Link key={bet.id} to="/punter/$member" params={{ member: bet.memberKey }} className={className}>
-              {inner}
-            </Link>
-          ) : (
-            <div key={bet.id} className={className}>
-              {inner}
             </div>
-          );
-        })}
+            {bet.betId ? <BetResultControls betId={bet.betId} status="won" amount={bet.amount} /> : null}
+          </div>
+        ))}
       </div>
     </AppShell>
   );
