@@ -150,12 +150,14 @@ function Penalties() {
         member_key: target,
         season_year: CURRENT_SEASON,
         reason: reason.trim() || null,
+        is_super: isSuper,
         created_by: userId,
       });
       if (error) throw error;
       await queryClient.invalidateQueries({ queryKey: ["club-penalties"] });
       setReason("");
-      toast.success("Super penalty recorded.");
+      setIsSuper(false);
+      toast.success(isSuper ? "Super penalty recorded." : "Penalty recorded.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Couldn't record that penalty.");
     } finally {
