@@ -103,7 +103,7 @@ export function HonourRoll({ showIntro = true }: { showIntro?: boolean }) {
                   </div>
                 ) : null}
 
-                {(laddersBySeason.get(season.season_label) ?? []).length > 1 ? (
+                {(laddersBySeason.get(season.season_label) ?? []).length > 1 && !isModernSeason(season.season_label) ? (
                   <div className="mt-3 overflow-hidden rounded-xl border border-border">
                     <p className="border-b border-border bg-background/60 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                       {season.season_label} ladder
