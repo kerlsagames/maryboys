@@ -156,9 +156,12 @@ function Leaderboard() {
 
         <TabsContent value="teams" className="mt-4 space-y-2">
           {teams.map((team, index) => (
-            <div key={team.team} className="rounded-xl border border-border bg-card p-4">
+            <div
+              key={team.team}
+              className={`rounded-xl border border-l-4 border-border bg-card p-4 ${teamStyle(team.team).edge}`}
+            >
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-2xl tracking-wide">{team.team}</h2>
+                <h2 className={`font-display text-2xl tracking-wide ${teamStyle(team.team).text}`}>{team.team}</h2>
                 <Badge variant="outline" className={index === 0 ? "border-primary/40 bg-primary/15 text-primary" : ""}>
                   {team.percentage.toFixed(2)}%
                 </Badge>
