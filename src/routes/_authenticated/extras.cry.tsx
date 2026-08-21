@@ -48,9 +48,7 @@ function CryPage() {
           <p className="skin-title text-3xl">R. I. P</p>
           <p className="skin-title mt-1 text-4xl">Kerlsisgay</p>
           <p className="skin-sub mt-2 text-sm tracking-[0.4em]">2026</p>
-          <p className="skin-sub mx-auto mt-6 max-w-xs text-xs leading-relaxed opacity-70">
-            Taken from us too soon. No spin, no shuffle, no next photo. Just this one, forever.
-          </p>
+
         </figcaption>
       </figure>
 
