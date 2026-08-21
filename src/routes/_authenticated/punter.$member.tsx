@@ -131,6 +131,39 @@ function Punter() {
     return list;
   }, [honours.data, name]);
 
+  const record = useMemo(() => {
+    const bets = winningBets.data ?? [];
+    if (bets.length === 0) return null;
+    const amounts = bets.map((bet) => Number(bet.amount));
+    const total = amounts.reduce((sum, value) => sum + value, 0);
+    const biggest = bets.reduce((best, bet) => (Number(bet.amount) > Number(best.amount) ? bet : best), bets[0]!);
+    const sports = new Map<string, number>();
+    for (const bet of bets) {
+      const label = bet.description.split(/[-–]/)[0]!.trim();
+      const key = label.length > 0 && label.length < 22 ? label : "Other";
+      sports.set(key, (sports.get(key) ?? 0) + 1);
+    }
+    const favourite = [...sports.entries()].sort((a, b) => b[1] - a[1])[0];
+    return {
+      count: bets.length,
+      total,
+      average: total / bets.length,
+      biggest,
+      favourite,
+    };
+  }, [winningBets.data]);
+
+  const betsBySeason = useMemo(() => {
+    type WinRow = NonNullable<typeof winningBets.data>[number];
+    const groups = new Map<number, WinRow[]>();
+    for (const bet of winningBets.data ?? []) {
+      const list = groups.get(bet.season_year) ?? [];
+      list.push(bet);
+      groups.set(bet.season_year, list);
+    }
+    return [...groups.entries()].sort((a, b) => b[0] - a[0]);
+  }, [winningBets.data]);
+
   const sideBetHonours = useMemo(
     () =>
       (sideBets.data ?? [])
@@ -231,26 +264,54 @@ function Punter() {
         )}
       </Section>
 
+      {record ? (
+        <Section title="Betting record" icon={<Flame className="size-4 text-accent" />}>
+          <div className="grid grid-cols-2 gap-2 text-center">
+            <Figure label="Winning bets" value={String(record.count)} />
+            <Figure label="Collected all time" value={money(record.total)} tone="text-success" />
+            <Figure label="Average win" value={money(record.average)} />
+            <Figure label="Biggest win" value={money(record.biggest.amount)} tone="text-success" />
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Biggest: {record.biggest.description} ({seasonLabel(record.biggest.season_year)})
+            {record.favourite ? ` · Go-to market: ${record.favourite[0]} (${record.favourite[1]} wins)` : ""}
+          </p>
+        </Section>
+      ) : null}
+
       <Section title="Winning bets" icon={<DollarSign className="size-4 text-success" />}>
-        {(winningBets.data ?? []).length === 0 ? (
+        {betsBySeason.length === 0 ? (
           <p className="text-sm text-muted-foreground">No winning bets logged yet.</p>
         ) : (
-          <ul className="space-y-1.5">
-            {(winningBets.data ?? []).map((bet) => (
-              <li key={bet.id} className="flex items-start justify-between gap-3 text-sm">
-                <span>
-                  {bet.description}
-                  {bet.bet_date ? (
-                    <span className="text-muted-foreground">
-                      {" "}
-                      · {new Date(bet.bet_date).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="shrink-0 text-success">{money(bet.amount)}</span>
-              </li>
+          <div className="space-y-3">
+            {betsBySeason.map(([season, bets]) => (
+              <div key={season}>
+                <div className="mb-1 flex items-baseline justify-between border-b border-border pb-1">
+                  <h4 className="font-display text-lg tracking-wide">{seasonLabel(season)}</h4>
+                  <span className="text-xs text-muted-foreground">
+                    {bets.length} wins ·{" "}
+                    {money(bets.reduce((sum, bet) => sum + Number(bet.amount), 0))}
+                  </span>
+                </div>
+                <ul className="space-y-1.5">
+                  {bets.map((bet) => (
+                    <li key={bet.id} className="flex items-start justify-between gap-3 text-sm">
+                      <span>
+                        {bet.description}
+                        {bet.bet_date ? (
+                          <span className="text-muted-foreground">
+                            {" "}
+                            · {new Date(bet.bet_date).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="shrink-0 text-success">{money(bet.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
       </Section>
 
@@ -281,6 +342,12 @@ function Punter() {
       </Section>
     </AppShell>
   );
+}
+
+/** Seasons up to 2022 ran October → September, so show them as split years. */
+function seasonLabel(year: number) {
+  if (year > 2022) return String(year);
+  return `${String(year - 1).slice(2)}-${String(year).slice(2)}`;
 }
 
 function Figure({ label, value, tone }: { label: string; value: string; tone?: string }) {
