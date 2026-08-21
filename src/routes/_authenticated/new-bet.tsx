@@ -323,8 +323,7 @@ function NewBet() {
                 Potential return{" "}
                 {slip.stake && slip.odds ? money(Number(slip.stake) * Number(slip.odds)) : "—"}
               </p>
-            </div>
-          ) : null}
+          </div>
 
           {slip.warnings.length ? (
             <ul className="mt-3 list-inside list-disc text-xs text-warning">
