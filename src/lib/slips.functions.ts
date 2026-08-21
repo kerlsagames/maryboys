@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { combineLegs } from "@/lib/slips.parse";
 import { lookupEventStart, verifyEventStart } from "@/lib/slips.lookup.server";
+import { findFixtureStart } from "@/lib/fixtures.server";
 
 
 export type ExtractedBet = {
