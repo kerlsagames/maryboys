@@ -59,7 +59,11 @@ function LiveTracker() {
           <Radio className="size-5 animate-pulse" />
           {live.length} bets running
         </p>
-        <Button asChild variant="outline" size="sm" className="gap-1.5">
+        <Button
+          asChild
+          size="sm"
+          className="gap-1.5 border border-primary/40 bg-primary/15 text-primary shadow-sm hover:bg-primary/25"
+        >
           <Link to="/recent-wins">
             <Trophy className="size-4" />
             Recent wins
