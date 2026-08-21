@@ -274,8 +274,7 @@ function NewBet() {
             Read off your slip — fix anything that doesn't look right before you log it.
           </p>
 
-          {true ? (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <Field label="Selection" value={slip.selection ?? ""} onChange={(v) => patch({ selection: v || null })} />
               <Field label="Sport" value={slip.sport ?? ""} placeholder="AFL" onChange={(v) => patch({ sport: v || null })} />
               <Field
