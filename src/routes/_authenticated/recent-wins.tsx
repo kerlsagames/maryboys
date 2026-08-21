@@ -6,6 +6,7 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { useRoster } from "@/hooks/useSeasonData";
 import { useMemberWinningBets } from "@/hooks/useHistoryData";
+import { useBets, useMemberMap } from "@/hooks/useClubData";
 import { formatKickoff, money } from "@/lib/club";
 
 export const Route = createFileRoute("/_authenticated/recent-wins")({
