@@ -1,5 +1,7 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import {
+  Crown,
+  Dice5,
   History,
   MessageSquare,
   PlusCircle,
