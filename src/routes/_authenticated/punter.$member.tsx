@@ -232,22 +232,53 @@ function Punter() {
     [sideBets.data],
   );
 
-  /** Where this punter's team finished in each season ladder. */
+  /** Where this punter's team finished in each season ladder, plus their own rank. */
   const teamRuns = useMemo(() => {
     if (!name) return [];
-    return (ladders.data ?? [])
+    const all = ladders.data ?? [];
+    /** Individual rankings per season, worked out from every ladder member's %. */
+    const rankBySeason = new Map<string, Map<string, number>>();
+    for (const team of all) {
+      const bucket = rankBySeason.get(team.season_label) ?? new Map<string, number>();
+      rankBySeason.set(team.season_label, bucket);
+    }
+    for (const [season, bucket] of rankBySeason) {
+      const rows = all
+        .filter((team) => team.season_label === season)
+        .flatMap((team) => team.season_ladder_members ?? [])
+        .map((row) => ({ name: row.member_name, pct: row.member_pct == null ? null : Number(row.member_pct) }))
+        .sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1));
+      rows.forEach((row, index) => {
+        if (row.pct != null) bucket.set(row.name, index + 1);
+      });
+    }
+
+    return all
       .filter((team) =>
         (team.season_ladder_members ?? []).some((row) => row.member_name === name),
       )
-      .map((team) => ({
-        season: team.season_label,
-        order: team.season_order,
-        position: team.position,
-        team: team.team_name,
-        pct: team.team_pct == null ? null : Number(team.team_pct),
-      }))
+      .map((team) => {
+        const mine = (team.season_ladder_members ?? []).find((row) => row.member_name === name);
+        return {
+          season: team.season_label,
+          slug: seasonSlug(team.season_label),
+          order: team.season_order,
+          position: team.position,
+          team: team.team_name,
+          pct: team.team_pct == null ? null : Number(team.team_pct),
+          myPct: mine?.member_pct == null ? null : Number(mine.member_pct),
+          myPosition: rankBySeason.get(team.season_label)?.get(name) ?? 0,
+        };
+      })
       .sort((a, b) => b.order - a.order);
   }, [ladders.data, name]);
+
+  /** Team name for a season label, taken from the ladder data. */
+  const teamBySeasonSlug = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const run of teamRuns) map.set(run.slug, run.team);
+    return map;
+  }, [teamRuns]);
 
   const teamPlacings = useMemo(() => {
     const counts = [0, 0, 0, 0];
