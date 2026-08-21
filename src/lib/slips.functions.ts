@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { combineLegs } from "@/lib/slips.parse";
+
 
 export type ExtractedBet = {
   sport: string | null;
