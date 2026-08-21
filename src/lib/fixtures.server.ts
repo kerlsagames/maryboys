@@ -347,6 +347,8 @@ function aliasFor(team: string, hint: string | null): string {
  * fixture that matches, i.e. the leg that settles last.
  */
 export async function findFixtureStart(bet: FixtureInput): Promise<FixtureHit | null> {
+  // Races aren't in any team fixture list, so don't guess a runner as a club.
+  if (isRacing(bet)) return null;
   const teams = candidateTeams(bet).slice(0, 6);
   if (!teams.length) return null;
   const hint = sportHint(bet);
