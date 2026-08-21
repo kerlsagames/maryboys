@@ -95,7 +95,7 @@ function ExtrasIndex() {
       to: "/extras/cry",
       title: "Pics to make you cry",
       blurb: "One photo. One loss. Enter quietly.",
-      cta: "R.I.P Kerlsisgay 2026",
+      cta: "Have a cry",
       icon: CloudRain,
       hue: "party-2",
     },
