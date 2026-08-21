@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { combineLegs } from "@/lib/slips.parse";
+
 
 export type ExtractedBet = {
   sport: string | null;
@@ -21,7 +23,7 @@ export type ExtractedBet = {
 const SYSTEM_PROMPT = `You read Australian sportsbook bet slip screenshots (Ladbrokes, Sportsbet, TAB and similar) and return structured JSON.
 
 Rules:
-- Return ONLY a JSON object, no prose, no markdown fences.
+- Return ONLY ONE JSON object, no prose, no markdown fences, and NEVER a JSON array. A multi is still one object: summarise its legs in "selection" separated by " + ".
 - market_type must be one of: "h2h" (match/team to win), "line" (handicap/line), "total" (over/under totals), "multi" (more than one leg), "racing" (horses/greyhounds), "other" (player props, anything else).
 - bet_type is "single" or "multi".
 - line: the handicap or total number as a signed number where relevant, otherwise null.
@@ -94,13 +96,25 @@ export const extractBetSlip = createServerFn({ method: "POST" })
         choices?: { message?: { content?: string } }[];
       };
       const raw = payload.choices?.[0]?.message?.content ?? "";
-      const json = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
+      // Strip markdown fences, then take the outermost object OR array — the model
+      // sometimes returns an array of bets/legs instead of one object.
+      const body = raw.replace(/```[a-z]*/gi, "").trim();
+      const objStart = body.indexOf("{");
+      const arrStart = body.indexOf("[");
+      const useArray = arrStart !== -1 && (objStart === -1 || arrStart < objStart);
+      const slice = useArray
+        ? body.slice(arrStart, body.lastIndexOf("]") + 1)
+        : body.slice(objStart, body.lastIndexOf("}") + 1);
+      let value: unknown;
       try {
-        return JSON.parse(json) as Record<string, unknown>;
+        value = JSON.parse(slice);
       } catch {
-        console.error("slip extraction returned unparseable content", model, raw.slice(0, 400));
+        console.error("slip extraction returned unparseable content", model, body.slice(0, 400));
         return null;
       }
+      if (Array.isArray(value)) return combineLegs(value as Record<string, unknown>[]);
+      return value && typeof value === "object" ? (value as Record<string, unknown>) : null;
+
     }
 
     const readable = (candidate: Record<string, unknown> | null) => {
