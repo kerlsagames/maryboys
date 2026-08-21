@@ -82,6 +82,10 @@ function Punter() {
   const sideBets = useMemberSideBets(name);
   const allWinnings = useOverallWinnings();
   const ladders = useSeasonLadders();
+  const profiles = useMembers();
+
+  /** The signed-in account behind this roster spot — owns the profile pic. */
+  const memberProfile = (profiles.data ?? []).find((row) => row.member_key === memberKey);
 
   const current = (seasonTotals.data ?? []).find((row) => row.member_key === memberKey);
 
