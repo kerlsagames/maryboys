@@ -44,20 +44,77 @@ export function useMonthlyChampions(season = CURRENT_SEASON) {
   });
 }
 
+export type SeasonWin = {
+  id: string;
+  member_key: string;
+  season_year: number;
+  bet_date: string | null;
+  description: string;
+  amount: number;
+  source: "historical" | "live";
+};
+
+/**
+ * Winning bets for a season: the recorded history plus anything settled as a
+ * win in the app itself, so a fresh win shows up straight away.
+ */
 export function useWinningBets(season = CURRENT_SEASON) {
   return useQuery({
     queryKey: ["winning-bets", season],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("winning_bets")
-        .select("*")
-        .eq("season_year", season)
-        .order("bet_date", { ascending: true });
-      if (error) throw error;
-      return data;
+    queryFn: async (): Promise<SeasonWin[]> => {
+      const seasonStart = `${season}-01-01T00:00:00.000Z`;
+      const seasonEnd = `${season + 1}-01-01T00:00:00.000Z`;
+
+      const [history, live, profiles] = await Promise.all([
+        supabase.from("winning_bets").select("*").eq("season_year", season).order("bet_date", { ascending: true }),
+        supabase
+          .from("bets")
+          .select("id, user_id, selection, event_name, actual_return, stake, settled_at, placed_at")
+          .eq("status", "won")
+          .gte("placed_at", seasonStart)
+          .lt("placed_at", seasonEnd),
+        supabase.from("profiles").select("id, member_key"),
+      ]);
+
+      if (history.error) throw history.error;
+      if (live.error) throw live.error;
+      if (profiles.error) throw profiles.error;
+
+      const keyFor = new Map((profiles.data ?? []).map((row) => [row.id, row.member_key]));
+
+      const recorded: SeasonWin[] = (history.data ?? []).map((row) => ({
+        id: row.id,
+        member_key: row.member_key,
+        season_year: row.season_year,
+        bet_date: row.bet_date,
+        description: row.description,
+        amount: Number(row.amount),
+        source: "historical",
+      }));
+
+      const settled = (live.data ?? [])
+        .map((bet): SeasonWin | null => {
+          const memberKey = keyFor.get(bet.user_id);
+          if (!memberKey) return null;
+          const when = bet.settled_at ?? bet.placed_at;
+          return {
+            id: bet.id,
+            member_key: memberKey,
+            season_year: season,
+            bet_date: when ? String(when).slice(0, 10) : null,
+            description: bet.selection || bet.event_name || "Winning bet",
+            amount: Number(bet.actual_return ?? 0),
+            source: "live",
+          };
+        })
+        .filter((row): row is SeasonWin => row !== null);
+
+
+      return [...recorded, ...settled].sort((a, b) => (a.bet_date ?? "").localeCompare(b.bet_date ?? ""));
     },
   });
 }
+
 
 export function useOverallWinnings() {
   return useQuery({
