@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { DollarSign, Flame, Shirt, Star, TriangleAlert, Trophy } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
+import { BackButton } from "@/components/BackButton";
 import { Badge } from "@/components/ui/badge";
 import { honourMembers, useSeasonHonours, useSeasonLadders } from "@/hooks/useHistoryData";
 import { useOverallWinnings, useRoster } from "@/hooks/useSeasonData";
