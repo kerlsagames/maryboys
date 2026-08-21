@@ -93,7 +93,7 @@ export function useWinningBets(season = CURRENT_SEASON) {
       }));
 
       const settled = (live.data ?? [])
-        .map((bet) => {
+        .map((bet): SeasonWin | null => {
           const memberKey = keyFor.get(bet.user_id);
           if (!memberKey) return null;
           const when = bet.settled_at ?? bet.placed_at;
@@ -104,10 +104,11 @@ export function useWinningBets(season = CURRENT_SEASON) {
             bet_date: when ? String(when).slice(0, 10) : null,
             description: bet.selection || bet.event_name || "Winning bet",
             amount: Number(bet.actual_return ?? 0),
-            source: "live" as const,
+            source: "live",
           };
         })
         .filter((row): row is SeasonWin => row !== null);
+
 
       return [...recorded, ...settled].sort((a, b) => (a.bet_date ?? "").localeCompare(b.bet_date ?? ""));
     },
