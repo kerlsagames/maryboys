@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
+import { MemberAvatar } from "@/components/MemberAvatar";
+import { useMembers } from "@/hooks/useClubData";
 import {
   CURRENT_SEASON,
   useOverallWinnings,
@@ -313,13 +315,22 @@ function Punter() {
         className={`relative overflow-hidden rounded-2xl border border-border border-l-4 bg-gradient-to-br from-card via-card to-primary/10 p-5 ${style.edge}`}
       >
         <Trophy className="pointer-events-none absolute -right-4 -top-4 size-32 text-primary/5" />
-        <p className="flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-          <span className={`size-2 rounded-full ${style.dot}`} />
-          {member.team}
-        </p>
-        <h2 className={`mt-1 font-display text-5xl leading-none tracking-wide ${style.text}`}>
-          {member.display_name}
-        </h2>
+        <div className="flex items-start gap-4">
+          <MemberAvatar
+            profileId={memberProfile?.id ?? null}
+            displayName={member.display_name}
+            avatarUrl={memberProfile?.avatar_url ?? null}
+          />
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-muted-foreground">
+              <span className={`size-2 rounded-full ${style.dot}`} />
+              {member.team}
+            </p>
+            <h2 className={`mt-1 font-display text-4xl leading-none tracking-wide sm:text-5xl ${style.text}`}>
+              {member.display_name}
+            </h2>
+          </div>
+        </div>
         <p className="mt-4 font-display text-2xl tracking-wide text-primary">{CURRENT_SEASON} stats</p>
         <div className="mt-2 flex flex-wrap items-end gap-x-6 gap-y-3">
           <BigFigure label={`${CURRENT_SEASON} return`} value={`${currentPct.toFixed(1)}%`} tone={currentPct >= 100 ? "text-success" : currentPct >= 60 ? "text-foreground" : "text-destructive"} />
