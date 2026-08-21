@@ -154,7 +154,8 @@ function Punter() {
   }, [winningBets.data]);
 
   const betsBySeason = useMemo(() => {
-    const groups = new Map<number, typeof winningBets.data extends (infer T)[] | undefined ? T[] : never>();
+    type WinRow = NonNullable<typeof winningBets.data>[number];
+    const groups = new Map<number, WinRow[]>();
     for (const bet of winningBets.data ?? []) {
       const list = groups.get(bet.season_year) ?? [];
       list.push(bet);
