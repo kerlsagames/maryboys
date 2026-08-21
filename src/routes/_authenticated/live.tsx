@@ -60,7 +60,7 @@ function LiveTracker() {
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 font-display text-2xl tracking-wide text-primary">
           <Radio className="size-5 animate-pulse" />
-          {live.length} bets running
+          {upcoming.length + futures.length} bets running
         </p>
         <Button
           asChild
