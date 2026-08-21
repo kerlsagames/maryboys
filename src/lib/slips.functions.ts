@@ -64,7 +64,10 @@ export const extractBetSlip = createServerFn({ method: "POST" })
           {
             role: "user",
             content: [
-              { type: "text", text: "Extract this bet slip." },
+              {
+                type: "text",
+                text: `Extract this bet slip. Today's date is ${new Date().toISOString()} (Australia/Melbourne club).`,
+              },
               { type: "image_url", image_url: { url: `data:${mime};base64,${base64}` } },
             ],
           },
