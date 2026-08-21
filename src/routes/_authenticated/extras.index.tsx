@@ -68,6 +68,14 @@ function ExtrasIndex() {
 
   const tiles: Tile[] = [
     {
+      to: "/extras/figurines",
+      title: "Action figurines",
+      blurb: "The 2025 collector range — every punter sealed in a blister pack with accessories.",
+      cta: "11 packs",
+      icon: Boxes,
+      hue: "party-3",
+    },
+    {
       to: "/extras/gallery",
       title: "Club gallery",
       blurb: "Every stubby holder, the Kerlsbrokes ads and the Fonzarelli merch range.",
