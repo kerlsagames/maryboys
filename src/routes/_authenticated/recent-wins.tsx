@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { Trophy, Radio } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
+import { BetResultControls } from "@/components/BetResultControls";
 import { Button } from "@/components/ui/button";
 import { useRoster } from "@/hooks/useSeasonData";
 import { useMemberWinningBets } from "@/hooks/useHistoryData";
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/_authenticated/recent-wins")({
 
 type WinRow = {
   id: string;
+  betId: string | null;
   memberKey: string | null;
   name: string;
   description: string;
