@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { Radio, ThumbsDown } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
+import { BetReactions } from "@/components/BetReactions";
 import { BetResultControls } from "@/components/BetResultControls";
 import { Button } from "@/components/ui/button";
 import { useBets, useMemberMap } from "@/hooks/useClubData";
