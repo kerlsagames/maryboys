@@ -7,6 +7,17 @@ import { Check, Loader2, Search, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { checkBetResult } from "@/lib/bets.functions";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
 
 type Props = {
   betId: string;
@@ -24,6 +35,8 @@ export function BetActions({ betId, ownerId, stake, odds }: Props) {
   const queryClient = useQueryClient();
   const runCheck = useServerFn(checkBetResult);
   const [busy, setBusy] = useState<"check" | "won" | "lost" | null>(null);
+  const [confirmWin, setConfirmWin] = useState(false);
+
 
   if (!userId || (userId !== ownerId && !isAdmin)) return null;
 
@@ -91,16 +104,36 @@ export function BetActions({ betId, ownerId, stake, odds }: Props) {
       >
         {busy === "check" ? <Loader2 className="size-4 animate-spin" /> : <Search className="size-4" />}
       </button>
-      <button
-        type="button"
-        onClick={() => void push("won")}
-        disabled={busy !== null}
-        className={`${base} border-success/50 bg-success/10 text-success hover:bg-success/20`}
-        aria-label="Push through as a win"
-        title="Push through as a win"
-      >
-        {busy === "won" ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-      </button>
+      <AlertDialog open={confirmWin} onOpenChange={setConfirmWin}>
+        <button
+          type="button"
+          onClick={() => setConfirmWin(true)}
+          disabled={busy !== null}
+          className={`${base} border-success/50 bg-success/10 text-success hover:bg-success/20`}
+          aria-label="Push through as a win"
+          title="Push through as a win"
+        >
+          {busy === "won" ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+        </button>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure it's a win?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This goes straight through to the commish as a winning bet. If it turns out it wasn't a
+              win, that's a penalty.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>No</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-success text-success-foreground hover:bg-success/90"
+              onClick={() => void push("won")}
+            >
+              Yes, it's a win
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <button
         type="button"
         onClick={() => void push("lost")}
@@ -112,5 +145,6 @@ export function BetActions({ betId, ownerId, stake, odds }: Props) {
         {busy === "lost" ? <Loader2 className="size-4 animate-spin" /> : <X className="size-4" />}
       </button>
     </div>
+
   );
 }
