@@ -1,5 +1,14 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { BarChart3, History, MessageSquare, PlusCircle, Trophy, LogOut, Shield } from "lucide-react";
+import {
+  History,
+  MessageSquare,
+  PlusCircle,
+  Radio,
+  Trophy,
+  LogOut,
+  Shield,
+  Newspaper,
+} from "lucide-react";
 import type { ReactNode } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -7,7 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 
 const NAV = [
-  { to: "/feed", label: "Bets", icon: BarChart3 },
+  { to: "/live", label: "Live", icon: Radio },
   { to: "/leaderboard", label: "Ladder", icon: Trophy },
   { to: "/new-bet", label: "Add bet", icon: PlusCircle },
   { to: "/chat", label: "Chat", icon: MessageSquare },
