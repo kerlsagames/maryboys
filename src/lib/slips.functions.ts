@@ -59,48 +59,68 @@ export const extractBetSlip = createServerFn({ method: "POST" })
       images.push(`data:${download.data.type || "image/png"};base64,${btoa(binary)}`);
     }
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          {
-            role: "user",
-            content: [
-              {
-                type: "text",
-                text: `Extract this bet slip${images.length > 1 ? ` (${images.length} screenshots of the same bet)` : ""}. The current date and time is ${new Date().toISOString()} (Australia/Melbourne club), so any countdown on the slip is relative to that.`,
-              },
-              ...images.map((url) => ({ type: "image_url" as const, image_url: { url } })),
-            ],
-          },
-        ],
-      }),
-    });
+    /** Ask a model to read the slip and return the parsed JSON object, or null when unreadable. */
+    async function readWith(model: string): Promise<Record<string, unknown> | null> {
+      const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: "system", content: SYSTEM_PROMPT },
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: `Extract this bet slip${images.length > 1 ? ` (${images.length} screenshots of the same bet)` : ""}. The current date and time is ${new Date().toISOString()} (Australia/Melbourne club), so any countdown on the slip is relative to that.`,
+                },
+                ...images.map((url) => ({ type: "image_url" as const, image_url: { url } })),
+              ],
+            },
+          ],
+        }),
+      });
 
+      if (!response.ok) {
+        const detail = await response.text();
+        console.error("slip extraction failed", model, response.status, detail);
+        if (response.status === 429) throw new Error("AI is busy right now — try again in a moment.");
+        if (response.status === 402) throw new Error("The club's AI credits have run out.");
+        return null;
+      }
 
-    if (!response.ok) {
-      const detail = await response.text();
-      console.error("slip extraction failed", response.status, detail);
-      if (response.status === 429) throw new Error("AI is busy right now — try again in a moment.");
-      if (response.status === 402) throw new Error("The club's AI credits have run out.");
-      throw new Error("Could not read that screenshot.");
+      const payload = (await response.json()) as {
+        choices?: { message?: { content?: string } }[];
+      };
+      const raw = payload.choices?.[0]?.message?.content ?? "";
+      const json = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
+      try {
+        return JSON.parse(json) as Record<string, unknown>;
+      } catch {
+        console.error("slip extraction returned unparseable content", model, raw.slice(0, 400));
+        return null;
+      }
     }
 
-    const payload = (await response.json()) as {
-      choices?: { message?: { content?: string } }[];
+    const readable = (candidate: Record<string, unknown> | null) => {
+      if (!candidate) return false;
+      const stake = Number(String(candidate["stake"] ?? "").replace(/[^0-9.\-]/g, ""));
+      const odds = Number(String(candidate["odds"] ?? "").replace(/[^0-9.\-]/g, ""));
+      const selection = typeof candidate["selection"] === "string" && candidate["selection"].trim();
+      return Boolean(stake && odds && selection);
     };
-    const raw = payload.choices?.[0]?.message?.content ?? "";
-    const json = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
 
-    let parsed: Record<string, unknown>;
-    try {
-      parsed = JSON.parse(json) as Record<string, unknown>;
-    } catch {
-      throw new Error("Could not read that screenshot — try a clearer photo.");
+    let parsed = await readWith("google/gemini-2.5-flash");
+    // Faded, cropped or photographed-off-a-screen slips often beat flash — fall back to the stronger model.
+    if (!readable(parsed)) {
+      const retry = await readWith("google/gemini-2.5-pro");
+      if (readable(retry) || (!parsed && retry)) parsed = retry;
     }
+    if (!parsed) {
+      throw new Error("Could not read that screenshot — try a clearer, uncropped shot of the slip.");
+    }
+
 
     const num = (value: unknown) => {
       const parsedNumber = typeof value === "string" ? Number(value.replace(/[^0-9.\-]/g, "")) : Number(value);
