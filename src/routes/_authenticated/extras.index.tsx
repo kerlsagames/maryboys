@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Dice5, Images, Palmtree, PartyPopper, Shirt, Sparkles, Tags } from "lucide-react";
+import { Dice5, Images, Palmtree, PartyPopper, ScrollText, Shirt, Sparkles, Tags } from "lucide-react";
 
 import { ExtrasPage } from "@/components/ExtrasPage";
 import { SHIRT_SEASONS } from "@/lib/shirtAwards";
