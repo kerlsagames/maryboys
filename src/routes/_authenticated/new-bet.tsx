@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { extractBetSlip, type ExtractedBet } from "@/lib/slips.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useClubSettings, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
-import { formatKickoff, money, monthRange } from "@/lib/club";
+import { money, monthRange } from "@/lib/club";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -271,13 +271,10 @@ function NewBet() {
         <section className="mt-5 rounded-xl border border-border bg-card p-5">
           <h2 className="font-display text-2xl tracking-wide">Confirm the bet</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {isAdmin
-              ? "Read off the slip — as an admin you can fix or fill in anything that's missing."
-              : "Read straight off your slip and locked in — nobody can edit these numbers."}
+            Read off your slip — fix anything that doesn't look right before you log it.
           </p>
 
-          {isAdmin ? (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <Field label="Selection" value={slip.selection ?? ""} onChange={(v) => patch({ selection: v || null })} />
               <Field label="Sport" value={slip.sport ?? ""} placeholder="AFL" onChange={(v) => patch({ sport: v || null })} />
               <Field
@@ -326,35 +323,7 @@ function NewBet() {
                 Potential return{" "}
                 {slip.stake && slip.odds ? money(Number(slip.stake) * Number(slip.odds)) : "—"}
               </p>
-            </div>
-          ) : (
-            <dl className="mt-4 divide-y divide-border/60 rounded-lg border border-border">
-              <Row label="Selection" value={slip.selection ?? "—"} />
-              <Row
-                label="Event"
-                value={
-                  slip.event_name ||
-                  [slip.home_team, slip.away_team].filter(Boolean).join(" v ") ||
-                  slip.competition ||
-                  "—"
-                }
-              />
-              <Row label="Sport" value={slip.competition ?? slip.sport ?? "—"} />
-              <Row label="Stake" value={slip.stake === null ? "—" : money(Number(slip.stake))} />
-              <Row label="Odds" value={slip.odds === null ? "—" : Number(slip.odds).toFixed(2)} />
-              <Row
-                label="Potential return"
-                value={
-                  slip.stake && slip.odds ? money(Number(slip.stake) * Number(slip.odds)) : "—"
-                }
-              />
-              <Row
-                label="Settles"
-                value={slip.event_start ? formatKickoff(slip.event_start) : "Couldn't work it out"}
-              />
-              <Row label="Bet type" value={slip.bet_type === "multi" ? "Multi" : "Single"} />
-            </dl>
-          )}
+          </div>
 
           {slip.warnings.length ? (
             <ul className="mt-3 list-inside list-disc text-xs text-warning">
@@ -404,14 +373,6 @@ function NewBet() {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-start justify-between gap-4 px-4 py-2.5">
-      <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="text-right text-sm font-medium">{value}</dd>
-    </div>
-  );
-}
 
 function Field({
   label,

@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Radio } from "lucide-react";
+import { ChevronDown, Radio, Trophy } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useBets, useMemberMap } from "@/hooks/useClubData";
 import { formatKickoff, money } from "@/lib/club";
@@ -53,10 +54,18 @@ function LiveTracker() {
 
   return (
     <AppShell title="Live bet tracker">
-      <p className="flex items-center gap-2 font-display text-2xl tracking-wide text-primary">
-        <Radio className="size-5 animate-pulse" />
-        {live.length} bets running
-      </p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="flex items-center gap-2 font-display text-2xl tracking-wide text-primary">
+          <Radio className="size-5 animate-pulse" />
+          {live.length} bets running
+        </p>
+        <Button asChild variant="outline" size="sm" className="gap-1.5">
+          <Link to="/recent-wins">
+            <Trophy className="size-4" />
+            Recent wins
+          </Link>
+        </Button>
+      </div>
 
       <div className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
         <div className="grid grid-cols-[1fr_auto] gap-3 border-b border-border bg-muted/40 px-4 py-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">

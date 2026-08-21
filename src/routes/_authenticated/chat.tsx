@@ -1,8 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ImagePlus, Newspaper, Send, X } from "lucide-react";
+import { ImagePlus, Send, X } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { ChatImage } from "@/components/ChatImage";
@@ -171,15 +171,6 @@ function Chat() {
 
   return (
     <AppShell title="Club chat">
-      <div className="sticky top-[60px] z-10 -mx-4 mb-3 flex items-center justify-between gap-2 border-b border-border bg-background/95 px-4 py-2 backdrop-blur">
-        <p className="text-[11px] text-muted-foreground">Hold a message to react.</p>
-        <Button asChild variant="outline" size="sm" className="gap-1.5">
-          <Link to="/writeups">
-            <Newspaper className="size-4" />
-            Weekly write-ups
-          </Link>
-        </Button>
-      </div>
       <div className="space-y-3">
         {messages.data?.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">
