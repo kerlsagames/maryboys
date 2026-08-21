@@ -146,6 +146,32 @@ function Penalties() {
   const clean = superRows.filter((row) => row.count === 0).length;
   const maxCount = Math.max(1, worst?.count ?? 1);
 
+  /** History leaderboard = 2013–2023 records plus everything logged live this season. */
+  const allTimeRows = useMemo(() => {
+    const live = new Map<string, number>();
+    for (const member of roster.data ?? []) {
+      const booked = (supers.data ?? []).filter((p) => p.member_key === member.member_key).length;
+      const missed = rows.find((row) => row.member_key === member.member_key)?.penalties ?? 0;
+      const total = booked + missed;
+      if (total > 0) live.set(member.display_name, total);
+    }
+    const merged = new Map<string, { member: string; count: number; live: number }>();
+    for (const row of ALL_TIME_PENALTIES) {
+      merged.set(row.member, { member: row.member, count: row.count, live: 0 });
+    }
+    for (const [name, count] of live) {
+      const existing = merged.get(name);
+      if (existing) {
+        existing.count += count;
+        existing.live = count;
+      } else {
+        merged.set(name, { member: name, count, live: count });
+      }
+    }
+    return [...merged.values()].sort((a, b) => b.count - a.count || a.member.localeCompare(b.member));
+  }, [roster.data, supers.data, rows]);
+
+
   async function addPenalty() {
     if (!target) return;
     setBusy("add");
