@@ -93,6 +93,14 @@ function ExtrasIndex() {
       hue: "party-2",
     },
     {
+      to: "/extras/penalty-roulette",
+      title: "Penalty roulette",
+      blurb: "Pick a trip, spin the deck and cop a random penalty off the original sheets.",
+      cta: "200 penalties, 5 trips",
+      icon: Dice5,
+      hue: "party-1",
+    },
+    {
       to: "/side-bets",
       title: "Side bets",
       blurb: "Tipping comps, sweeps, Brownlow handicaps and the baby betting games.",
