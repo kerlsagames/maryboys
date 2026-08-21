@@ -155,7 +155,7 @@ function Leaderboard() {
                   {money(row.won)}
                 </p>
               </div>
-              <div className="w-16 text-right">
+              <div className="w-20 text-right">
                 <p
                   className={`font-semibold ${
                     row.percentage >= 100 ? "text-success" : row.percentage >= 60 ? "text-foreground" : "text-destructive"
@@ -163,6 +163,11 @@ function Leaderboard() {
                 >
                   {row.percentage.toFixed(2)}%
                 </p>
+                {row.pending > 0 ? (
+                  <p className="mt-0.5 text-[11px] leading-tight text-primary">
+                    {money(row.pending)} live
+                  </p>
+                ) : null}
                 {row.champs > 0 ? (
                   <p className="mt-0.5 flex items-center justify-end gap-1 text-xs text-primary">
                     <Crown className="size-3" />
@@ -170,6 +175,7 @@ function Leaderboard() {
                   </p>
                 ) : null}
               </div>
+
             </Link>
           ))}
         </TabsContent>
