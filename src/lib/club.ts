@@ -1,0 +1,122 @@
+import type { Tables } from "@/integrations/supabase/types";
+
+export type Bet = Tables<"bets">;
+export type BetLeg = Tables<"bet_legs">;
+export type Profile = Tables<"profiles">;
+export type ChatMessage = Tables<"chat_messages">;
+export type HistoricalSeason = Tables<"historical_seasons">;
+
+export const MARKET_TYPES = [
+  { value: "h2h", label: "Head to head / match winner" },
+  { value: "line", label: "Line / handicap" },
+  { value: "total", label: "Total points (over / under)" },
+  { value: "multi", label: "Multi" },
+  { value: "racing", label: "Racing" },
+  { value: "other", label: "Other / player prop" },
+] as const;
+
+export const SPORTS = [
+  "AFL",
+  "NRL",
+  "Soccer",
+  "Basketball",
+  "Cricket",
+  "Tennis",
+  "Horse Racing",
+  "Greyhounds",
+  "Other",
+] as const;
+
+export function money(value: number | null | undefined) {
+  const n = Number(value ?? 0);
+  return n.toLocaleString("en-AU", { style: "currency", currency: "AUD", minimumFractionDigits: 2 });
+}
+
+export function signedMoney(value: number) {
+  return `${value >= 0 ? "+" : "-"}${money(Math.abs(value))}`;
+}
+
+export function odds(value: number | null | undefined) {
+  return Number(value ?? 0).toFixed(2);
+}
+
+export function monthKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
+export function monthRange(date = new Date()) {
+  const start = new Date(date.getFullYear(), date.getMonth(), 1);
+  const end = new Date(date.getFullYear(), date.getMonth() + 1, 1);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+export function monthLabel(date = new Date()) {
+  return date.toLocaleDateString("en-AU", { month: "long", year: "numeric" });
+}
+
+export type BetTotals = {
+  bets: number;
+  staked: number;
+  returned: number;
+  profit: number;
+  settled: number;
+  won: number;
+  pending: number;
+  strikeRate: number;
+  roi: number;
+};
+
+export function totalsFor(bets: Bet[]): BetTotals {
+  const staked = bets.reduce((sum, bet) => sum + Number(bet.stake), 0);
+  const returned = bets.reduce((sum, bet) => sum + Number(bet.actual_return ?? 0), 0);
+  const settled = bets.filter((bet) => bet.status !== "pending" && bet.status !== "void").length;
+  const won = bets.filter((bet) => bet.status === "won").length;
+  const pending = bets.filter((bet) => bet.status === "pending").length;
+  return {
+    bets: bets.length,
+    staked,
+    returned,
+    profit: returned - staked,
+    settled,
+    won,
+    pending,
+    strikeRate: settled ? (won / settled) * 100 : 0,
+    roi: staked ? ((returned - staked) / staked) * 100 : 0,
+  };
+}
+
+export function statusTone(status: string) {
+  switch (status) {
+    case "won":
+      return "bg-success/15 text-success border-success/30";
+    case "lost":
+      return "bg-destructive/15 text-destructive border-destructive/30";
+    case "void":
+      return "bg-muted text-muted-foreground border-border";
+    default:
+      return "bg-primary/15 text-primary border-primary/30";
+  }
+}
+
+export function formatKickoff(value: string | null) {
+  if (!value) return "Time TBC";
+  return new Date(value).toLocaleString("en-AU", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+export function timeAgo(value: string) {
+  const diff = Date.now() - new Date(value).getTime();
+  const minutes = Math.round(diff / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(value).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+}

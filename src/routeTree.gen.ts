@@ -10,33 +10,44 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicHooksSettleBetsRouteImport } from './routes/api/public/hooks/settle-bets'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksSettleBetsRoute =
+  ApiPublicHooksSettleBetsRouteImport.update({
+    id: '/api/public/hooks/settle-bets',
+    path: '/api/public/hooks/settle-bets',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/api/public/hooks/settle-bets'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/api/public/hooks/settle-bets'
+  id: '__root__' | '/' | '/api/public/hooks/settle-bets'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicHooksSettleBetsRoute: typeof ApiPublicHooksSettleBetsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +59,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/settle-bets': {
+      id: '/api/public/hooks/settle-bets'
+      path: '/api/public/hooks/settle-bets'
+      fullPath: '/api/public/hooks/settle-bets'
+      preLoaderRoute: typeof ApiPublicHooksSettleBetsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicHooksSettleBetsRoute: ApiPublicHooksSettleBetsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
