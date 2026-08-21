@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { combineLegs } from "@/lib/slips.parse";
+import { lookupEventStart } from "@/lib/slips.lookup.server";
 
 
 export type ExtractedBet = {
@@ -145,24 +146,41 @@ export const extractBetSlip = createServerFn({ method: "POST" })
 
     const market = str(parsed["market_type"]) ?? "other";
 
-    return {
+    const base = {
       sport: str(parsed["sport"]),
       competition: str(parsed["competition"]),
       event_name: str(parsed["event_name"]),
       home_team: str(parsed["home_team"]),
       away_team: str(parsed["away_team"]),
       selection: str(parsed["selection"]),
+    };
+
+    const warnings = Array.isArray(parsed["warnings"])
+      ? (parsed["warnings"] as unknown[]).filter((item): item is string => typeof item === "string")
+      : [];
+
+    let eventStart = str(parsed["event_start"]);
+    if (!eventStart) {
+      // The slip didn't print a start time — look the fixture up instead of leaving it blank.
+      const looked = await lookupEventStart(apiKey, base);
+      if (looked) {
+        eventStart = looked;
+        warnings.push("Event start looked up from the fixture list — double-check it.");
+      }
+    }
+
+    return {
+      ...base,
       market_type: ["h2h", "line", "total", "multi", "racing", "other"].includes(market) ? market : "other",
       line: num(parsed["line"]),
       bet_type: str(parsed["bet_type"]) === "multi" ? "multi" : "single",
       stake: num(parsed["stake"]),
       odds: num(parsed["odds"]),
-      event_start: str(parsed["event_start"]),
+      event_start: eventStart,
       confidence: (["high", "medium", "low"] as const).includes(parsed["confidence"] as "high")
         ? (parsed["confidence"] as ExtractedBet["confidence"])
         : "low",
-      warnings: Array.isArray(parsed["warnings"])
-        ? (parsed["warnings"] as unknown[]).filter((item): item is string => typeof item === "string")
-        : [],
+      warnings,
     };
   });
+
