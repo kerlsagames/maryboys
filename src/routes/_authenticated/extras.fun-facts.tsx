@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Brain, Shuffle } from "lucide-react";
+import { Brain, Dice5, Shuffle } from "lucide-react";
 
 import { ExtrasPage } from "@/components/ExtrasPage";
 import { useRoster } from "@/hooks/useSeasonData";
