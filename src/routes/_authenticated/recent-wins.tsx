@@ -106,26 +106,32 @@ function RecentWins() {
             No winners logged yet. Someone get up.
           </p>
         ) : null}
-        {wins.map((bet) => (
-          <Link
-            key={bet.id}
-            to="/punter/$member"
-            params={{ member: bet.member_key }}
-            className="grid grid-cols-[1fr_auto] items-start gap-3 border-b border-border/60 px-4 py-3 transition-colors hover:bg-muted/30 last:border-b-0"
-          >
-            <div className="min-w-0">
-              <p className="font-display text-lg leading-tight tracking-wide text-primary">
-                {nameByKey.get(bet.member_key) ?? bet.member_key}
-              </p>
-              <p className="text-sm font-medium">{bet.description}</p>
-              <p className="text-xs text-muted-foreground">{bet.season_year} season</p>
+        {wins.map((bet) => {
+          const inner = (
+            <>
+              <div className="min-w-0">
+                <p className="font-display text-lg leading-tight tracking-wide text-primary">{bet.name}</p>
+                <p className="text-sm font-medium">{bet.description}</p>
+                <p className="text-xs text-muted-foreground">{bet.subtitle}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-base font-semibold text-success">+{money(bet.amount)}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{formatKickoff(bet.date)}</p>
+              </div>
+            </>
+          );
+          const className =
+            "grid grid-cols-[1fr_auto] items-start gap-3 border-b border-border/60 px-4 py-3 transition-colors hover:bg-muted/30 last:border-b-0";
+          return bet.memberKey ? (
+            <Link key={bet.id} to="/punter/$member" params={{ member: bet.memberKey }} className={className}>
+              {inner}
+            </Link>
+          ) : (
+            <div key={bet.id} className={className}>
+              {inner}
             </div>
-            <div className="text-right">
-              <p className="text-base font-semibold text-success">+{money(Number(bet.amount))}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{formatKickoff(bet.bet_date)}</p>
-            </div>
-          </Link>
-        ))}
+          );
+        })}
       </div>
     </AppShell>
   );
