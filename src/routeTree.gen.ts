@@ -20,6 +20,7 @@ import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
 import { Route as AuthenticatedLiveRouteImport } from './routes/_authenticated/live'
 import { Route as AuthenticatedNewBetRouteImport } from './routes/_authenticated/new-bet'
+import { Route as AuthenticatedSideBetsRouteImport } from './routes/_authenticated/side-bets'
 import { Route as AuthenticatedWriteupsRouteImport } from './routes/_authenticated/writeups'
 import { Route as AuthenticatedPunterMemberRouteImport } from './routes/_authenticated/punter.$member'
 import { Route as ApiPublicHooksBudgetRemindersRouteImport } from './routes/api/public/hooks/budget-reminders'
@@ -81,6 +82,11 @@ const AuthenticatedNewBetRoute = AuthenticatedNewBetRouteImport.update({
   path: '/new-bet',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSideBetsRoute = AuthenticatedSideBetsRouteImport.update({
+  id: '/side-bets',
+  path: '/side-bets',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedWriteupsRoute = AuthenticatedWriteupsRouteImport.update({
   id: '/writeups',
   path: '/writeups',
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/live': typeof AuthenticatedLiveRoute
   '/new-bet': typeof AuthenticatedNewBetRoute
+  '/side-bets': typeof AuthenticatedSideBetsRoute
   '/writeups': typeof AuthenticatedWriteupsRoute
   '/punter/$member': typeof AuthenticatedPunterMemberRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/live': typeof AuthenticatedLiveRoute
   '/new-bet': typeof AuthenticatedNewBetRoute
+  '/side-bets': typeof AuthenticatedSideBetsRoute
   '/writeups': typeof AuthenticatedWriteupsRoute
   '/punter/$member': typeof AuthenticatedPunterMemberRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/_authenticated/live': typeof AuthenticatedLiveRoute
   '/_authenticated/new-bet': typeof AuthenticatedNewBetRoute
+  '/_authenticated/side-bets': typeof AuthenticatedSideBetsRoute
   '/_authenticated/writeups': typeof AuthenticatedWriteupsRoute
   '/_authenticated/punter/$member': typeof AuthenticatedPunterMemberRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/leaderboard'
     | '/live'
     | '/new-bet'
+    | '/side-bets'
     | '/writeups'
     | '/punter/$member'
     | '/api/public/hooks/budget-reminders'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/leaderboard'
     | '/live'
     | '/new-bet'
+    | '/side-bets'
     | '/writeups'
     | '/punter/$member'
     | '/api/public/hooks/budget-reminders'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/_authenticated/leaderboard'
     | '/_authenticated/live'
     | '/_authenticated/new-bet'
+    | '/_authenticated/side-bets'
     | '/_authenticated/writeups'
     | '/_authenticated/punter/$member'
     | '/api/public/hooks/budget-reminders'
@@ -307,6 +319,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNewBetRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/side-bets': {
+      id: '/_authenticated/side-bets'
+      path: '/side-bets'
+      fullPath: '/side-bets'
+      preLoaderRoute: typeof AuthenticatedSideBetsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/writeups': {
       id: '/_authenticated/writeups'
       path: '/writeups'
@@ -354,6 +373,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
   AuthenticatedLiveRoute: typeof AuthenticatedLiveRoute
   AuthenticatedNewBetRoute: typeof AuthenticatedNewBetRoute
+  AuthenticatedSideBetsRoute: typeof AuthenticatedSideBetsRoute
   AuthenticatedWriteupsRoute: typeof AuthenticatedWriteupsRoute
   AuthenticatedPunterMemberRoute: typeof AuthenticatedPunterMemberRoute
 }
@@ -367,6 +387,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
   AuthenticatedLiveRoute: AuthenticatedLiveRoute,
   AuthenticatedNewBetRoute: AuthenticatedNewBetRoute,
+  AuthenticatedSideBetsRoute: AuthenticatedSideBetsRoute,
   AuthenticatedWriteupsRoute: AuthenticatedWriteupsRoute,
   AuthenticatedPunterMemberRoute: AuthenticatedPunterMemberRoute,
 }
