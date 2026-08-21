@@ -4,7 +4,13 @@ import { useMemo } from "react";
 import { AppShell } from "@/components/AppShell";
 import { HonourRoll } from "@/components/HonourRoll";
 import { SideBetsList } from "@/components/SideBetsList";
-import { useOverallTotals, useOverallWinnings, useRoster } from "@/hooks/useSeasonData";
+import {
+  CURRENT_SEASON,
+  useOverallTotals,
+  useOverallWinnings,
+  useRoster,
+  useSeasonTotals,
+} from "@/hooks/useSeasonData";
 import { money } from "@/lib/club";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
