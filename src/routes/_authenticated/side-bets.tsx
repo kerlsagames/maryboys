@@ -5,7 +5,6 @@ import { ChevronDown } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useSideBetGames, useSideBetResults } from "@/hooks/useHistoryData";
 import { useRoster } from "@/hooks/useSeasonData";
-import { teamStyle } from "@/lib/club";
 import { Badge } from "@/components/ui/badge";
 
 const CATEGORY_LABEL: Record<string, string> = {
