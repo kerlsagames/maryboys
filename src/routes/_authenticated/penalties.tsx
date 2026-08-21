@@ -31,6 +31,8 @@ export const Route = createFileRoute("/_authenticated/penalties")({
       },
       { property: "og:title", content: "Penalties — Maryboys Punters Club" },
       { property: "og:description", content: "Miss your $40 for the month and it lands here." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Penalties,
