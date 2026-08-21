@@ -1,14 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo } from "react";
-import { TriangleAlert } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Crown, Gavel, Loader2, Trash2, TriangleAlert } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { useBets, useClubSettings, useMembers } from "@/hooks/useClubData";
-import { useRoster } from "@/hooks/useSeasonData";
-import { money } from "@/lib/club";
+import { useRoster, CURRENT_SEASON } from "@/hooks/useSeasonData";
+import { PENALTY_STEWARD_ID, useSuperPenalties } from "@/hooks/useSuperPenalties";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { money, teamStyle } from "@/lib/club";
 
 /** The month the club started logging bets in the app — penalties count from here. */
 const TRACKING_FROM = { year: 2026, month: 8 };
+
 
 export const Route = createFileRoute("/_authenticated/penalties")({
   head: () => ({
