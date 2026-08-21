@@ -201,6 +201,11 @@ export function HonourRoll({ showIntro = true }: { showIntro?: boolean }) {
   );
 }
 
+function isModernSeason(label: string): boolean {
+  const yearMatch = label.match(/^(\d{4})/);
+  return yearMatch ? Number(yearMatch[1]) >= 2023 : false;
+}
+
 function Stat({
   icon,
   label,
