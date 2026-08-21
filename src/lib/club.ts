@@ -27,6 +27,39 @@ export const SPORTS = [
   "Other",
 ] as const;
 
+/** Club team colours — used to colour-code members on the ladder. */
+const TEAM_STYLES: Record<string, { dot: string; text: string; chip: string; edge: string }> = {
+  "Hanks Heroes": {
+    dot: "bg-chart-1",
+    text: "text-chart-1",
+    chip: "border-chart-1/40 bg-chart-1/15 text-chart-1",
+    edge: "border-l-chart-1",
+  },
+  "Puma Pants": {
+    dot: "bg-chart-4",
+    text: "text-chart-4",
+    chip: "border-chart-4/40 bg-chart-4/15 text-chart-4",
+    edge: "border-l-chart-4",
+  },
+  "Jurassic Park": {
+    dot: "bg-chart-2",
+    text: "text-chart-2",
+    chip: "border-chart-2/40 bg-chart-2/15 text-chart-2",
+    edge: "border-l-chart-2",
+  },
+};
+
+const FALLBACK_TEAM_STYLE = {
+  dot: "bg-muted-foreground",
+  text: "text-muted-foreground",
+  chip: "border-border bg-muted text-muted-foreground",
+  edge: "border-l-border",
+};
+
+export function teamStyle(team: string | null | undefined) {
+  return (team && TEAM_STYLES[team]) || FALLBACK_TEAM_STYLE;
+}
+
 export function money(value: number | null | undefined) {
   const n = Number(value ?? 0);
   return n.toLocaleString("en-AU", { style: "currency", currency: "AUD", minimumFractionDigits: 2 });
