@@ -70,14 +70,21 @@ function Leaderboard() {
   return (
     <AppShell title={`Ladder · ${CURRENT_SEASON} season`}>
       <Tabs defaultValue="members">
-        <TabsList className="w-full">
-          <TabsTrigger value="members" className="flex-1">
+        <TabsList className="grid w-full grid-cols-4 gap-1">
+          <TabsTrigger value="members" className="text-xs">
             Members
           </TabsTrigger>
-          <TabsTrigger value="teams" className="flex-1">
+          <TabsTrigger value="teams" className="text-xs">
             Teams
           </TabsTrigger>
+          <TabsTrigger value="wins" className="text-xs">
+            {CURRENT_SEASON} wins
+          </TabsTrigger>
+          <TabsTrigger value="champs" className="text-xs">
+            Monthly champs
+          </TabsTrigger>
         </TabsList>
+
 
         <TabsContent value="members" className="mt-4 space-y-2">
           <div className="flex flex-wrap gap-2 pb-1">
