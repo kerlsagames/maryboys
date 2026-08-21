@@ -50,7 +50,7 @@ function RecentWins() {
 
   const wins = useMemo<WinRow[]>(() => {
     const historical: WinRow[] = (allWins.data ?? [])
-      .filter((bet) => bet.bet_date)
+      .filter((bet) => bet.bet_date && bet.source === "historical")
       .map((bet) => ({
         id: `hist-${bet.id}`,
         memberKey: bet.member_key,
