@@ -214,16 +214,6 @@ function Punter() {
     return { count: bets.length, total, average: total / bets.length, biggest, topSports };
   }, [winningBets.data]);
 
-  const betsBySeason = useMemo(() => {
-    type WinRow = NonNullable<typeof winningBets.data>[number];
-    const groups = new Map<number, WinRow[]>();
-    for (const bet of winningBets.data ?? []) {
-      const list = groups.get(bet.season_year) ?? [];
-      list.push(bet);
-      groups.set(bet.season_year, list);
-    }
-    return [...groups.entries()].sort((a, b) => b[0] - a[0]);
-  }, [winningBets.data]);
 
   const sideBetHonours = useMemo(
     () =>
