@@ -186,7 +186,7 @@ function Admin() {
                 <p className="text-xs text-muted-foreground">{profile.team ?? "No team yet"}</p>
               </div>
               <Select
-                value={profile.member_key ?? undefined}
+                {...(profile.member_key ? { value: profile.member_key } : {})}
                 onValueChange={(value) => linkMember(profile.id, value)}
               >
                 <SelectTrigger className="w-40">
