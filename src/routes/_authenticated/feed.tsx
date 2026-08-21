@@ -10,6 +10,8 @@ import { useBets, useClubSettings, useMemberMap, useBonusCredits, bonusFor } fro
 import { usePayments } from "@/hooks/usePayments";
 import { CURRENT_SEASON } from "@/hooks/useSeasonData";
 import { money, monthLabel, monthRange } from "@/lib/club";
+import { seasonDues } from "@/lib/dues";
+
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 
