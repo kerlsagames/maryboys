@@ -25,22 +25,60 @@ export const Route = createFileRoute("/_authenticated/recent-wins")({
   component: RecentWins,
 });
 
+type WinRow = {
+  id: string;
+  memberKey: string | null;
+  name: string;
+  description: string;
+  amount: number;
+  date: string;
+  subtitle: string;
+};
+
 function RecentWins() {
   const allWins = useMemberWinningBets(undefined);
   const roster = useRoster();
-
-  const wins = useMemo(() => {
-    return (allWins.data ?? [])
-      .filter((bet) => bet.bet_date)
-      .sort((a, b) => (b.bet_date ?? "").localeCompare(a.bet_date ?? ""))
-      .slice(0, 10);
-  }, [allWins.data]);
+  const bets = useBets();
+  const { map: profileMap } = useMemberMap();
 
   const nameByKey = useMemo(() => {
     const map = new Map<string, string>();
     for (const member of roster.data ?? []) map.set(member.member_key, member.display_name);
     return map;
   }, [roster.data]);
+
+  const wins = useMemo<WinRow[]>(() => {
+    const historical: WinRow[] = (allWins.data ?? [])
+      .filter((bet) => bet.bet_date)
+      .map((bet) => ({
+        id: `hist-${bet.id}`,
+        memberKey: bet.member_key,
+        name: nameByKey.get(bet.member_key) ?? bet.member_key,
+        description: bet.description,
+        amount: Number(bet.amount),
+        date: bet.bet_date as string,
+        subtitle: `${bet.season_year} season`,
+      }));
+
+    const live: WinRow[] = (bets.data ?? [])
+      .filter((bet) => bet.status === "won")
+      .map((bet) => {
+        const profile = profileMap.get(bet.user_id);
+        return {
+          id: `bet-${bet.id}`,
+          memberKey: profile?.member_key ?? null,
+          name: profile?.display_name ?? "Member",
+          description: bet.selection,
+          amount: Number(bet.actual_return ?? 0),
+          date: bet.settled_at ?? bet.placed_at,
+          subtitle: [bet.event_name, bet.competition ?? bet.sport].filter(Boolean).join(" · ") || "Settled bet",
+        };
+      });
+
+    return [...live, ...historical]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 10);
+  }, [allWins.data, bets.data, nameByKey, profileMap]);
 
   return (
     <AppShell title="Recent wins">
