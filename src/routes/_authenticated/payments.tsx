@@ -378,7 +378,7 @@ function Payments() {
 
 function Card({ label, value, tone }: { label: string; value: string; tone: "destructive" | "success" | "default" }) {
   const toneClass =
-    tone === "destructive" ? "text-destructive" : tone === "success" ? "text-success" : "text-foreground";
+    tone === "destructive" ? "text-danger-ink" : tone === "success" ? "text-success" : "text-foreground";
   return (
     <div className="rounded-xl border border-border bg-card p-3">
       <p className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">{label}</p>

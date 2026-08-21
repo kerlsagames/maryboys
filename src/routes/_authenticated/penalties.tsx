@@ -188,7 +188,7 @@ function Penalties() {
           <div>
             <p className="flex items-center gap-1.5 font-display text-2xl tracking-wide">
               <Gavel className="size-5 text-primary" />
-              Super penalties
+              Penalties leaderboard
             </p>
             <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
               Season {CURRENT_SEASON} · {superTotal} handed out
@@ -207,6 +207,7 @@ function Penalties() {
             const style = teamStyle(row.team);
             const open = expanded === row.member_key;
             const leader = row.count > 0 && row.count === maxCount;
+            const supersCount = row.list.filter((penalty) => penalty.is_super).length;
             return (
               <li key={row.member_key}>
                 <button
@@ -217,31 +218,36 @@ function Penalties() {
                   }`}
                 >
                   <span
-                    className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                    className={`flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
                       leader
-                        ? "bg-destructive text-destructive-foreground"
-                        : "bg-muted text-muted-foreground"
+                        ? "bg-danger-ink text-background"
+                        : "bg-muted text-foreground"
                     }`}
                   >
                     {index + 1}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className={`flex items-center gap-1.5 font-display text-lg tracking-wide ${style.text}`}>
+                    <span className={`flex flex-wrap items-center gap-1.5 font-display text-lg tracking-wide ${style.text}`}>
                       {row.display_name}
-                      {leader ? <Crown className="size-4 text-destructive" /> : null}
+                      {leader ? <Crown className="size-4 text-danger-ink" /> : null}
+                      {supersCount > 0 ? (
+                        <span className="rounded-full border border-danger-ink/60 bg-destructive/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-danger-ink">
+                          ⚡ Super{supersCount > 1 ? ` ×${supersCount}` : ""}
+                        </span>
+                      ) : null}
                     </span>
                     <span className="mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-muted">
                       <span
-                        className={`block h-full rounded-full ${row.count > 0 ? "bg-destructive" : "bg-success/60"}`}
+                        className={`block h-full rounded-full ${row.count > 0 ? "bg-danger-ink" : "bg-success/60"}`}
                         style={{ width: `${Math.max((row.count / maxCount) * 100, row.count > 0 ? 12 : 4)}%` }}
                       />
                     </span>
                   </span>
                   <span
-                    className={`shrink-0 rounded-full border px-2.5 py-1 text-sm font-semibold ${
+                    className={`shrink-0 rounded-lg border px-3 py-1 font-display text-xl tracking-wide ${
                       row.count > 0
-                        ? "border-destructive/40 bg-destructive/15 text-destructive"
-                        : "border-success/40 bg-success/10 text-success"
+                        ? "border-danger-ink/50 bg-destructive/20 text-danger-ink"
+                        : "border-success/50 bg-success/15 text-success"
                     }`}
                   >
                     {row.count}
