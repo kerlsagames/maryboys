@@ -10,12 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ApiPublicHooksBudgetRemindersRouteImport } from './routes/api/public/hooks/budget-reminders'
 import { Route as ApiPublicHooksSettleBetsRouteImport } from './routes/api/public/hooks/settle-bets'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicHooksBudgetRemindersRoute =
@@ -33,36 +39,47 @@ const ApiPublicHooksSettleBetsRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/api/public/hooks/budget-reminders' | '/api/public/hooks/settle-bets'
+    | '/'
+    | '/auth'
+    | '/api/public/hooks/budget-reminders'
+    | '/api/public/hooks/settle-bets'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/api/public/hooks/budget-reminders' | '/api/public/hooks/settle-bets'
+    | '/'
+    | '/auth'
+    | '/api/public/hooks/budget-reminders'
+    | '/api/public/hooks/settle-bets'
   id:
     | '__root__'
     | '/'
+    | '/auth'
     | '/api/public/hooks/budget-reminders'
     | '/api/public/hooks/settle-bets'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRoute
   ApiPublicHooksBudgetRemindersRoute: typeof ApiPublicHooksBudgetRemindersRoute
   ApiPublicHooksSettleBetsRoute: typeof ApiPublicHooksSettleBetsRoute
 }
@@ -74,6 +91,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/budget-reminders': {
@@ -95,6 +119,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRoute,
   ApiPublicHooksBudgetRemindersRoute: ApiPublicHooksBudgetRemindersRoute,
   ApiPublicHooksSettleBetsRoute: ApiPublicHooksSettleBetsRoute,
 }
