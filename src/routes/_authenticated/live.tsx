@@ -39,18 +39,21 @@ function LiveTracker() {
     };
   }, [queryClient]);
 
-  const live = useMemo(
-    () =>
-      (bets.data ?? [])
-        .filter((bet) => bet.status === "pending")
-        .sort((a, b) => {
-          // soonest finish first, bets with no known end date last
-          if (!a.event_start) return 1;
-          if (!b.event_start) return -1;
-          return a.event_start.localeCompare(b.event_start);
-        }),
-    [bets.data],
-  );
+  const { upcoming, futures } = useMemo(() => {
+    const weekMs = 7 * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const pending = (bets.data ?? [])
+      .filter((bet) => bet.status === "pending")
+      .sort((a, b) => {
+        if (!a.event_start) return 1;
+        if (!b.event_start) return -1;
+        return a.event_start.localeCompare(b.event_start);
+      });
+    return {
+      upcoming: pending.filter((bet) => bet.event_start && new Date(bet.event_start).getTime() - now <= weekMs),
+      futures: pending.filter((bet) => !bet.event_start || new Date(bet.event_start).getTime() - now > weekMs),
+    };
+  }, [bets.data]);
 
   return (
     <AppShell title="Live bet tracker">
