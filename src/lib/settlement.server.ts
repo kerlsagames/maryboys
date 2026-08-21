@@ -233,12 +233,32 @@ export async function checkSingleBet(betId: string, requesterId: string) {
 export async function runBudgetReminders() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+  const sydney = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Australia/Sydney",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+  const [year, month, day] = sydney.split("-").map(Number);
+  if (!year || !month || !day) return { reminders: 0, allowance: 40 };
 
-  const [{ data: settings }, { data: profiles }, { data: bets }] = await Promise.all([
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const daysLeft = lastDay - day;
+  const isMissedCheck = day === 1;
+  if (!isMissedCheck && daysLeft !== 2 && daysLeft !== 1) {
+    return { reminders: 0, allowance: 40 };
+  }
+
+  const targetMonth = isMissedCheck ? month === 1 ? 12 : month - 1 : month;
+  const targetYear = isMissedCheck && month === 1 ? year - 1 : year;
+  const start = new Date(Date.UTC(targetYear, targetMonth - 1, 1)).toISOString();
+  const end = new Date(Date.UTC(targetYear, targetMonth, 1)).toISOString();
+
+  const [{ data: settings }, { data: profiles }, { data: bets }, { data: preferences }] = await Promise.all([
     supabaseAdmin.from("club_settings").select("monthly_allowance").maybeSingle(),
     supabaseAdmin.from("profiles").select("id, display_name"),
-    supabaseAdmin.from("bets").select("user_id, stake").gte("placed_at", start),
+    supabaseAdmin.from("bets").select("user_id, stake").gte("placed_at", start).lt("placed_at", end),
+    supabaseAdmin.from("notification_preferences").select("user_id, monthly_reminders"),
   ]);
 
   const allowance = Number(settings?.monthly_allowance ?? 40);
@@ -246,25 +266,36 @@ export async function runBudgetReminders() {
   for (const bet of bets ?? []) {
     spent.set(bet.user_id, (spent.get(bet.user_id) ?? 0) + Number(bet.stake));
   }
+  const optedOut = new Set((preferences ?? []).filter((row) => !row.monthly_reminders).map((row) => row.user_id));
+  const monthName = new Date(Date.UTC(targetYear, targetMonth - 1, 1)).toLocaleDateString("en-AU", {
+    month: "long",
+    timeZone: "UTC",
+  });
 
-  const rows = (profiles ?? []).map((profile) => {
+  const rows = (profiles ?? []).flatMap((profile) => {
+    if (optedOut.has(profile.id)) return [];
     const used = spent.get(profile.id) ?? 0;
     const left = Math.max(allowance - used, 0);
-    return {
+    if (left <= 0) return [];
+    if (isMissedCheck) {
+      return [{
+        user_id: profile.id,
+        title: "You fucked up and missed your bet",
+        body: `You left $${left.toFixed(2)} of your ${monthName} allowance unused. Penalty coming your way.`,
+        kind: "missed_budget",
+      }];
+    }
+    return [{
       user_id: profile.id,
-      title: left > 0 ? `You've still got $${left.toFixed(2)} this month` : "Monthly kitty is spent",
-      body:
-        left > 0
-          ? `You've bet $${used.toFixed(2)} of your $${allowance.toFixed(2)} allowance. Get it on before the month ticks over.`
-          : `You've used all $${allowance.toFixed(2)} for ${now.toLocaleDateString("en-AU", { month: "long" })}.`,
-      kind: left > 0 ? "reminder" : "budget",
-    };
+      title: daysLeft === 2 ? "2 days left to get your bet on" : "Last day to get your bet on",
+      body: `You've still got $${left.toFixed(2)} of your $${allowance.toFixed(2)} monthly allowance left.`,
+      kind: daysLeft === 2 ? "budget_48h" : "budget_24h",
+    }];
   });
 
   if (rows.length) {
     const { error } = await supabaseAdmin.from("notifications").insert(rows);
     if (error) throw error;
   }
-
   return { reminders: rows.length, allowance };
 }

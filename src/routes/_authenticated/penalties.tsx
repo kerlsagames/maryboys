@@ -12,7 +12,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { money, teamStyle } from "@/lib/club";
+import { HISTORICAL_PENALTY_TALLIES, PENALTIES_2023 } from "@/lib/historicalPenalties";
 
 /** The month the club started logging bets in the app — penalties count from here. */
 const TRACKING_FROM = { year: 2026, month: 8 };
@@ -186,7 +188,13 @@ function Penalties() {
         Everyone has to put {money(allowance)} through each month. Don't get it on and the month closes as a penalty.
       </p>
 
-      <section className="mt-5 overflow-hidden rounded-2xl border border-border bg-gradient-to-b from-primary/10 via-card to-card">
+      <Tabs defaultValue="current" className="mt-5">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="current">Current</TabsTrigger>
+          <TabsTrigger value="history">History</TabsTrigger>
+        </TabsList>
+        <TabsContent value="current" className="mt-4">
+      <section className="overflow-hidden rounded-2xl border border-border bg-gradient-to-b from-primary/10 via-card to-card">
         <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
           <div>
             <p className="flex items-center gap-1.5 font-display text-2xl tracking-wide">
@@ -433,6 +441,53 @@ function Penalties() {
           </article>
         ))}
       </div>
+        </TabsContent>
+        <TabsContent value="history" className="mt-4 space-y-5">
+          <section>
+            <h2 className="font-display text-2xl tracking-wide">Season tallies</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Recorded penalties from 2013–14 to 2021–22.</p>
+            <div className="mt-3 space-y-3">
+              {HISTORICAL_PENALTY_TALLIES.map((season) => {
+                const ranked = Object.entries(season.counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+                const total = ranked.reduce((sum, [, count]) => sum + count, 0);
+                return (
+                  <article key={season.season} className="overflow-hidden rounded-xl border border-border bg-card">
+                    <div className="flex items-center justify-between border-b border-border px-3 py-2">
+                      <h3 className="font-display text-xl tracking-wide">{season.season}</h3>
+                      <span className="text-xs text-muted-foreground">{total} total</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-4 px-3 py-2 sm:grid-cols-4">
+                      {ranked.map(([member, count]) => (
+                        <div key={member} className="flex items-center justify-between border-b border-border/50 py-1.5 text-sm">
+                          <span>{member}</span><strong className={count > 0 ? "text-danger-ink" : "text-muted-foreground"}>{count}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+          <section>
+            <h2 className="font-display text-2xl tracking-wide">2023 penalty log</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{PENALTIES_2023.length} recorded offences.</p>
+            <div className="mt-3 overflow-hidden rounded-xl border border-border bg-card">
+              <div className="grid grid-cols-[58px_70px_1fr] gap-2 border-b border-border bg-muted/50 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                <span>Date</span><span>Maryboy</span><span>Reason</span>
+              </div>
+              <ul className="divide-y divide-border/60">
+                {PENALTIES_2023.map((penalty, index) => (
+                  <li key={`${penalty.date}-${penalty.member}-${index}`} className="grid grid-cols-[58px_70px_1fr] gap-2 px-3 py-2 text-xs">
+                    <span className="text-muted-foreground">{penalty.date ?? "—"}</span>
+                    <strong>{penalty.member}</strong>
+                    <span>{penalty.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        </TabsContent>
+      </Tabs>
     </AppShell>
   );
 }
