@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ImagePlus, Newspaper, Send, X } from "lucide-react";
+import { ImagePlus, Send, X } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { ChatImage } from "@/components/ChatImage";

@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { extractBetSlip, type ExtractedBet } from "@/lib/slips.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useClubSettings, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
-import { formatKickoff, money, monthRange } from "@/lib/club";
+import { money, monthRange } from "@/lib/club";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
