@@ -19,6 +19,7 @@ import type { ReactNode } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useRecordAppOpen } from "@/hooks/useAppOpens";
 import { useClubNotifications } from "@/hooks/useClubNotifications";
 import { NotificationBell } from "@/components/NotificationBell";
 import { Button } from "@/components/ui/button";
@@ -43,10 +44,12 @@ const MENU = [
 
 
 export function AppShell({ title, children }: { title: string; children: ReactNode }) {
-  const { profile, isAdmin } = useAuth();
+  const { profile, isAdmin, userId } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   useClubNotifications();
+  useRecordAppOpen(userId);
+
 
   async function signOut() {
     setOpen(false);
