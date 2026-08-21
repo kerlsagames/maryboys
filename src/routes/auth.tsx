@@ -32,7 +32,7 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!loading && session) router.navigate({ to: "/feed" });
+    if (!loading && session) router.navigate({ to: "/live" });
   }, [loading, session, router]);
 
   async function submit(event: React.FormEvent) {
@@ -44,7 +44,7 @@ function AuthPage() {
         password: padPassword(password),
       });
       if (error) throw new Error("That name and password combo doesn't match. Check your spelling.");
-      router.navigate({ to: "/feed" });
+      router.navigate({ to: "/live" });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not sign you in.");
     } finally {
