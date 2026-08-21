@@ -34,10 +34,8 @@ function Landing() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-6">
       <div className="w-full max-w-md text-center">
-        <h1 className="font-display text-6xl leading-[0.9] tracking-wide text-primary sm:text-7xl">
-          MARYBOYS
-          <span className="block text-foreground">PUNTERS CLUB</span>
-        </h1>
+        <img src={logo.url} alt="Maryboys Punters Club" className="mx-auto w-full max-w-sm" />
+        <h1 className="mt-2 font-display text-3xl tracking-[0.3em] text-foreground">PUNTERS CLUB</h1>
         <Button asChild size="lg" className="mt-10 w-full">
           <Link to="/auth">Sign in</Link>
         </Button>
