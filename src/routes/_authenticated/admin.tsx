@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Loader2, RefreshCw, BellRing, Upload, Gift } from "lucide-react";
+import { Loader2, RefreshCw, BellRing, Upload, Gift, Pencil } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +12,7 @@ import { useBets, useMemberMap, useMembers, useBonusCredits, bonusFor } from "@/
 import { formatKickoff, money, odds } from "@/lib/club";
 import { settleNow, sendBudgetReminders } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -47,7 +48,42 @@ function Admin() {
     );
   }
 
-  const queue = (bets.data ?? []).filter((bet) => bet.status === "pending");
+  const pending = (bets.data ?? []).filter((bet) => bet.status === "pending");
+  /** Anything a member flagged, or the auto-settler couldn't grade, jumps the queue. */
+  const queue = [...pending].sort(
+    (a, b) => Number(b.needs_admin) - Number(a.needs_admin),
+  );
+  const flaggedCount = pending.filter((bet) => bet.needs_admin).length;
+
+  async function saveDetails(
+    betId: string,
+    changes: {
+      sport?: string | null;
+      competition?: string | null;
+      event_name?: string | null;
+      selection?: string;
+      stake?: number;
+      odds?: number;
+      potential_return?: number | null;
+      event_start?: string | null;
+      bet_type?: string;
+      needs_admin?: boolean;
+      settlement_note?: string | null;
+    },
+  ) {
+    setBusy(`edit-${betId}`);
+    try {
+      const { error } = await supabase.from("bets").update(changes).eq("id", betId);
+      if (error) throw error;
+      await queryClient.invalidateQueries({ queryKey: ["bets"] });
+      toast.success("Bet details updated.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't update that bet.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
 
   async function settle(betId: string, status: "won" | "lost" | "void", stake: number, price: number) {
     setBusy(betId + status);
@@ -134,22 +170,42 @@ function Admin() {
       </div>
 
       <section className="mb-8">
-        <h2 className="mb-3 font-display text-2xl tracking-wide">Bets to settle ({queue.length})</h2>
+        <h2 className="mb-1 font-display text-2xl tracking-wide">Bets to settle ({queue.length})</h2>
+        <p className="mb-3 text-xs text-muted-foreground">
+          {flaggedCount
+            ? `${flaggedCount} flagged as needing a look — they're at the top.`
+            : "Nothing flagged. Tap a bet to fix its details."}
+        </p>
         {queue.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nothing waiting on a result.</p>
         ) : null}
         <div className="space-y-2">
           {queue.map((bet) => (
-            <div key={bet.id} className="rounded-xl border border-border bg-card p-3">
+            <div
+              key={bet.id}
+              className={`rounded-xl border bg-card p-3 ${bet.needs_admin ? "border-warning/60" : "border-border"}`}
+            >
               <p className="text-xs text-muted-foreground">
                 {map.get(bet.user_id)?.display_name ?? "Member"} · {formatKickoff(bet.event_start)}
               </p>
               <p className="mt-0.5 font-medium">{bet.selection}</p>
               <p className="text-xs text-muted-foreground">
                 {money(Number(bet.stake))} @ {odds(Number(bet.odds))}
-                {bet.needs_admin ? " · needs a manual result" : ""}
-                {bet.settlement_note ? ` · ${bet.settlement_note}` : ""}
+                {" · "}
+                {[bet.sport, bet.competition, bet.event_name].filter(Boolean).join(" · ") || "no sport or event"}
               </p>
+              {bet.needs_admin ? (
+                <p className="mt-1 rounded-md bg-warning/10 px-2 py-1 text-xs text-warning">
+                  Flagged{bet.settlement_note ? ` — ${bet.settlement_note}` : ""}
+                </p>
+              ) : bet.settlement_note ? (
+                <p className="mt-1 text-xs text-muted-foreground">{bet.settlement_note}</p>
+              ) : null}
+              <BetFixer
+                bet={bet}
+                saving={busy === `edit-${bet.id}`}
+                onSave={(changes) => void saveDetails(bet.id, changes)}
+              />
               <div className="mt-3 flex gap-2">
                 <Button
                   size="sm"
@@ -273,4 +329,133 @@ function Admin() {
       </section>
     </AppShell>
   );
+}
+
+type BetRow = { id: string } & Record<string, unknown>;
+type BetChanges = {
+  sport?: string | null;
+  competition?: string | null;
+  event_name?: string | null;
+  selection?: string;
+  stake?: number;
+  odds?: number;
+  potential_return?: number | null;
+  event_start?: string | null;
+  needs_admin?: boolean;
+  settlement_note?: string | null;
+};
+
+/** Admin editor for a pending bet — fills in whatever the slip reader missed. */
+function BetFixer({
+  bet,
+  saving,
+  onSave,
+}: {
+  bet: BetRow;
+  saving: boolean;
+  onSave: (changes: BetChanges) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const str = (key: string) => (bet[key] == null ? "" : String(bet[key]));
+  const [form, setForm] = useState({
+    selection: str("selection"),
+    sport: str("sport"),
+    competition: str("competition"),
+    event_name: str("event_name"),
+    stake: str("stake"),
+    odds: str("odds"),
+    event_start: toLocalInput(bet["event_start"] as string | null),
+  });
+
+  if (!open) {
+    return (
+      <Button variant="ghost" size="sm" className="mt-2 w-full" onClick={() => setOpen(true)}>
+        <Pencil className="mr-2 size-4" />
+        Fix details
+      </Button>
+    );
+  }
+
+  function set(key: keyof typeof form, value: string) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function save() {
+    const stake = Number(form.stake);
+    const odds = Number(form.odds);
+    onSave({
+      selection: form.selection.trim() || "Bet slip",
+      sport: form.sport.trim() || null,
+      competition: form.competition.trim() || null,
+      event_name: form.event_name.trim() || null,
+      ...(stake > 0 ? { stake } : {}),
+      ...(odds > 0 ? { odds } : {}),
+      ...(stake > 0 && odds > 0 ? { potential_return: Number((stake * odds).toFixed(2)) } : {}),
+      event_start: form.event_start ? new Date(form.event_start).toISOString() : null,
+      needs_admin: false,
+      settlement_note: null,
+    });
+    setOpen(false);
+  }
+
+  return (
+    <div className="mt-3 space-y-2 rounded-lg border border-border p-3">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <AdminField label="Selection" value={form.selection} onChange={(v) => set("selection", v)} />
+        <AdminField label="Sport" value={form.sport} placeholder="AFL" onChange={(v) => set("sport", v)} />
+        <AdminField
+          label="Competition"
+          value={form.competition}
+          placeholder="AFL Brownlow 2026"
+          onChange={(v) => set("competition", v)}
+        />
+        <AdminField label="Event" value={form.event_name} onChange={(v) => set("event_name", v)} />
+        <AdminField label="Stake ($)" type="number" value={form.stake} onChange={(v) => set("stake", v)} />
+        <AdminField label="Odds" type="number" value={form.odds} onChange={(v) => set("odds", v)} />
+        <AdminField
+          label="Settles"
+          type="datetime-local"
+          value={form.event_start}
+          onChange={(v) => set("event_start", v)}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
+        <Button size="sm" disabled={saving} onClick={save}>
+          {saving ? "Saving…" : "Save details"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function AdminField({
+  label,
+  value,
+  onChange,
+  type = "text",
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  type?: string;
+  placeholder?: string;
+}) {
+  return (
+    <label className="space-y-1 text-xs">
+      <span className="text-muted-foreground">{label}</span>
+      <Input type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} />
+    </label>
+  );
+}
+
+function toLocalInput(iso: string | null) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }

@@ -14,6 +14,7 @@ import { formatKickoff, money, monthRange } from "@/lib/club";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/new-bet")({
   validateSearch: (search: Record<string, unknown>): { for?: string } =>
@@ -102,6 +103,11 @@ function NewBet() {
     } finally {
       setReading(false);
     }
+  }
+
+  /** Admin-only tweak of the extracted slip before it's logged. */
+  function patch(changes: Partial<ExtractedBet>) {
+    setSlip((current) => (current ? { ...current, ...changes } : current));
   }
 
   async function insertBet(needsAdmin: boolean, note: string | null) {
@@ -265,35 +271,90 @@ function NewBet() {
         <section className="mt-5 rounded-xl border border-border bg-card p-5">
           <h2 className="font-display text-2xl tracking-wide">Confirm the bet</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Read straight off your slip and locked in — nobody can edit these numbers.
+            {isAdmin
+              ? "Read off the slip — as an admin you can fix or fill in anything that's missing."
+              : "Read straight off your slip and locked in — nobody can edit these numbers."}
           </p>
 
-          <dl className="mt-4 divide-y divide-border/60 rounded-lg border border-border">
-            <Row label="Selection" value={slip.selection ?? "—"} />
-            <Row
-              label="Event"
-              value={
-                slip.event_name ||
-                [slip.home_team, slip.away_team].filter(Boolean).join(" v ") ||
-                slip.competition ||
-                "—"
-              }
-            />
-            <Row label="Sport" value={slip.competition ?? slip.sport ?? "—"} />
-            <Row label="Stake" value={slip.stake === null ? "—" : money(Number(slip.stake))} />
-            <Row label="Odds" value={slip.odds === null ? "—" : Number(slip.odds).toFixed(2)} />
-            <Row
-              label="Potential return"
-              value={
-                slip.stake && slip.odds ? money(Number(slip.stake) * Number(slip.odds)) : "—"
-              }
-            />
-            <Row
-              label="Settles"
-              value={slip.event_start ? formatKickoff(slip.event_start) : "Couldn't work it out"}
-            />
-            <Row label="Bet type" value={slip.bet_type === "multi" ? "Multi" : "Single"} />
-          </dl>
+          {isAdmin ? (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <Field label="Selection" value={slip.selection ?? ""} onChange={(v) => patch({ selection: v || null })} />
+              <Field label="Sport" value={slip.sport ?? ""} placeholder="AFL" onChange={(v) => patch({ sport: v || null })} />
+              <Field
+                label="Competition"
+                value={slip.competition ?? ""}
+                placeholder="AFL Brownlow 2026"
+                onChange={(v) => patch({ competition: v || null })}
+              />
+              <Field
+                label="Event"
+                value={slip.event_name ?? ""}
+                placeholder="Tigers v Eagles"
+                onChange={(v) => patch({ event_name: v || null })}
+              />
+              <Field
+                label="Stake ($)"
+                type="number"
+                value={slip.stake === null ? "" : String(slip.stake)}
+                onChange={(v) => patch({ stake: v === "" ? null : Number(v) })}
+              />
+              <Field
+                label="Odds"
+                type="number"
+                value={slip.odds === null ? "" : String(slip.odds)}
+                onChange={(v) => patch({ odds: v === "" ? null : Number(v) })}
+              />
+              <Field
+                label="Settles (date & time)"
+                type="datetime-local"
+                value={toLocalInput(slip.event_start)}
+                onChange={(v) => patch({ event_start: v ? new Date(v).toISOString() : null })}
+              />
+              <div className="space-y-1.5">
+                <Label htmlFor="bet-type">Bet type</Label>
+                <select
+                  id="bet-type"
+                  value={slip.bet_type}
+                  onChange={(event) => patch({ bet_type: event.target.value as ExtractedBet["bet_type"] })}
+                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  <option value="single">Single</option>
+                  <option value="multi">Multi</option>
+                </select>
+              </div>
+              <p className="text-xs text-muted-foreground sm:col-span-2">
+                Potential return{" "}
+                {slip.stake && slip.odds ? money(Number(slip.stake) * Number(slip.odds)) : "—"}
+              </p>
+            </div>
+          ) : (
+            <dl className="mt-4 divide-y divide-border/60 rounded-lg border border-border">
+              <Row label="Selection" value={slip.selection ?? "—"} />
+              <Row
+                label="Event"
+                value={
+                  slip.event_name ||
+                  [slip.home_team, slip.away_team].filter(Boolean).join(" v ") ||
+                  slip.competition ||
+                  "—"
+                }
+              />
+              <Row label="Sport" value={slip.competition ?? slip.sport ?? "—"} />
+              <Row label="Stake" value={slip.stake === null ? "—" : money(Number(slip.stake))} />
+              <Row label="Odds" value={slip.odds === null ? "—" : Number(slip.odds).toFixed(2)} />
+              <Row
+                label="Potential return"
+                value={
+                  slip.stake && slip.odds ? money(Number(slip.stake) * Number(slip.odds)) : "—"
+                }
+              />
+              <Row
+                label="Settles"
+                value={slip.event_start ? formatKickoff(slip.event_start) : "Couldn't work it out"}
+              />
+              <Row label="Bet type" value={slip.bet_type === "multi" ? "Multi" : "Single"} />
+            </dl>
+          )}
 
           {slip.warnings.length ? (
             <ul className="mt-3 list-inside list-disc text-xs text-warning">
@@ -302,6 +363,7 @@ function NewBet() {
               ))}
             </ul>
           ) : null}
+
 
           <Button className="mt-4 w-full" disabled={saving} onClick={() => void confirm()}>
             {saving ? "Saving…" : "That's right — log this bet"}
@@ -349,4 +411,41 @@ function Row({ label, value }: { label: string; value: string }) {
       <dd className="text-right text-sm font-medium">{value}</dd>
     </div>
   );
+}
+
+function Field({
+  label,
+  value,
+  onChange,
+  type = "text",
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  type?: string;
+  placeholder?: string;
+}) {
+  const id = label.replace(/[^a-z]/gi, "-").toLowerCase();
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type={type}
+        value={value}
+        placeholder={placeholder}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
+  );
+}
+
+/** ISO timestamp -> value a datetime-local input accepts, in local time. */
+function toLocalInput(iso: string | null) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
