@@ -194,11 +194,21 @@ export const extractBetSlip = createServerFn({ method: "POST" })
       }
     }
 
-    // A freshly placed bet can't have started long ago; flag rather than silently mis-settle.
+    // A freshly placed bet can't have already started. When the read says otherwise the
+    // date was misread, so throw it away and work the fixture out from the draw instead.
     if (eventStart) {
       const when = new Date(eventStart).getTime();
-      if (Number.isFinite(when) && when < Date.now() - 6 * 60 * 60 * 1000) {
-        warnings.push("The start time reads as already well past — check it before saving.");
+      if (Number.isFinite(when) && when < Date.now() - 60 * 60 * 1000) {
+        const looked = await lookupEventStart(apiKey, base);
+        const lookedAt = looked ? new Date(looked).getTime() : NaN;
+        if (Number.isFinite(lookedAt) && lookedAt > Date.now() - 60 * 60 * 1000) {
+          eventStart = looked;
+          warnings.push(
+            "The slip read as already started, so the start time was taken from the fixture draw instead — double-check it.",
+          );
+        } else {
+          warnings.push("The start time reads as already past — check it before saving.");
+        }
       }
     }
 
