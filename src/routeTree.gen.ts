@@ -27,8 +27,10 @@ import { Route as AuthenticatedRecentWinsRouteImport } from './routes/_authentic
 import { Route as AuthenticatedSideBetsRouteImport } from './routes/_authenticated/side-bets'
 import { Route as AuthenticatedTeamNamesRouteImport } from './routes/_authenticated/team-names'
 import { Route as AuthenticatedWriteupsRouteImport } from './routes/_authenticated/writeups'
+import { Route as AuthenticatedExtrasIndexRouteImport } from './routes/_authenticated/extras.index'
 import { Route as AuthenticatedPunterMemberRouteImport } from './routes/_authenticated/punter.$member'
 import { Route as AuthenticatedSeasonSeasonRouteImport } from './routes/_authenticated/season.$season'
+import { Route as AuthenticatedExtrasShirtSeasonRouteImport } from './routes/_authenticated/extras.shirt.$season'
 import { Route as ApiPublicHooksBudgetRemindersRouteImport } from './routes/api/public/hooks/budget-reminders'
 import { Route as ApiPublicHooksSeedMembersRouteImport } from './routes/api/public/hooks/seed-members'
 import { Route as ApiPublicHooksSettleBetsRouteImport } from './routes/api/public/hooks/settle-bets'
@@ -123,6 +125,12 @@ const AuthenticatedWriteupsRoute = AuthenticatedWriteupsRouteImport.update({
   path: '/writeups',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedExtrasIndexRoute =
+  AuthenticatedExtrasIndexRouteImport.update({
+    id: '/extras/',
+    path: '/extras/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPunterMemberRoute =
   AuthenticatedPunterMemberRouteImport.update({
     id: '/punter/$member',
@@ -133,6 +141,12 @@ const AuthenticatedSeasonSeasonRoute =
   AuthenticatedSeasonSeasonRouteImport.update({
     id: '/season/$season',
     path: '/season/$season',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedExtrasShirtSeasonRoute =
+  AuthenticatedExtrasShirtSeasonRouteImport.update({
+    id: '/extras/shirt/$season',
+    path: '/extras/shirt/$season',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const ApiPublicHooksBudgetRemindersRoute =
@@ -174,6 +188,8 @@ export interface FileRoutesByFullPath {
   '/writeups': typeof AuthenticatedWriteupsRoute
   '/punter/$member': typeof AuthenticatedPunterMemberRoute
   '/season/$season': typeof AuthenticatedSeasonSeasonRoute
+  '/extras/': typeof AuthenticatedExtrasIndexRoute
+  '/extras/shirt/$season': typeof AuthenticatedExtrasShirtSeasonRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
   '/api/public/hooks/seed-members': typeof ApiPublicHooksSeedMembersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
@@ -198,6 +214,8 @@ export interface FileRoutesByTo {
   '/writeups': typeof AuthenticatedWriteupsRoute
   '/punter/$member': typeof AuthenticatedPunterMemberRoute
   '/season/$season': typeof AuthenticatedSeasonSeasonRoute
+  '/extras': typeof AuthenticatedExtrasIndexRoute
+  '/extras/shirt/$season': typeof AuthenticatedExtrasShirtSeasonRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
   '/api/public/hooks/seed-members': typeof ApiPublicHooksSeedMembersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
@@ -224,6 +242,8 @@ export interface FileRoutesById {
   '/_authenticated/writeups': typeof AuthenticatedWriteupsRoute
   '/_authenticated/punter/$member': typeof AuthenticatedPunterMemberRoute
   '/_authenticated/season/$season': typeof AuthenticatedSeasonSeasonRoute
+  '/_authenticated/extras/': typeof AuthenticatedExtrasIndexRoute
+  '/_authenticated/extras/shirt/$season': typeof AuthenticatedExtrasShirtSeasonRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
   '/api/public/hooks/seed-members': typeof ApiPublicHooksSeedMembersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
@@ -250,6 +270,8 @@ export interface FileRouteTypes {
     | '/writeups'
     | '/punter/$member'
     | '/season/$season'
+    | '/extras/'
+    | '/extras/shirt/$season'
     | '/api/public/hooks/budget-reminders'
     | '/api/public/hooks/seed-members'
     | '/api/public/hooks/settle-bets'
@@ -274,6 +296,8 @@ export interface FileRouteTypes {
     | '/writeups'
     | '/punter/$member'
     | '/season/$season'
+    | '/extras'
+    | '/extras/shirt/$season'
     | '/api/public/hooks/budget-reminders'
     | '/api/public/hooks/seed-members'
     | '/api/public/hooks/settle-bets'
@@ -299,6 +323,8 @@ export interface FileRouteTypes {
     | '/_authenticated/writeups'
     | '/_authenticated/punter/$member'
     | '/_authenticated/season/$season'
+    | '/_authenticated/extras/'
+    | '/_authenticated/extras/shirt/$season'
     | '/api/public/hooks/budget-reminders'
     | '/api/public/hooks/seed-members'
     | '/api/public/hooks/settle-bets'
@@ -441,6 +467,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWriteupsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/extras/': {
+      id: '/_authenticated/extras/'
+      path: '/extras'
+      fullPath: '/extras/'
+      preLoaderRoute: typeof AuthenticatedExtrasIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/punter/$member': {
       id: '/_authenticated/punter/$member'
       path: '/punter/$member'
@@ -453,6 +486,13 @@ declare module '@tanstack/react-router' {
       path: '/season/$season'
       fullPath: '/season/$season'
       preLoaderRoute: typeof AuthenticatedSeasonSeasonRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/extras/shirt/$season': {
+      id: '/_authenticated/extras/shirt/$season'
+      path: '/extras/shirt/$season'
+      fullPath: '/extras/shirt/$season'
+      preLoaderRoute: typeof AuthenticatedExtrasShirtSeasonRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/hooks/budget-reminders': {
@@ -497,6 +537,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedWriteupsRoute: typeof AuthenticatedWriteupsRoute
   AuthenticatedPunterMemberRoute: typeof AuthenticatedPunterMemberRoute
   AuthenticatedSeasonSeasonRoute: typeof AuthenticatedSeasonSeasonRoute
+  AuthenticatedExtrasIndexRoute: typeof AuthenticatedExtrasIndexRoute
+  AuthenticatedExtrasShirtSeasonRoute: typeof AuthenticatedExtrasShirtSeasonRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -517,6 +559,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedWriteupsRoute: AuthenticatedWriteupsRoute,
   AuthenticatedPunterMemberRoute: AuthenticatedPunterMemberRoute,
   AuthenticatedSeasonSeasonRoute: AuthenticatedSeasonSeasonRoute,
+  AuthenticatedExtrasIndexRoute: AuthenticatedExtrasIndexRoute,
+  AuthenticatedExtrasShirtSeasonRoute: AuthenticatedExtrasShirtSeasonRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
