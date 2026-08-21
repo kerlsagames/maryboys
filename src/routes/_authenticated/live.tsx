@@ -1,10 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Radio } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
-import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useBets, useMemberMap } from "@/hooks/useClubData";
 import { formatKickoff, money } from "@/lib/club";
