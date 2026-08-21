@@ -252,3 +252,47 @@
   animation: extras-shimmer 3.6s ease-in-out infinite;
   pointer-events: none;
 }
+
+
+/* Stock card/muted utilities re-tinted inside every Extras skin so the shared
+   list components don't fall back to the turf theme. */
+.skin-neon [class*="bg-card"],
+.skin-tropical [class*="bg-card"],
+.skin-felt [class*="bg-card"],
+.skin-typewriter [class*="bg-card"],
+.skin-neon [class*="bg-background"],
+.skin-tropical [class*="bg-background"],
+.skin-felt [class*="bg-background"],
+.skin-typewriter [class*="bg-background"],
+.skin-neon [class*="bg-muted"],
+.skin-tropical [class*="bg-muted"],
+.skin-felt [class*="bg-muted"],
+.skin-typewriter [class*="bg-muted"] {
+  background-color: oklch(1 0 0 / 7%);
+}
+.skin-neon [class*="border-border"],
+.skin-tropical [class*="border-border"],
+.skin-felt [class*="border-border"],
+.skin-typewriter [class*="border-border"] {
+  border-color: oklch(1 0 0 / 20%);
+}
+.skin-neon .text-muted-foreground,
+.skin-tropical .text-muted-foreground,
+.skin-felt .text-muted-foreground,
+.skin-typewriter .text-muted-foreground {
+  color: color-mix(in oklab, currentColor 65%, transparent);
+}
+.skin-newsprint [class*="bg-card"],
+.skin-newsprint [class*="bg-background"],
+.skin-newsprint [class*="bg-muted"] {
+  background-color: oklch(0.97 0.015 85);
+}
+.skin-newsprint [class*="border-border"],
+.skin-newsprint [class*="border-primary"] {
+  border-color: oklch(0.3 0.03 60 / 30%);
+}
+.skin-newsprint .text-muted-foreground { color: oklch(0.46 0.02 60); }
+.skin-newsprint .font-display { font-family: var(--font-retro); }
+.skin-felt .font-display { font-family: var(--font-marker); }
+.skin-tropical .font-display { font-family: var(--font-tropical); }
+.skin-typewriter .font-display { font-family: var(--font-typewriter); }
