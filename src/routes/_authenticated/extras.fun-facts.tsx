@@ -42,6 +42,7 @@ function FunFactsPage() {
   const wins = useMemberWinningBets(undefined);
   const roster = useRoster();
   const [seed, setSeed] = useState(0);
+  const [spotlight, setSpotlight] = useState<number | null>(null);
 
   const nameFor = useMemo(() => {
     const map = new Map((roster.data ?? []).map((row) => [row.member_key, row.display_name]));
@@ -58,6 +59,21 @@ function FunFactsPage() {
     );
   }, [facts, seed]);
 
+  const random = spotlight === null ? null : (facts[spotlight % facts.length] ?? null);
+
+  function spin() {
+    if (facts.length === 0) return;
+    setSpotlight((current) => {
+      let pick = Math.floor(Math.random() * facts.length);
+      let guard = 0;
+      while (facts.length > 1 && pick === current && guard < 12) {
+        pick = Math.floor(Math.random() * facts.length);
+        guard += 1;
+      }
+      return pick;
+    });
+  }
+
   return (
     <ExtrasPage
       skin="newsprint"
@@ -73,10 +89,39 @@ function FunFactsPage() {
         <p className="text-sm opacity-70">No winning bets recorded yet.</p>
       ) : (
         <>
+          <section className="rounded-2xl border-2 border-current/40 bg-black/5 p-5 text-center">
+            <p className="skin-sub text-[11px] font-bold uppercase tracking-[0.28em] opacity-70">
+              Random fact generator
+            </p>
+            {random ? (
+              <div className="mt-3">
+                <p className="skin-sub text-[11px] font-bold uppercase tracking-[0.18em] opacity-75">
+                  {random.headline}
+                </p>
+                <p className="skin-title mt-1 text-4xl leading-none">{random.figure}</p>
+                <p className="mx-auto mt-2 max-w-md text-sm leading-snug opacity-80">{random.detail}</p>
+              </div>
+            ) : (
+              <p className="mt-3 text-sm opacity-70">
+                Hit the button and the club coughs up one number at random.
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={spin}
+              className="mt-4 inline-flex items-center gap-2 rounded-full border-2 border-current/50 px-5 py-2.5 text-xs font-black uppercase tracking-[0.18em] transition active:scale-95"
+            >
+              <Dice5 className="size-4" /> {random ? "Another one" : "Give me a fact"}
+            </button>
+            <p className="mt-3 text-[10px] uppercase tracking-[0.2em] opacity-50">
+              Or scroll down for the full list
+            </p>
+          </section>
+
           <button
             type="button"
             onClick={() => setSeed((value) => value + 1)}
-            className="mb-4 inline-flex items-center gap-2 rounded-full border-2 border-current/40 px-4 py-2 text-xs font-black uppercase tracking-[0.18em] transition active:scale-95"
+            className="mb-4 mt-6 inline-flex items-center gap-2 rounded-full border-2 border-current/40 px-4 py-2 text-xs font-black uppercase tracking-[0.18em] transition active:scale-95"
           >
             <Shuffle className="size-4" /> Shuffle the facts
           </button>
@@ -104,3 +149,4 @@ function FunFactsPage() {
     </ExtrasPage>
   );
 }
+
