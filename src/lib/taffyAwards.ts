@@ -623,8 +623,6 @@ export const TAFFY_DAYS: TaffyDay[] = [
       },
     ],
   },
-  { day: 8, label: "Day 8", ballots: [] },
-  { day: 9, label: "Day 9", ballots: [] },
 ];
 
 export type TaffyStanding = { name: string; points: number; votes: number };
