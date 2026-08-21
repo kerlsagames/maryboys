@@ -339,7 +339,7 @@ function Penalties() {
 
               <label className="mt-3 block text-xs text-muted-foreground">
                 Reason
-                <Textarea
+                 <Textarea
                   className="mt-1"
                   rows={3}
                   placeholder="What did they do?"
@@ -348,9 +348,22 @@ function Penalties() {
                 />
               </label>
 
+              <button
+                type="button"
+                onClick={() => setIsSuper((value) => !value)}
+                aria-pressed={isSuper}
+                className={`mt-3 w-full rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                  isSuper
+                    ? "border-danger-ink/60 bg-destructive/20 text-danger-ink"
+                    : "border-border bg-background text-muted-foreground"
+                }`}
+              >
+                ⚡ {isSuper ? "Super penalty" : "Mark as a super penalty"}
+              </button>
+
               <Button className="mt-3 w-full" disabled={!target || busy === "add"} onClick={addPenalty}>
                 {busy === "add" ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
-                Give super penalty
+                Give penalty
               </Button>
             </div>
           ) : null}
