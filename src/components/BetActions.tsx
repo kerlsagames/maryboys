@@ -35,6 +35,8 @@ export function BetActions({ betId, ownerId, stake, odds }: Props) {
   const queryClient = useQueryClient();
   const runCheck = useServerFn(checkBetResult);
   const [busy, setBusy] = useState<"check" | "won" | "lost" | null>(null);
+  const [confirmWin, setConfirmWin] = useState(false);
+
 
   if (!userId || (userId !== ownerId && !isAdmin)) return null;
 
