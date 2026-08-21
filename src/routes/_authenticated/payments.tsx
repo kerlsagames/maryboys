@@ -78,9 +78,10 @@ function Payments() {
     return map;
   }, [payments.data]);
 
-  /** Flat monthly dues for the season so far — placing a bet never changes what you owe. */
-  const dues = seasonDues(CURRENT_SEASON, Number(settings.data?.monthly_allowance ?? 40));
-
+  /**
+   * Balances are admin-kept. Each member starts at their opening figure and the number only
+   * moves when an admin records an adjustment — nothing about betting touches it.
+   */
   const rows = useMemo(() => {
     return (roster.data ?? [])
       .filter((member) => member.team !== "Alumni")
