@@ -174,7 +174,16 @@ function Leaderboard() {
             </div>
           ))}
         </TabsContent>
+
+        <TabsContent value="wins" className="mt-4">
+          <SeasonWins />
+        </TabsContent>
+
+        <TabsContent value="champs" className="mt-4">
+          <MonthlyChamps />
+        </TabsContent>
       </Tabs>
+
     </AppShell>
   );
 }
