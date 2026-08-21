@@ -1,8 +1,10 @@
 import { gradeBet, payoutFor } from "./grading";
 import { findMatchResult } from "./sports-results.server";
+import { resolveBetWithAI } from "./results.ai.server";
 
-const AUTO_GRADABLE = new Set(["h2h", "line", "total"]);
+const FEED_GRADABLE = new Set(["h2h", "line", "total"]);
 const SETTLE_DELAY_MS = 3 * 60 * 60 * 1000; // give the game time to finish
+const MAX_ATTEMPTS = 12; // sweeps run often, so give futures plenty of room
 
 export type SettleSummary = {
   checked: number;
@@ -14,96 +16,118 @@ export type SettleSummary = {
 export async function runAutoSettlement(): Promise<SettleSummary> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const cutoff = new Date(Date.now() - SETTLE_DELAY_MS).toISOString();
+  const apiKey = process.env["LOVABLE_API_KEY"];
 
   const { data: bets, error } = await supabaseAdmin
     .from("bets")
     .select("*")
     .eq("status", "pending")
-    .eq("needs_admin", false)
     .not("event_start", "is", null)
     .lt("event_start", cutoff)
-    .limit(100);
+    .order("event_start", { ascending: true })
+    .limit(60);
   if (error) throw error;
 
   const summary: SettleSummary = { checked: bets?.length ?? 0, settled: 0, flagged: 0, results: [] };
 
   for (const bet of bets ?? []) {
     const attempts = bet.auto_attempts + 1;
+    let status: "won" | "lost" | "void" | null = null;
+    let note = "";
+    let source = "auto";
 
-    if (!AUTO_GRADABLE.has(bet.market_type)) {
-      await supabaseAdmin
-        .from("bets")
-        .update({ needs_admin: true, auto_attempts: attempts, settlement_note: "Needs a manual result" })
-        .eq("id", bet.id);
-      summary.flagged += 1;
-      continue;
+    // 1. Free fixture feed for straight team markets — cheap and exact.
+    if (FEED_GRADABLE.has(bet.market_type) && bet.home_team && bet.away_team) {
+      const result = await findMatchResult({
+        homeTeam: bet.home_team,
+        awayTeam: bet.away_team,
+        eventStart: bet.event_start,
+      });
+      if (result) {
+        const outcome = gradeBet(
+          {
+            market_type: bet.market_type,
+            selection: bet.selection,
+            line: bet.line === null ? null : Number(bet.line),
+            home_team: bet.home_team,
+            away_team: bet.away_team,
+          },
+          result,
+        );
+        if (outcome.status !== "pending") {
+          status = outcome.status;
+          note = outcome.note;
+          source = "auto-feed";
+        }
+      }
     }
 
-    const result = await findMatchResult({
-      homeTeam: bet.home_team,
-      awayTeam: bet.away_team,
-      eventStart: bet.event_start,
-    });
+    // 2. Anything the feed can't grade — multis, racing, props, awards — goes to AI.
+    if (!status && apiKey) {
+      const resolution = await resolveBetWithAI(apiKey, {
+        sport: bet.sport,
+        competition: bet.competition,
+        event_name: bet.event_name,
+        home_team: bet.home_team,
+        away_team: bet.away_team,
+        selection: bet.selection,
+        market_type: bet.market_type,
+        bet_type: bet.bet_type,
+        line: bet.line === null ? null : Number(bet.line),
+        event_start: bet.event_start,
+      });
+      if (resolution && resolution.status !== "unknown" && resolution.confidence === "high") {
+        status = resolution.status;
+        note = resolution.note;
+        source = "auto-ai";
+      } else if (resolution && resolution.status !== "unknown") {
+        // Confident enough to be worth a look, not confident enough to pay out.
+        note = `Likely ${resolution.status} — ${resolution.note} (needs a check)`;
+      }
+    }
 
-    if (!result) {
-      const giveUp = attempts >= 6;
+    // Still no answer: leave it pending for the next sweep, or hand it to the commish.
+    if (!status) {
+      const giveUp = attempts >= MAX_ATTEMPTS;
       await supabaseAdmin
         .from("bets")
         .update({
           auto_attempts: attempts,
-          needs_admin: giveUp,
-          settlement_note: giveUp ? "No result found automatically — admin to settle" : null,
+          needs_admin: giveUp || bet.needs_admin,
+          settlement_note: note || (giveUp ? "No result found automatically — admin to settle" : null),
         })
         .eq("id", bet.id);
       if (giveUp) summary.flagged += 1;
       continue;
     }
 
-    const outcome = gradeBet(
-      {
-        market_type: bet.market_type,
-        selection: bet.selection,
-        line: bet.line === null ? null : Number(bet.line),
-        home_team: bet.home_team,
-        away_team: bet.away_team,
-      },
-      result,
-    );
-
-    if (outcome.status === "pending") {
-      await supabaseAdmin
-        .from("bets")
-        .update({ auto_attempts: attempts, needs_admin: true, settlement_note: outcome.note })
-        .eq("id", bet.id);
-      summary.flagged += 1;
-      continue;
-    }
-
     await supabaseAdmin
       .from("bets")
       .update({
-        status: outcome.status,
-        actual_return: payoutFor(outcome.status, Number(bet.stake), Number(bet.odds)),
+        status,
+        actual_return: payoutFor(status, Number(bet.stake), Number(bet.odds)),
         settled_at: new Date().toISOString(),
-        settlement_source: "auto",
-        settlement_note: outcome.note,
+        settlement_source: source,
+        settlement_note: note,
+        needs_admin: false,
         auto_attempts: attempts,
       })
       .eq("id", bet.id);
 
     await supabaseAdmin.from("notifications").insert({
       user_id: bet.user_id,
-      title: `Bet ${outcome.status}: ${bet.selection}`,
-      body: outcome.note,
-      kind: outcome.status === "won" ? "win" : "loss",
+      title: `Bet ${status}: ${bet.selection}`,
+      body: note,
+      kind: status === "won" ? "win" : "loss",
     });
 
     summary.settled += 1;
-    summary.results.push({ id: bet.id, status: outcome.status, note: outcome.note });
+    summary.results.push({ id: bet.id, status, note });
   }
 
   return summary;
 }
+
 
 export async function runBudgetReminders() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
