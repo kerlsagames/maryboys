@@ -66,6 +66,17 @@ function LiveTracker() {
         ) : null}
       </section>
 
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Button asChild variant="outline">
+          <Link to="/feed">All bets &amp; my kitty</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/writeups">Weekly write-ups</Link>
+        </Button>
+      </div>
+
+
+
       <div className="mt-5 space-y-3">
         {live.length === 0 ? (
           <p className="py-12 text-center text-sm text-muted-foreground">
