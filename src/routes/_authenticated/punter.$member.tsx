@@ -418,30 +418,72 @@ function Punter() {
         {seasons.length === 0 ? (
           <p className="text-sm text-muted-foreground">No season history recorded.</p>
         ) : (
-          <ul className="space-y-2">
-            {seasons.map((season) => (
-              <li
-                key={season.label}
-                className="flex items-center gap-3 rounded-xl border border-border bg-background/60 px-3 py-2"
-              >
-                <span className="font-display text-xl tracking-wide">{season.label}</span>
-                <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                  {season.team ?? "Team not recorded"}
-                </span>
-                <span className="text-sm text-success">{money(season.amount)}</span>
-                <span className="w-14 text-right text-xs text-muted-foreground">{season.pct.toFixed(1)}%</span>
-                <Badge
-                  variant="outline"
-                  className={`w-12 shrink-0 justify-center ${
-                    season.position === 1 ? "border-primary/50 bg-primary/15 text-primary" : "border-border"
-                  }`}
-                >
-                  {ordinal(season.position)}
-                </Badge>
-              </li>
-            ))}
-          </ul>
+          <Accordion type="multiple" className="w-full">
+            {seasons.map((season) => {
+              const year = yearForLabel(season.label);
+              const bets = (winningBets.data ?? []).filter((bet) => bet.season_year === year);
+              return (
+                <AccordionItem key={season.label} value={season.label}>
+                  <AccordionTrigger className="gap-3">
+                    <span className="flex w-full items-center gap-3 pr-2 text-left">
+                      <span className="font-display text-xl tracking-wide">{season.label}</span>
+                      <span className="min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground">
+                        {season.team ?? "Team not recorded"}
+                      </span>
+                      <span className="text-sm text-success">{money(season.amount)}</span>
+                      <span className="w-14 text-right text-xs font-normal text-muted-foreground">
+                        {season.pct.toFixed(1)}%
+                      </span>
+                      <Badge
+                        variant="outline"
+                        className={`w-12 shrink-0 justify-center ${
+                          season.position === 1 ? "border-primary/50 bg-primary/15 text-primary" : "border-border"
+                        }`}
+                      >
+                        {ordinal(season.position)}
+                      </Badge>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <div className="grid grid-cols-3 gap-2 pb-3 text-center">
+                      <Figure label="Wins" value={String(bets.length)} />
+                      <Figure label="Collected" value={money(season.amount)} tone="text-success" />
+                      <Figure
+                        label="Finished"
+                        value={`${ordinal(season.position)} of ${season.field}`}
+                      />
+                    </div>
+                    {bets.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">No winning bets logged for this season.</p>
+                    ) : (
+                      <ul className="space-y-1.5">
+                        {bets.map((bet) => (
+                          <li key={bet.id} className="flex items-start justify-between gap-3 text-sm">
+                            <span>
+                              {bet.description}
+                              {bet.bet_date ? (
+                                <span className="text-muted-foreground">
+                                  {" "}
+                                  ·{" "}
+                                  {new Date(bet.bet_date).toLocaleDateString("en-AU", {
+                                    day: "numeric",
+                                    month: "short",
+                                  })}
+                                </span>
+                              ) : null}
+                            </span>
+                            <span className="shrink-0 text-success">{money(bet.amount)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </AccordionContent>
+                </AccordionItem>
+              );
+            })}
+          </Accordion>
         )}
+        <p className="mt-2 text-xs text-muted-foreground">Tap a season for the full rundown.</p>
       </Section>
 
       <Section title="Winning bets" icon={<DollarSign className="size-4 text-success" />}>
@@ -521,6 +563,13 @@ function Punter() {
 function seasonLabel(year: number) {
   if (year > 2022) return String(year);
   return `${String(year - 1).slice(2)}-${String(year).slice(2)}`;
+}
+
+/** '13-14' -> 2014, '2023' -> 2023. */
+function yearForLabel(label: string) {
+  const parts = label.split("-");
+  if (parts.length === 2) return 2000 + Number(parts[1]);
+  return Number(label);
 }
 
 function ordinal(position: number) {
