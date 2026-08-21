@@ -47,13 +47,17 @@ function SmilesPage() {
       const signed = await supabase.storage
         .from(BUCKET)
         .createSignedUrls(files.map((f) => f.name), 60 * 60);
-      return (signed.data ?? [])
-        .filter((s): s is { signedUrl: string; path: string | null; error: string | null } => Boolean(s.signedUrl))
-        .map((s) => ({
-          url: s.signedUrl,
-          name: s.path ?? "upload",
-          kind: /\.(mp4|webm|mov)$/i.test(s.path ?? "") ? ("video" as const) : ("image" as const),
-        }));
+      const out: SmilePic[] = [];
+      for (const item of signed.data ?? []) {
+        if (!item.signedUrl) continue;
+        const name = item.path ?? "upload";
+        out.push({
+          url: item.signedUrl,
+          name,
+          kind: /\.(mp4|webm|mov)$/i.test(name) ? "video" : "image",
+        });
+      }
+      return out;
     },
   });
 
