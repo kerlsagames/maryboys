@@ -27,6 +27,7 @@ import { Route as AuthenticatedRecentWinsRouteImport } from './routes/_authentic
 import { Route as AuthenticatedSideBetsRouteImport } from './routes/_authenticated/side-bets'
 import { Route as AuthenticatedTeamNamesRouteImport } from './routes/_authenticated/team-names'
 import { Route as AuthenticatedWriteupsRouteImport } from './routes/_authenticated/writeups'
+import { Route as AuthenticatedEditBetBetIdRouteImport } from './routes/_authenticated/edit-bet.$betId'
 import { Route as AuthenticatedExtrasIndexRouteImport } from './routes/_authenticated/extras.index'
 import { Route as AuthenticatedExtrasAirlieRouteImport } from './routes/_authenticated/extras.airlie'
 import { Route as AuthenticatedExtrasGalleryRouteImport } from './routes/_authenticated/extras.gallery'
@@ -129,6 +130,12 @@ const AuthenticatedWriteupsRoute = AuthenticatedWriteupsRouteImport.update({
   path: '/writeups',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedEditBetBetIdRoute =
+  AuthenticatedEditBetBetIdRouteImport.update({
+    id: '/edit-bet/$betId',
+    path: '/edit-bet/$betId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedExtrasIndexRoute =
   AuthenticatedExtrasIndexRouteImport.update({
     id: '/extras/',
@@ -214,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/side-bets': typeof AuthenticatedSideBetsRoute
   '/team-names': typeof AuthenticatedTeamNamesRoute
   '/writeups': typeof AuthenticatedWriteupsRoute
+  '/edit-bet/$betId': typeof AuthenticatedEditBetBetIdRoute
   '/extras/airlie': typeof AuthenticatedExtrasAirlieRoute
   '/extras/gallery': typeof AuthenticatedExtrasGalleryRoute
   '/extras/penalty-roulette': typeof AuthenticatedExtrasPenaltyRouletteRoute
@@ -244,6 +252,7 @@ export interface FileRoutesByTo {
   '/side-bets': typeof AuthenticatedSideBetsRoute
   '/team-names': typeof AuthenticatedTeamNamesRoute
   '/writeups': typeof AuthenticatedWriteupsRoute
+  '/edit-bet/$betId': typeof AuthenticatedEditBetBetIdRoute
   '/extras/airlie': typeof AuthenticatedExtrasAirlieRoute
   '/extras/gallery': typeof AuthenticatedExtrasGalleryRoute
   '/extras/penalty-roulette': typeof AuthenticatedExtrasPenaltyRouletteRoute
@@ -276,6 +285,7 @@ export interface FileRoutesById {
   '/_authenticated/side-bets': typeof AuthenticatedSideBetsRoute
   '/_authenticated/team-names': typeof AuthenticatedTeamNamesRoute
   '/_authenticated/writeups': typeof AuthenticatedWriteupsRoute
+  '/_authenticated/edit-bet/$betId': typeof AuthenticatedEditBetBetIdRoute
   '/_authenticated/extras/airlie': typeof AuthenticatedExtrasAirlieRoute
   '/_authenticated/extras/gallery': typeof AuthenticatedExtrasGalleryRoute
   '/_authenticated/extras/penalty-roulette': typeof AuthenticatedExtrasPenaltyRouletteRoute
@@ -308,6 +318,7 @@ export interface FileRouteTypes {
     | '/side-bets'
     | '/team-names'
     | '/writeups'
+    | '/edit-bet/$betId'
     | '/extras/airlie'
     | '/extras/gallery'
     | '/extras/penalty-roulette'
@@ -338,6 +349,7 @@ export interface FileRouteTypes {
     | '/side-bets'
     | '/team-names'
     | '/writeups'
+    | '/edit-bet/$betId'
     | '/extras/airlie'
     | '/extras/gallery'
     | '/extras/penalty-roulette'
@@ -369,6 +381,7 @@ export interface FileRouteTypes {
     | '/_authenticated/side-bets'
     | '/_authenticated/team-names'
     | '/_authenticated/writeups'
+    | '/_authenticated/edit-bet/$betId'
     | '/_authenticated/extras/airlie'
     | '/_authenticated/extras/gallery'
     | '/_authenticated/extras/penalty-roulette'
@@ -519,6 +532,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWriteupsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/edit-bet/$betId': {
+      id: '/_authenticated/edit-bet/$betId'
+      path: '/edit-bet/$betId'
+      fullPath: '/edit-bet/$betId'
+      preLoaderRoute: typeof AuthenticatedEditBetBetIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/extras/': {
       id: '/_authenticated/extras/'
       path: '/extras'
@@ -615,6 +635,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSideBetsRoute: typeof AuthenticatedSideBetsRoute
   AuthenticatedTeamNamesRoute: typeof AuthenticatedTeamNamesRoute
   AuthenticatedWriteupsRoute: typeof AuthenticatedWriteupsRoute
+  AuthenticatedEditBetBetIdRoute: typeof AuthenticatedEditBetBetIdRoute
   AuthenticatedExtrasAirlieRoute: typeof AuthenticatedExtrasAirlieRoute
   AuthenticatedExtrasGalleryRoute: typeof AuthenticatedExtrasGalleryRoute
   AuthenticatedExtrasPenaltyRouletteRoute: typeof AuthenticatedExtrasPenaltyRouletteRoute
@@ -641,6 +662,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSideBetsRoute: AuthenticatedSideBetsRoute,
   AuthenticatedTeamNamesRoute: AuthenticatedTeamNamesRoute,
   AuthenticatedWriteupsRoute: AuthenticatedWriteupsRoute,
+  AuthenticatedEditBetBetIdRoute: AuthenticatedEditBetBetIdRoute,
   AuthenticatedExtrasAirlieRoute: AuthenticatedExtrasAirlieRoute,
   AuthenticatedExtrasGalleryRoute: AuthenticatedExtrasGalleryRoute,
   AuthenticatedExtrasPenaltyRouletteRoute:
