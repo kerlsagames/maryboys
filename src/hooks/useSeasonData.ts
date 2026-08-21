@@ -58,3 +58,28 @@ export function useWinningBets(season = CURRENT_SEASON) {
     },
   });
 }
+
+export function useOverallWinnings() {
+  return useQuery({
+    queryKey: ["overall-winnings"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("overall_winnings")
+        .select("*")
+        .order("season_order");
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export function useOverallTotals() {
+  return useQuery({
+    queryKey: ["overall-totals"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("overall_totals").select("*");
+      if (error) throw error;
+      return data;
+    },
+  });
+}

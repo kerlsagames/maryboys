@@ -19,6 +19,7 @@ import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
 import { Route as AuthenticatedLiveRouteImport } from './routes/_authenticated/live'
 import { Route as AuthenticatedNewBetRouteImport } from './routes/_authenticated/new-bet'
+import { Route as AuthenticatedWriteupsRouteImport } from './routes/_authenticated/writeups'
 import { Route as ApiPublicHooksBudgetRemindersRouteImport } from './routes/api/public/hooks/budget-reminders'
 import { Route as ApiPublicHooksSeedMembersRouteImport } from './routes/api/public/hooks/seed-members'
 import { Route as ApiPublicHooksSettleBetsRouteImport } from './routes/api/public/hooks/settle-bets'
@@ -73,6 +74,11 @@ const AuthenticatedNewBetRoute = AuthenticatedNewBetRouteImport.update({
   path: '/new-bet',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedWriteupsRoute = AuthenticatedWriteupsRouteImport.update({
+  id: '/writeups',
+  path: '/writeups',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiPublicHooksBudgetRemindersRoute =
   ApiPublicHooksBudgetRemindersRouteImport.update({
     id: '/api/public/hooks/budget-reminders',
@@ -102,6 +108,7 @@ export interface FileRoutesByFullPath {
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/live': typeof AuthenticatedLiveRoute
   '/new-bet': typeof AuthenticatedNewBetRoute
+  '/writeups': typeof AuthenticatedWriteupsRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
   '/api/public/hooks/seed-members': typeof ApiPublicHooksSeedMembersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/live': typeof AuthenticatedLiveRoute
   '/new-bet': typeof AuthenticatedNewBetRoute
+  '/writeups': typeof AuthenticatedWriteupsRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
   '/api/public/hooks/seed-members': typeof ApiPublicHooksSeedMembersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/_authenticated/live': typeof AuthenticatedLiveRoute
   '/_authenticated/new-bet': typeof AuthenticatedNewBetRoute
+  '/_authenticated/writeups': typeof AuthenticatedWriteupsRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
   '/api/public/hooks/seed-members': typeof ApiPublicHooksSeedMembersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
@@ -148,6 +157,7 @@ export interface FileRouteTypes {
     | '/leaderboard'
     | '/live'
     | '/new-bet'
+    | '/writeups'
     | '/api/public/hooks/budget-reminders'
     | '/api/public/hooks/seed-members'
     | '/api/public/hooks/settle-bets'
@@ -162,6 +172,7 @@ export interface FileRouteTypes {
     | '/leaderboard'
     | '/live'
     | '/new-bet'
+    | '/writeups'
     | '/api/public/hooks/budget-reminders'
     | '/api/public/hooks/seed-members'
     | '/api/public/hooks/settle-bets'
@@ -177,6 +188,7 @@ export interface FileRouteTypes {
     | '/_authenticated/leaderboard'
     | '/_authenticated/live'
     | '/_authenticated/new-bet'
+    | '/_authenticated/writeups'
     | '/api/public/hooks/budget-reminders'
     | '/api/public/hooks/seed-members'
     | '/api/public/hooks/settle-bets'
@@ -263,6 +275,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNewBetRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/writeups': {
+      id: '/_authenticated/writeups'
+      path: '/writeups'
+      fullPath: '/writeups'
+      preLoaderRoute: typeof AuthenticatedWriteupsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/hooks/budget-reminders': {
       id: '/api/public/hooks/budget-reminders'
       path: '/api/public/hooks/budget-reminders'
@@ -295,6 +314,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
   AuthenticatedLiveRoute: typeof AuthenticatedLiveRoute
   AuthenticatedNewBetRoute: typeof AuthenticatedNewBetRoute
+  AuthenticatedWriteupsRoute: typeof AuthenticatedWriteupsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -305,6 +325,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
   AuthenticatedLiveRoute: AuthenticatedLiveRoute,
   AuthenticatedNewBetRoute: AuthenticatedNewBetRoute,
+  AuthenticatedWriteupsRoute: AuthenticatedWriteupsRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
