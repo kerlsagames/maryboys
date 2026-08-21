@@ -551,49 +551,6 @@ function Punter() {
         <p className="mt-2 text-xs text-muted-foreground">Tap a season for the full rundown.</p>
       </Section>
 
-      <Section title="Winning bets" icon={<DollarSign className="size-4 text-success" />}>
-        {betsBySeason.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No winning bets logged yet.</p>
-        ) : (
-          <Accordion type="multiple" className="w-full">
-            {betsBySeason.map(([season, bets]) => (
-              <AccordionItem key={season} value={String(season)}>
-                <AccordionTrigger className="gap-3">
-                  <span className="flex w-full items-baseline justify-between gap-3 pr-2">
-                    <span className="font-display text-lg tracking-wide">{seasonLabel(season)}</span>
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {bets.length} wins ·{" "}
-                      {money(bets.reduce((sum, bet) => sum + Number(bet.amount), 0))}
-                    </span>
-                  </span>
-                </AccordionTrigger>
-                <AccordionContent>
-                  <ul className="space-y-1.5">
-                    {bets.map((bet) => (
-                      <li key={bet.id} className="flex items-start justify-between gap-3 text-sm">
-                        <span>
-                          {bet.description}
-                          {bet.bet_date ? (
-                            <span className="text-muted-foreground">
-                              {" "}
-                              ·{" "}
-                              {new Date(bet.bet_date).toLocaleDateString("en-AU", {
-                                day: "numeric",
-                                month: "short",
-                              })}
-                            </span>
-                          ) : null}
-                        </span>
-                        <span className="shrink-0 text-success">{money(bet.amount)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        )}
-      </Section>
 
       <Section title="Side bets" icon={<Dice5 className="size-4 text-accent" />}>
         {sideBetHonours.length === 0 ? (
