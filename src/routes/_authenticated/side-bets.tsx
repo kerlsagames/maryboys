@@ -110,7 +110,7 @@ function GameResults({ gameId, notes }: { gameId: string; notes: string | null }
                   <Link
                     to="/punter/$member"
                     params={{ member: member.member_key }}
-                    className={`font-medium underline-offset-2 hover:underline ${teamStyle(member.team).text}`}
+                    className="font-medium underline-offset-2 hover:underline"
                   >
                     {row.member_name}
                   </Link>
