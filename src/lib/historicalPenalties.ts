@@ -10,10 +10,10 @@ export type HistoricalPenaltyEvent = {
 };
 
 export const HISTORICAL_PENALTY_TALLIES: HistoricalPenaltyTally[] = [
-  { season: "2013–14", counts: { Aram: 2, Ash: 2, Daz: 1, Griffo: 2, Joey: 6, Kerls: 1, Richie: 3, Tucka: 4 } },
-  { season: "2014–15", counts: { Aram: 1, Ash: 6, Daz: 6, Griffo: 2, Joey: 4, Kerls: 2, Richie: 6, Tucka: 5 } },
-  { season: "2015–16", counts: { Aram: 3, Ash: 3, Daz: 3, Griffo: 1, Joey: 1, Kerls: 1, Richie: 7, Tucka: 1 } },
-  { season: "2016–17", counts: { Richie: 6, Ash: 1, Aram: 2, Daz: 1, Kerls: 1, Joey: 4, Griffo: 3, Tucka: 3 } },
+  { season: "2013–14", counts: { Aram: 2, Ash: 2, Daz: 1, Griffo: 2, Skip: 6, Kerls: 1, Richie: 3, Tucka: 4 } },
+  { season: "2014–15", counts: { Aram: 1, Ash: 6, Daz: 6, Griffo: 2, Skip: 4, Kerls: 2, Richie: 6, Tucka: 5 } },
+  { season: "2015–16", counts: { Aram: 3, Ash: 3, Daz: 3, Griffo: 1, Skip: 1, Kerls: 1, Richie: 7, Tucka: 1 } },
+  { season: "2016–17", counts: { Richie: 6, Ash: 1, Aram: 2, Daz: 1, Kerls: 1, Skip: 4, Griffo: 3, Tucka: 3 } },
   { season: "2017–18", counts: { Richie: 12, Ash: 5, Daz: 4, Tucka: 4, Skip: 26, Kerls: 3, Griffo: 5, Aram: 5 } },
   { season: "2018–19", counts: { Richie: 4, Ash: 3, Daz: 4, Tucka: 3, Skip: 3, Kerls: 2, Griffo: 2, Aram: 3 } },
   { season: "2019–20", counts: { Richie: 2, Ash: 1, Daz: 1, Tucka: 0, Skip: 1, Kerls: 0, Griffo: 1, Aram: 3 } },
