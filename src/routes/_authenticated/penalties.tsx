@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { money, teamStyle } from "@/lib/club";
-import { ALL_PENALTY_SEASONS, ALL_TIME_PENALTIES, PENALTIES_2023 } from "@/lib/historicalPenalties";
+import { ALL_PENALTY_SEASONS, ALL_TIME_PENALTIES } from "@/lib/historicalPenalties";
 
 /** The month the club started logging bets in the app — penalties count from here. */
 const TRACKING_FROM = { year: 2026, month: 8 };
