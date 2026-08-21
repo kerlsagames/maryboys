@@ -375,9 +375,9 @@ function Penalties() {
 
 
       {currentMonth ? (
-        <section className="mt-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-destructive">
-            <TriangleAlert className="size-3.5" />
+        <section className="mt-4 rounded-2xl border border-danger-ink/40 bg-destructive/10 p-4">
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-danger-ink">
+            <TriangleAlert className="size-4" />
             {currentMonth.label} · still short
           </p>
           {atRisk.length === 0 ? (
@@ -387,7 +387,7 @@ function Penalties() {
               {atRisk.map((row) => (
                 <li key={row.member_key} className="flex items-center justify-between text-sm">
                   <span className="font-medium">{row.display_name}</span>
-                  <span className="text-destructive">{money(row.perMonth[0]!.short)} to go</span>
+                  <span className="font-semibold text-danger-ink">{money(row.perMonth[0]!.short)} to go</span>
                 </li>
               ))}
             </ul>
@@ -401,10 +401,10 @@ function Penalties() {
             <div className="flex items-center justify-between gap-3">
               <p className="font-display text-xl tracking-wide">{row.display_name}</p>
               <span
-                className={`rounded-full border px-2.5 py-1 text-xs font-medium ${
+                className={`rounded-lg border px-3 py-1 text-sm font-semibold ${
                   row.penalties > 0
-                    ? "border-destructive/40 bg-destructive/15 text-destructive"
-                    : "border-success/40 bg-success/10 text-success"
+                    ? "border-danger-ink/50 bg-destructive/20 text-danger-ink"
+                    : "border-success/50 bg-success/15 text-success"
                 }`}
               >
                 {row.penalties} {row.penalties === 1 ? "penalty" : "penalties"}
