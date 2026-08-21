@@ -187,6 +187,160 @@ const AFL_ALIASES: Record<string, string> = {
   suns: "Gold Coast Suns",
 };
 
+/** NRL short names as they appear on slips. */
+const NRL_ALIASES: Record<string, string> = {
+  storm: "Melbourne Storm",
+  melbourne: "Melbourne Storm",
+  panthers: "Penrith Panthers",
+  penrith: "Penrith Panthers",
+  broncos: "Brisbane Broncos",
+  brisbane: "Brisbane Broncos",
+  roosters: "Sydney Roosters",
+  rabbitohs: "South Sydney Rabbitohs",
+  souths: "South Sydney Rabbitohs",
+  bunnies: "South Sydney Rabbitohs",
+  eels: "Parramatta Eels",
+  parramatta: "Parramatta Eels",
+  sharks: "Cronulla Sharks",
+  cronulla: "Cronulla Sharks",
+  raiders: "Canberra Raiders",
+  canberra: "Canberra Raiders",
+  knights: "Newcastle Knights",
+  newcastle: "Newcastle Knights",
+  titans: "Gold Coast Titans",
+  cowboys: "North Queensland Cowboys",
+  "north queensland": "North Queensland Cowboys",
+  dragons: "St George Illawarra Dragons",
+  "st george": "St George Illawarra Dragons",
+  bulldogs: "Canterbury Bulldogs",
+  canterbury: "Canterbury Bulldogs",
+  "sea eagles": "Manly Sea Eagles",
+  manly: "Manly Sea Eagles",
+  warriors: "New Zealand Warriors",
+  tigers: "Wests Tigers",
+  wests: "Wests Tigers",
+  dolphins: "Redcliffe Dolphins",
+};
+
+/** NBA nicknames -> full franchise names. */
+const NBA_ALIASES: Record<string, string> = {
+  lakers: "Los Angeles Lakers",
+  clippers: "Los Angeles Clippers",
+  warriors: "Golden State Warriors",
+  celtics: "Boston Celtics",
+  knicks: "New York Knicks",
+  nets: "Brooklyn Nets",
+  sixers: "Philadelphia 76ers",
+  "76ers": "Philadelphia 76ers",
+  bucks: "Milwaukee Bucks",
+  heat: "Miami Heat",
+  nuggets: "Denver Nuggets",
+  thunder: "Oklahoma City Thunder",
+  suns: "Phoenix Suns",
+  mavericks: "Dallas Mavericks",
+  mavs: "Dallas Mavericks",
+  rockets: "Houston Rockets",
+  spurs: "San Antonio Spurs",
+  grizzlies: "Memphis Grizzlies",
+  pelicans: "New Orleans Pelicans",
+  timberwolves: "Minnesota Timberwolves",
+  wolves: "Minnesota Timberwolves",
+  kings: "Sacramento Kings",
+  jazz: "Utah Jazz",
+  "trail blazers": "Portland Trail Blazers",
+  blazers: "Portland Trail Blazers",
+  bulls: "Chicago Bulls",
+  cavaliers: "Cleveland Cavaliers",
+  cavs: "Cleveland Cavaliers",
+  pistons: "Detroit Pistons",
+  pacers: "Indiana Pacers",
+  hawks: "Atlanta Hawks",
+  hornets: "Charlotte Hornets",
+  magic: "Orlando Magic",
+  raptors: "Toronto Raptors",
+  wizards: "Washington Wizards",
+};
+
+/** NFL nicknames -> full franchise names. */
+const NFL_ALIASES: Record<string, string> = {
+  chiefs: "Kansas City Chiefs",
+  eagles: "Philadelphia Eagles",
+  niners: "San Francisco 49ers",
+  "49ers": "San Francisco 49ers",
+  cowboys: "Dallas Cowboys",
+  bills: "Buffalo Bills",
+  ravens: "Baltimore Ravens",
+  bengals: "Cincinnati Bengals",
+  lions: "Detroit Lions",
+  packers: "Green Bay Packers",
+  vikings: "Minnesota Vikings",
+  bears: "Chicago Bears",
+  rams: "Los Angeles Rams",
+  chargers: "Los Angeles Chargers",
+  raiders: "Las Vegas Raiders",
+  broncos: "Denver Broncos",
+  dolphins: "Miami Dolphins",
+  patriots: "New England Patriots",
+  jets: "New York Jets",
+  giants: "New York Giants",
+  commanders: "Washington Commanders",
+  seahawks: "Seattle Seahawks",
+  buccaneers: "Tampa Bay Buccaneers",
+  bucs: "Tampa Bay Buccaneers",
+  saints: "New Orleans Saints",
+  falcons: "Atlanta Falcons",
+  panthers: "Carolina Panthers",
+  cardinals: "Arizona Cardinals",
+  texans: "Houston Texans",
+  colts: "Indianapolis Colts",
+  jaguars: "Jacksonville Jaguars",
+  jags: "Jacksonville Jaguars",
+  titans: "Tennessee Titans",
+  browns: "Cleveland Browns",
+  steelers: "Pittsburgh Steelers",
+};
+
+/** Esports orgs often shorthanded on slips. */
+const ESPORTS_ALIASES: Record<string, string> = {
+  blg: "Bilibili Gaming",
+  bilibili: "Bilibili Gaming",
+  tes: "Top Esports",
+  jdg: "JD Gaming",
+  ig: "Invictus Gaming",
+  t1: "T1",
+  geng: "Gen.G",
+  "gen g": "Gen.G",
+  hle: "Hanwha Life Esports",
+  drx: "DRX",
+  kt: "KT Rolster",
+  g2: "G2 Esports",
+  fnc: "Fnatic",
+  faze: "FaZe Clan",
+  navi: "Natus Vincere",
+  vitality: "Team Vitality",
+  spirit: "Team Spirit",
+  liquid: "Team Liquid",
+  "og": "OG",
+};
+
+/** Pick the alias table that matches the sport we think we're dealing with. */
+function aliasFor(team: string, hint: string | null): string {
+  const key = normalise(team);
+  const tables: Record<string, Record<string, string>> = {
+    "Australian Football": AFL_ALIASES,
+    Rugby: NRL_ALIASES,
+    Basketball: NBA_ALIASES,
+    "American Football": NFL_ALIASES,
+    Esports: ESPORTS_ALIASES,
+  };
+  if (hint && tables[hint]) return tables[hint]![key] ?? "";
+  // No hint: try each table, AFL first since it's the club's staple.
+  for (const table of [AFL_ALIASES, NRL_ALIASES, NBA_ALIASES, NFL_ALIASES, ESPORTS_ALIASES]) {
+    if (table[key]) return table[key]!;
+  }
+  return "";
+}
+
 /**
 
  * Look each team in the bet up in the fixture list and return the LATEST upcoming
