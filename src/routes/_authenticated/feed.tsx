@@ -7,6 +7,8 @@ import { BetCard } from "@/components/BetCard";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useClubSettings, useMemberMap, useBonusCredits, bonusFor } from "@/hooks/useClubData";
+import { usePayments } from "@/hooks/usePayments";
+import { CURRENT_SEASON } from "@/hooks/useSeasonData";
 import { money, monthLabel, monthRange } from "@/lib/club";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -65,6 +67,17 @@ function MyMonth() {
     0,
   );
 
+  const paymentsQuery = usePayments();
+  const owing = useMemo(() => {
+    const staked = mine
+      .filter((bet) => new Date(bet.placed_at).getFullYear() === CURRENT_SEASON)
+      .reduce((sum, bet) => sum + Number(bet.stake), 0);
+    const paid = (paymentsQuery.data ?? [])
+      .filter((payment) => payment.user_id === userId)
+      .reduce((sum, payment) => sum + Number(payment.amount), 0);
+    return staked - paid;
+  }, [mine, paymentsQuery.data, userId]);
+
   return (
     <AppShell title="My month">
       <section className="rounded-xl border border-border bg-card p-5">
@@ -84,8 +97,9 @@ function MyMonth() {
             Includes {money(bonus)} bonus from the admin — use it before it expires.
           </p>
         ) : null}
-        <div className="mt-4 border-t border-border pt-4 text-center">
+        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 text-center">
           <Stat label="Potential to collect" value={money(toCollect)} />
+          <Stat label="Owing to the club" value={owing > 0 ? money(owing) : owing < 0 ? `${money(-owing)} credit` : "Square"} />
         </div>
       </section>
 

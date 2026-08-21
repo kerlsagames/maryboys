@@ -29,11 +29,12 @@ const NAV = [
   { to: "/live", label: "Live", icon: Radio },
   { to: "/leaderboard", label: "Ladder", icon: Trophy },
   { to: "/new-bet", label: "Add bet", icon: PlusCircle },
-  { to: "/chat", label: "Chat", icon: MessageSquare },
+  { to: "/payments", label: "Payments", icon: Wallet },
   { to: "/history", label: "History", icon: History },
 ] as const;
 
 const MENU = [
+  { to: "/chat", label: "Chat", icon: MessageSquare, hint: "Club chat, gifs and reactions" },
   { to: "/feed", label: "My month", icon: Wallet, hint: "Your kitty and your live bets" },
   { to: "/penalties", label: "Penalties", icon: TriangleAlert, hint: "Who missed their $40" },
   { to: "/writeups", label: "Weekly write-ups", icon: Newspaper, hint: "The week that was" },

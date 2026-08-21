@@ -287,6 +287,36 @@ export type Database = {
         }
         Relationships: []
       }
+      club_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          note: string | null
+          paid_on: string
+          recorded_by: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          paid_on?: string
+          recorded_by?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          paid_on?: string
+          recorded_by?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       club_settings: {
         Row: {
           id: boolean
