@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/penalties")({
       { property: "og:description", content: "Miss your $40 for the month and it lands here." },
     ],
   }),
-  component: Penalties;
+  component: Penalties,
 });
 
 function Penalties() {
