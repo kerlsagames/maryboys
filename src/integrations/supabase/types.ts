@@ -169,23 +169,26 @@ export type Database = {
       chat_messages: {
         Row: {
           bet_id: string | null
-          body: string
+          body: string | null
           created_at: string
           id: string
+          image_url: string | null
           user_id: string
         }
         Insert: {
           bet_id?: string | null
-          body: string
+          body?: string | null
           created_at?: string
           id?: string
+          image_url?: string | null
           user_id: string
         }
         Update: {
           bet_id?: string | null
-          body?: string
+          body?: string | null
           created_at?: string
           id?: string
+          image_url?: string | null
           user_id?: string
         }
         Relationships: [

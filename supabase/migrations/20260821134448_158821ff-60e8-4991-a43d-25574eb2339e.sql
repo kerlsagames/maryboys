@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.notify_club_of_bet() FROM public, anon, authenticated;

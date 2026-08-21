@@ -1,10 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Send } from "lucide-react";
+import { ImagePlus, Newspaper, Send, X } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
+import { ChatImage } from "@/components/ChatImage";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useMemberMap } from "@/hooks/useClubData";
@@ -14,6 +15,7 @@ import { Input } from "@/components/ui/input";
 
 const EMOJIS = ["👍", "😂", "🔥", "💰", "😭", "🐐", "🤡"] as const;
 const LONG_PRESS_MS = 400;
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
 export const Route = createFileRoute("/_authenticated/chat")({
   head: () => ({
@@ -34,6 +36,8 @@ function Chat() {
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [pickerFor, setPickerFor] = useState<string | null>(null);
+  const [pending, setPending] = useState<{ file: File; preview: string } | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
@@ -79,15 +83,48 @@ function Chat() {
     bottom.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.data]);
 
+  useEffect(() => {
+    return () => {
+      if (pending) URL.revokeObjectURL(pending.preview);
+    };
+  }, [pending]);
+
+  function pickFile(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Images and GIFs only.");
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      toast.error("That one's too big — keep it under 8MB.");
+      return;
+    }
+    setPending({ file, preview: URL.createObjectURL(file) });
+  }
+
   async function send(event: React.FormEvent) {
     event.preventDefault();
     const text = body.trim();
-    if (!text || !userId) return;
+    if ((!text && !pending) || !userId) return;
     setSending(true);
     try {
-      const { error } = await supabase.from("chat_messages").insert({ user_id: userId, body: text });
+      let imagePath: string | null = null;
+      if (pending) {
+        const ext = pending.file.name.split(".").pop()?.toLowerCase() ?? "png";
+        const path = `${userId}/${crypto.randomUUID()}.${ext}`;
+        const { error: uploadError } = await supabase.storage
+          .from("chat-media")
+          .upload(path, pending.file, { contentType: pending.file.type });
+        if (uploadError) throw uploadError;
+        imagePath = path;
+      }
+      const { error } = await supabase
+        .from("chat_messages")
+        .insert({ user_id: userId, body: text || null, image_url: imagePath });
       if (error) throw error;
       setBody("");
+      setPending(null);
+      if (fileInput.current) fileInput.current.value = "";
       await queryClient.invalidateQueries({ queryKey: ["chat"] });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Message didn't send.");
@@ -133,9 +170,15 @@ function Chat() {
 
   return (
     <AppShell title="Club chat">
-      <p className="mb-3 text-center text-[11px] text-muted-foreground">
-        Hold a message to react.
-      </p>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <p className="text-[11px] text-muted-foreground">Hold a message to react.</p>
+        <Button asChild variant="outline" size="sm" className="gap-1.5">
+          <Link to="/writeups">
+            <Newspaper className="size-4" />
+            Weekly write-ups
+          </Link>
+        </Button>
+      </div>
       <div className="space-y-3">
         {messages.data?.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">
@@ -179,7 +222,10 @@ function Chat() {
                   <p className="text-xs font-semibold text-accent">
                     {mine ? "You" : (map.get(message.user_id)?.display_name ?? "Member")}
                   </p>
-                  <p className="mt-0.5 whitespace-pre-wrap text-sm">{message.body}</p>
+                  {message.body ? (
+                    <p className="mt-0.5 whitespace-pre-wrap text-sm">{message.body}</p>
+                  ) : null}
+                  {message.image_url ? <ChatImage path={message.image_url} /> : null}
                   <p className="mt-1 text-[10px] text-muted-foreground">{timeAgo(message.created_at)}</p>
                 </div>
 
@@ -231,16 +277,56 @@ function Chat() {
         onSubmit={send}
         className="fixed inset-x-0 bottom-[68px] z-10 border-t border-border bg-background/95 p-3 backdrop-blur"
       >
-        <div className="mx-auto flex max-w-3xl gap-2">
-          <Input
-            value={body}
-            onChange={(event) => setBody(event.target.value)}
-            placeholder="Say something…"
-            maxLength={2000}
-          />
-          <Button type="submit" size="icon" disabled={sending || !body.trim()} aria-label="Send">
-            <Send className="size-4" />
-          </Button>
+        <div className="mx-auto max-w-3xl space-y-2">
+          {pending ? (
+            <div className="relative inline-block">
+              <img
+                src={pending.preview}
+                alt="Attachment preview"
+                className="h-20 w-auto rounded-lg border border-border"
+              />
+              <button
+                type="button"
+                onClick={() => setPending(null)}
+                className="absolute -right-2 -top-2 rounded-full border border-border bg-card p-1"
+                aria-label="Remove attachment"
+              >
+                <X className="size-3" />
+              </button>
+            </div>
+          ) : null}
+          <div className="flex gap-2">
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/*,image/gif"
+              className="hidden"
+              onChange={(event) => pickFile(event.target.files?.[0])}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => fileInput.current?.click()}
+              aria-label="Add image or GIF"
+            >
+              <ImagePlus className="size-4" />
+            </Button>
+            <Input
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+              placeholder="Say something…"
+              maxLength={2000}
+            />
+            <Button
+              type="submit"
+              size="icon"
+              disabled={sending || (!body.trim() && !pending)}
+              aria-label="Send"
+            >
+              <Send className="size-4" />
+            </Button>
+          </div>
         </div>
       </form>
       <div className="h-16" />
