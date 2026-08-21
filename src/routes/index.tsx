@@ -42,6 +42,7 @@ function Landing() {
           <Link to="/auth">Sign in</Link>
         </Button>
       </div>
+      <InstallPrompt />
     </div>
   );
 }
