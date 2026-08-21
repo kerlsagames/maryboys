@@ -7,10 +7,12 @@ import { ChevronDown, Loader2, Trash2, Wallet } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { useMembers } from "@/hooks/useClubData";
+import { useMembers, useClubSettings } from "@/hooks/useClubData";
 import { CURRENT_SEASON, useRoster, useSeasonTotals } from "@/hooks/useSeasonData";
 import { usePayments } from "@/hooks/usePayments";
 import { money, teamStyle } from "@/lib/club";
+import { seasonDues } from "@/lib/dues";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
