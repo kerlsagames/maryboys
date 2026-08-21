@@ -11,9 +11,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { useMemberMap } from "@/hooks/useClubData";
 import { timeAgo } from "@/lib/club";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 
-const EMOJIS = ["👍", "😂", "🔥", "💰", "😭", "🐐", "🤡"] as const;
+const EMOJIS = ["👍", "😂", "🔥", "💰", "😭", "🐐", "🤡", "🍆", "💩"] as const;
 const LONG_PRESS_MS = 400;
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
@@ -188,11 +189,14 @@ function Chat() {
         {messages.data?.map((message) => {
           const mine = message.user_id === userId;
           const mineReactions = (reactions.data ?? []).filter((row) => row.message_id === message.id);
-          const grouped = new Map<string, { count: number; byMe: boolean }>();
+          const grouped = new Map<string, { count: number; byMe: boolean; names: string[] }>();
           for (const row of mineReactions) {
-            const entry = grouped.get(row.emoji) ?? { count: 0, byMe: false };
+            const entry = grouped.get(row.emoji) ?? { count: 0, byMe: false, names: [] };
             entry.count += 1;
             if (row.user_id === userId) entry.byMe = true;
+            entry.names.push(
+              row.user_id === userId ? "You" : (map.get(row.user_id)?.display_name ?? "Member"),
+            );
             grouped.set(row.emoji, entry);
           }
           return (
@@ -231,18 +235,38 @@ function Chat() {
 
                 {grouped.size > 0 ? (
                   <div className={`mt-1 flex flex-wrap gap-1 ${mine ? "justify-end" : ""}`}>
-                    {[...grouped.entries()].map(([emoji, { count, byMe }]) => (
-                      <button
-                        key={emoji}
-                        type="button"
-                        onClick={() => toggleReaction(message.id, emoji)}
-                        className={`rounded-full border px-2 py-0.5 text-xs transition-colors ${
-                          byMe ? "border-primary/50 bg-primary/20 text-primary" : "border-border bg-card"
-                        }`}
-                        aria-label={`${emoji} ${count}`}
-                      >
-                        {emoji} <span className="tabular-nums">{count}</span>
-                      </button>
+                    {[...grouped.entries()].map(([emoji, { count, byMe, names }]) => (
+                      <Popover key={emoji}>
+                        <PopoverTrigger asChild>
+                          <button
+                            type="button"
+                            className={`rounded-full border px-2 py-0.5 text-xs transition-colors ${
+                              byMe ? "border-primary/50 bg-primary/20 text-primary" : "border-border bg-card"
+                            }`}
+                            aria-label={`${emoji} ${count} — see who reacted`}
+                          >
+                            {emoji} <span className="tabular-nums">{count}</span>
+                          </button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-52 p-3" align={mine ? "end" : "start"}>
+                          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            {emoji} reacted
+                          </p>
+                          <ul className="mt-1.5 space-y-0.5 text-sm">
+                            {names.map((name, index) => (
+                              <li key={`${name}-${index}`}>{name}</li>
+                            ))}
+                          </ul>
+                          <Button
+                            size="sm"
+                            variant={byMe ? "secondary" : "outline"}
+                            className="mt-2 w-full"
+                            onClick={() => void toggleReaction(message.id, emoji)}
+                          >
+                            {byMe ? `Take my ${emoji} back` : `Add my ${emoji}`}
+                          </Button>
+                        </PopoverContent>
+                      </Popover>
                     ))}
                   </div>
                 ) : null}
