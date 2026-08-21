@@ -264,26 +264,54 @@ function Punter() {
         )}
       </Section>
 
+      {record ? (
+        <Section title="Betting record" icon={<Flame className="size-4 text-accent" />}>
+          <div className="grid grid-cols-2 gap-2 text-center">
+            <Figure label="Winning bets" value={String(record.count)} />
+            <Figure label="Collected all time" value={money(record.total)} tone="text-success" />
+            <Figure label="Average win" value={money(record.average)} />
+            <Figure label="Biggest win" value={money(record.biggest.amount)} tone="text-success" />
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Biggest: {record.biggest.description} ({seasonLabel(record.biggest.season_year)})
+            {record.favourite ? ` · Go-to market: ${record.favourite[0]} (${record.favourite[1]} wins)` : ""}
+          </p>
+        </Section>
+      ) : null}
+
       <Section title="Winning bets" icon={<DollarSign className="size-4 text-success" />}>
-        {(winningBets.data ?? []).length === 0 ? (
+        {betsBySeason.length === 0 ? (
           <p className="text-sm text-muted-foreground">No winning bets logged yet.</p>
         ) : (
-          <ul className="space-y-1.5">
-            {(winningBets.data ?? []).map((bet) => (
-              <li key={bet.id} className="flex items-start justify-between gap-3 text-sm">
-                <span>
-                  {bet.description}
-                  {bet.bet_date ? (
-                    <span className="text-muted-foreground">
-                      {" "}
-                      · {new Date(bet.bet_date).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="shrink-0 text-success">{money(bet.amount)}</span>
-              </li>
+          <div className="space-y-3">
+            {betsBySeason.map(([season, bets]) => (
+              <div key={season}>
+                <div className="mb-1 flex items-baseline justify-between border-b border-border pb-1">
+                  <h4 className="font-display text-lg tracking-wide">{seasonLabel(season)}</h4>
+                  <span className="text-xs text-muted-foreground">
+                    {bets.length} wins ·{" "}
+                    {money(bets.reduce((sum, bet) => sum + Number(bet.amount), 0))}
+                  </span>
+                </div>
+                <ul className="space-y-1.5">
+                  {bets.map((bet) => (
+                    <li key={bet.id} className="flex items-start justify-between gap-3 text-sm">
+                      <span>
+                        {bet.description}
+                        {bet.bet_date ? (
+                          <span className="text-muted-foreground">
+                            {" "}
+                            · {new Date(bet.bet_date).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="shrink-0 text-success">{money(bet.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
       </Section>
 
