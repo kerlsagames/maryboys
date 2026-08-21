@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.tally_bet_to_season() FROM PUBLIC, anon, authenticated;
