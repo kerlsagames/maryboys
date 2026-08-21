@@ -341,6 +341,64 @@ export type Database = {
         }
         Relationships: []
       }
+      overall_totals: {
+        Row: {
+          member_key: string
+          total_bet: number
+          total_won: number
+        }
+        Insert: {
+          member_key: string
+          total_bet?: number
+          total_won?: number
+        }
+        Update: {
+          member_key?: string
+          total_bet?: number
+          total_won?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "overall_totals_member_key_fkey"
+            columns: ["member_key"]
+            isOneToOne: true
+            referencedRelation: "club_members"
+            referencedColumns: ["member_key"]
+          },
+        ]
+      }
+      overall_winnings: {
+        Row: {
+          amount: number | null
+          id: string
+          member_key: string
+          season_label: string
+          season_order: number
+        }
+        Insert: {
+          amount?: number | null
+          id?: string
+          member_key: string
+          season_label: string
+          season_order: number
+        }
+        Update: {
+          amount?: number | null
+          id?: string
+          member_key?: string
+          season_label?: string
+          season_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "overall_winnings_member_key_fkey"
+            columns: ["member_key"]
+            isOneToOne: false
+            referencedRelation: "club_members"
+            referencedColumns: ["member_key"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -424,6 +482,36 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      weekly_writeups: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          id: string
+          title: string
+          updated_at: string
+          week_of: string
+        }
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          title: string
+          updated_at?: string
+          week_of?: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          week_of?: string
         }
         Relationships: []
       }
