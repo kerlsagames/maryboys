@@ -24,26 +24,23 @@ export const Route = createFileRoute("/_authenticated/extras/gallery")({
   component: GalleryPage,
 });
 
-const SECTIONS: { id: string; title: string; blurb: string; hue: string; items: GalleryItem[] }[] = [
+const SECTIONS: { id: string; title: string; blurb: string; items: GalleryItem[] }[] = [
   {
     id: "stubbies",
     title: "Past stubby holders",
     blurb: "Printed every season and handed out at the wrap party.",
-    hue: "text-party-1",
     items: STUBBY_HOLDERS,
   },
   {
     id: "ads",
     title: "Kerlsbrokes shirt specials",
     blurb: "Advertising the shirt award markets. Gamble irresponsibly.",
-    hue: "text-party-3",
     items: SHIRT_ADS,
   },
   {
     id: "fonz",
     title: "Fonzarelli merch",
     blurb: "Our beloved greyhound, immortalised on cotton in 2017-18.",
-    hue: "text-party-2",
     items: FONZ_GALLERY,
   },
 ];

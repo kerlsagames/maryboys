@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronDown, Palmtree, Trophy, Vote } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { ChevronDown, Palmtree, Trophy, Vote } from "lucide-react";
 
-import { AppShell } from "@/components/AppShell";
+import { ExtrasPage } from "@/components/ExtrasPage";
 import { Badge } from "@/components/ui/badge";
 import { TAFFY_DAYS, taffyDayTally, taffyStandings } from "@/lib/taffyAwards";
 
@@ -41,29 +41,20 @@ function AirlieBeachPage() {
   const maxPoints = overall[0]?.points ?? 1;
 
   return (
-    <AppShell title="Airlie Beach">
+    <ExtrasPage
+      skin="tropical"
+      shellTitle="Airlie Beach"
+      title="Taffy award votes"
+      kicker="2026 Airlie Beach"
+      blurb="Nine nights of 3-2-1s. Tap a day to see every card and where the count stood after it."
+      decoration={
+        <>
+          <Palmtree className="extras-bob pointer-events-none absolute -right-4 top-2 size-36 text-white/10" />
+          <Trophy className="pointer-events-none absolute left-2 bottom-8 size-24 -rotate-12 text-white/[0.07]" />
+        </>
+      }
+    >
       <div className="space-y-5">
-        <Link
-          to="/extras"
-          className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-3.5" /> Extras
-        </Link>
-
-        <header className="relative overflow-hidden rounded-2xl border border-accent/40 bg-gradient-to-br from-accent/25 via-primary/10 to-accent/10 p-5">
-          <Palmtree className="pointer-events-none absolute -right-3 -top-3 size-24 text-accent/20" />
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent">
-            2026 Airlie Beach
-          </p>
-          <h1 className="mt-1 flex items-center gap-2 font-display text-3xl tracking-wide">
-            <Trophy className="size-7 text-primary" />
-            Taffy award votes
-          </h1>
-          <p className="mt-1 max-w-md text-sm text-muted-foreground">
-            Nine nights of 3-2-1s. Tap a day to see every card and where the count stood after it.
-          </p>
-        </header>
-
         {/* Overall leaderboard */}
         <section className="rounded-2xl border border-border bg-card p-4">
           <h2 className="flex items-center gap-2 font-display text-xl tracking-wide">
@@ -213,6 +204,6 @@ function AirlieBeachPage() {
           })}
         </section>
       </div>
-    </AppShell>
+    </ExtrasPage>
   );
 }
