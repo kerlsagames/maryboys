@@ -17,8 +17,11 @@ import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/c
 import { Route as AuthenticatedFeedRouteImport } from './routes/_authenticated/feed'
 import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
+import { Route as AuthenticatedLiveRouteImport } from './routes/_authenticated/live'
 import { Route as AuthenticatedNewBetRouteImport } from './routes/_authenticated/new-bet'
+import { Route as AuthenticatedWriteupsRouteImport } from './routes/_authenticated/writeups'
 import { Route as ApiPublicHooksBudgetRemindersRouteImport } from './routes/api/public/hooks/budget-reminders'
+import { Route as ApiPublicHooksSeedMembersRouteImport } from './routes/api/public/hooks/seed-members'
 import { Route as ApiPublicHooksSettleBetsRouteImport } from './routes/api/public/hooks/settle-bets'
 
 const IndexRoute = IndexRouteImport.update({
@@ -61,15 +64,31 @@ const AuthenticatedLeaderboardRoute =
     path: '/leaderboard',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedLiveRoute = AuthenticatedLiveRouteImport.update({
+  id: '/live',
+  path: '/live',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedNewBetRoute = AuthenticatedNewBetRouteImport.update({
   id: '/new-bet',
   path: '/new-bet',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedWriteupsRoute = AuthenticatedWriteupsRouteImport.update({
+  id: '/writeups',
+  path: '/writeups',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ApiPublicHooksBudgetRemindersRoute =
   ApiPublicHooksBudgetRemindersRouteImport.update({
     id: '/api/public/hooks/budget-reminders',
     path: '/api/public/hooks/budget-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksSeedMembersRoute =
+  ApiPublicHooksSeedMembersRouteImport.update({
+    id: '/api/public/hooks/seed-members',
+    path: '/api/public/hooks/seed-members',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicHooksSettleBetsRoute =
@@ -87,8 +106,11 @@ export interface FileRoutesByFullPath {
   '/feed': typeof AuthenticatedFeedRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
+  '/live': typeof AuthenticatedLiveRoute
   '/new-bet': typeof AuthenticatedNewBetRoute
+  '/writeups': typeof AuthenticatedWriteupsRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
+  '/api/public/hooks/seed-members': typeof ApiPublicHooksSeedMembersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
 }
 export interface FileRoutesByTo {
@@ -99,8 +121,11 @@ export interface FileRoutesByTo {
   '/feed': typeof AuthenticatedFeedRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
+  '/live': typeof AuthenticatedLiveRoute
   '/new-bet': typeof AuthenticatedNewBetRoute
+  '/writeups': typeof AuthenticatedWriteupsRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
+  '/api/public/hooks/seed-members': typeof ApiPublicHooksSeedMembersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
 }
 export interface FileRoutesById {
@@ -113,8 +138,11 @@ export interface FileRoutesById {
   '/_authenticated/feed': typeof AuthenticatedFeedRoute
   '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
+  '/_authenticated/live': typeof AuthenticatedLiveRoute
   '/_authenticated/new-bet': typeof AuthenticatedNewBetRoute
+  '/_authenticated/writeups': typeof AuthenticatedWriteupsRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
+  '/api/public/hooks/seed-members': typeof ApiPublicHooksSeedMembersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
 }
 export interface FileRouteTypes {
@@ -127,8 +155,11 @@ export interface FileRouteTypes {
     | '/feed'
     | '/history'
     | '/leaderboard'
+    | '/live'
     | '/new-bet'
+    | '/writeups'
     | '/api/public/hooks/budget-reminders'
+    | '/api/public/hooks/seed-members'
     | '/api/public/hooks/settle-bets'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -139,8 +170,11 @@ export interface FileRouteTypes {
     | '/feed'
     | '/history'
     | '/leaderboard'
+    | '/live'
     | '/new-bet'
+    | '/writeups'
     | '/api/public/hooks/budget-reminders'
+    | '/api/public/hooks/seed-members'
     | '/api/public/hooks/settle-bets'
   id:
     | '__root__'
@@ -152,8 +186,11 @@ export interface FileRouteTypes {
     | '/_authenticated/feed'
     | '/_authenticated/history'
     | '/_authenticated/leaderboard'
+    | '/_authenticated/live'
     | '/_authenticated/new-bet'
+    | '/_authenticated/writeups'
     | '/api/public/hooks/budget-reminders'
+    | '/api/public/hooks/seed-members'
     | '/api/public/hooks/settle-bets'
   fileRoutesById: FileRoutesById
 }
@@ -162,6 +199,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ApiPublicHooksBudgetRemindersRoute: typeof ApiPublicHooksBudgetRemindersRoute
+  ApiPublicHooksSeedMembersRoute: typeof ApiPublicHooksSeedMembersRoute
   ApiPublicHooksSettleBetsRoute: typeof ApiPublicHooksSettleBetsRoute
 }
 
@@ -223,6 +261,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLeaderboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/live': {
+      id: '/_authenticated/live'
+      path: '/live'
+      fullPath: '/live'
+      preLoaderRoute: typeof AuthenticatedLiveRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/new-bet': {
       id: '/_authenticated/new-bet'
       path: '/new-bet'
@@ -230,11 +275,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNewBetRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/writeups': {
+      id: '/_authenticated/writeups'
+      path: '/writeups'
+      fullPath: '/writeups'
+      preLoaderRoute: typeof AuthenticatedWriteupsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/hooks/budget-reminders': {
       id: '/api/public/hooks/budget-reminders'
       path: '/api/public/hooks/budget-reminders'
       fullPath: '/api/public/hooks/budget-reminders'
       preLoaderRoute: typeof ApiPublicHooksBudgetRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/seed-members': {
+      id: '/api/public/hooks/seed-members'
+      path: '/api/public/hooks/seed-members'
+      fullPath: '/api/public/hooks/seed-members'
+      preLoaderRoute: typeof ApiPublicHooksSeedMembersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/settle-bets': {
@@ -253,7 +312,9 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFeedRoute: typeof AuthenticatedFeedRoute
   AuthenticatedHistoryRoute: typeof AuthenticatedHistoryRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
+  AuthenticatedLiveRoute: typeof AuthenticatedLiveRoute
   AuthenticatedNewBetRoute: typeof AuthenticatedNewBetRoute
+  AuthenticatedWriteupsRoute: typeof AuthenticatedWriteupsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -262,7 +323,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFeedRoute: AuthenticatedFeedRoute,
   AuthenticatedHistoryRoute: AuthenticatedHistoryRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
+  AuthenticatedLiveRoute: AuthenticatedLiveRoute,
   AuthenticatedNewBetRoute: AuthenticatedNewBetRoute,
+  AuthenticatedWriteupsRoute: AuthenticatedWriteupsRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -273,6 +336,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ApiPublicHooksBudgetRemindersRoute: ApiPublicHooksBudgetRemindersRoute,
+  ApiPublicHooksSeedMembersRoute: ApiPublicHooksSeedMembersRoute,
   ApiPublicHooksSettleBetsRoute: ApiPublicHooksSettleBetsRoute,
 }
 export const routeTree = rootRouteImport
