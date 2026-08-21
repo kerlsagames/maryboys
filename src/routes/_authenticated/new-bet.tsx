@@ -373,14 +373,6 @@ function NewBet() {
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-start justify-between gap-4 px-4 py-2.5">
-      <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="text-right text-sm font-medium">{value}</dd>
-    </div>
-  );
-}
 
 function Field({
   label,
