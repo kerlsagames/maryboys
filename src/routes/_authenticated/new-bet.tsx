@@ -37,8 +37,8 @@ function NewBet() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [slip, setSlip] = useState<ExtractedBet | null>(null);
-  const [slipPath, setSlipPath] = useState<string | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [slipPaths, setSlipPaths] = useState<string[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
   const [reading, setReading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [flagging, setFlagging] = useState(false);
@@ -52,25 +52,42 @@ function NewBet() {
   const left = Math.max(allowance - spent, 0);
   const ladbrokes = settings.data?.ladbrokes_url ?? "https://www.ladbrokes.com.au/";
 
-  async function onFile(file: File) {
-    if (!userId) return;
+  async function upload(files: File[]) {
+    const paths: string[] = [];
+    for (const file of files) {
+      const extension = file.name.split(".").pop()?.toLowerCase() || "png";
+      const path = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
+      const result = await supabase.storage.from("bet-slips").upload(path, file, {
+        contentType: file.type || "image/png",
+      });
+      if (result.error) throw result.error;
+      paths.push(path);
+    }
+    return paths;
+  }
+
+  async function onFiles(files: File[], append: boolean) {
+    if (!userId || !files.length) return;
     setReading(true);
     setSlip(null);
     setFlagging(false);
     setIssue("");
     try {
-      const extension = file.name.split(".").pop()?.toLowerCase() || "png";
-      const path = `${userId}/${Date.now()}.${extension}`;
-      const upload = await supabase.storage.from("bet-slips").upload(path, file, {
-        contentType: file.type || "image/png",
-      });
-      if (upload.error) throw upload.error;
-      setSlipPath(path);
-      setPreview(URL.createObjectURL(file));
+      const uploaded = await upload(files.slice(0, 6));
+      const allPaths = append ? [...slipPaths, ...uploaded].slice(0, 6) : uploaded;
+      const allPreviews = append
+        ? [...previews, ...files.map((file) => URL.createObjectURL(file))].slice(0, 6)
+        : files.map((file) => URL.createObjectURL(file));
+      setSlipPaths(allPaths);
+      setPreviews(allPreviews);
 
-      const result = await readSlip({ data: { slipPath: path } });
+      const result = await readSlip({ data: { slipPaths: allPaths } });
       setSlip(result);
-      toast.success("Slip read — have a look and confirm it.");
+      toast.success(
+        allPaths.length > 1
+          ? `Read ${allPaths.length} screenshots as one bet — have a look and confirm it.`
+          : "Slip read — have a look and confirm it.",
+      );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not read that screenshot.");
     } finally {
@@ -99,7 +116,7 @@ function NewBet() {
       odds,
       potential_return: Number((stake * odds).toFixed(2)),
       event_start: slip.event_start,
-      slip_path: slipPath,
+      slip_path: slipPaths[0] ?? null,
       needs_admin: needsAdmin,
       settlement_note: note,
     });
@@ -152,48 +169,82 @@ function NewBet() {
   return (
     <AppShell title="Add a bet">
       <section className="rounded-xl border border-border bg-card p-5">
-        <h2 className="font-display text-2xl tracking-wide">1. Place it with Ladbrokes</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Opens the club's Ladbrokes account in your browser — stay signed in there and it'll be ready
-          next time.
-        </p>
-        <Button asChild className="mt-4">
-          <a href={ladbrokes} target="_blank" rel="noreferrer">
-            Open Ladbrokes <ExternalLink className="ml-2 size-4" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-2xl tracking-wide">Upload your slip</h2>
+          <a
+            href={ladbrokes}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground underline-offset-2 hover:underline"
+          >
+            Ladbrokes <ExternalLink className="size-3" />
           </a>
-        </Button>
-        <p className="mt-3 text-sm text-muted-foreground">{money(left)} left in your kitty this month</p>
-      </section>
-
-      <section className="mt-5 rounded-xl border border-border bg-card p-5">
-        <h2 className="font-display text-2xl tracking-wide">2. Upload the slip</h2>
+        </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          Screenshot the confirmed bet slip — the app reads the details and works out when the event
-          settles.
+          Screenshot the confirmed bet slip — the app reads the details and works out when it settles.
+          Big multi? Add as many screenshots as you need and they'll be read as the one bet.
         </p>
+        <p className="mt-2 text-sm text-muted-foreground">{money(left)} left in your kitty this month</p>
         <input
           ref={fileInput}
           type="file"
           accept="image/*"
+          multiple
           className="hidden"
           onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) void onFile(file);
+            const files = Array.from(event.target.files ?? []);
+            event.target.value = "";
+            if (files.length) void onFiles(files, false);
           }}
         />
         <Button
           variant="outline"
-          className="mt-4"
+          className="mt-4 w-full"
           disabled={reading}
           onClick={() => fileInput.current?.click()}
         >
           {reading ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Upload className="mr-2 size-4" />}
-          {reading ? "Reading slip…" : preview ? "Choose a different screenshot" : "Choose screenshot"}
+          {reading
+            ? "Reading slip…"
+            : previews.length
+              ? "Start again with new screenshots"
+              : "Choose screenshot(s)"}
         </Button>
-        {preview ? (
-          <img src={preview} alt="Uploaded bet slip" className="mt-4 max-h-64 rounded-md border border-border" />
+        {previews.length ? (
+          <>
+            <div className="mt-4 flex gap-2 overflow-x-auto">
+              {previews.map((src, index) => (
+                <img
+                  key={src}
+                  src={src}
+                  alt={`Bet slip screenshot ${index + 1}`}
+                  className="h-40 w-auto rounded-md border border-border"
+                />
+              ))}
+            </div>
+            <Button
+              variant="ghost"
+              className="mt-2 w-full"
+              disabled={reading || previews.length >= 6}
+              onClick={() => {
+                const extra = document.createElement("input");
+                extra.type = "file";
+                extra.accept = "image/*";
+                extra.multiple = true;
+                extra.onchange = () => {
+                  const files = Array.from(extra.files ?? []);
+                  if (files.length) void onFiles(files, true);
+                };
+                extra.click();
+              }}
+            >
+              <Upload className="mr-2 size-4" />
+              Add another screenshot of this bet
+            </Button>
+          </>
         ) : null}
       </section>
+
 
       {slip ? (
         <section className="mt-5 rounded-xl border border-border bg-card p-5">
