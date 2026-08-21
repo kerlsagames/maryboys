@@ -28,10 +28,12 @@ Rules:
 - home_team / away_team: the two teams of the match, home team first when the slip shows "A v B". null for racing.
 - selection: exactly what was backed, e.g. "Richmond Tigers", "Under 42.5", "Nick Daicos 25+ disposals".
 - stake and odds as plain numbers (odds in decimal form).
-- event_start: ISO 8601 with timezone. If a date/time is printed on the slip use it (assume Australia/Melbourne when a time has no zone). If no date is printed, work it out from your own knowledge of the event: for a season-long award or futures market (e.g. Brownlow Medal, Rising Star, premiership, Grand Final) use the known presentation/decision date for that year; for a scheduled fixture or tournament use the known date of that match. Only return null when you genuinely cannot work out a date, and add a warning saying so.
-- When you infer rather than read the date, add a warning like "Event date estimated from the Brownlow Medal count date".
+- event_start: ISO 8601 with timezone. Work it out in this order: (1) a printed date/time on the slip (assume Australia/Melbourne when a time has no zone); (2) a countdown or relative timer on the slip such as "9m", "1h 20m", "Starts in 45m", "Live" or a clock icon with minutes next to it — add that offset to the current time given below (treat "Live"/"In play" as the current time); (3) your own knowledge of the event — for a season-long award or futures market (e.g. Brownlow Medal, Rising Star, premiership, Grand Final) use the known presentation/decision date for that year, and for a scheduled fixture, esports match or tournament use the known date of that match. Only return null when none of these work, and add a warning saying so.
+- Esports slips (CS2, Dota 2, League of Legends, Valorant, Rocket League, EA FC) almost always show a countdown rather than a date — use the countdown rule above rather than returning null.
+- When you infer rather than read the date, add a warning like "Event start estimated from the 9m countdown on the slip".
 - warnings: short strings for anything unreadable or guessed.
-- confidence: "high" only when stake, odds and selection are all clearly legible.`;
+- confidence: "high" only when stake, odds and selection are all clearly legible.
+- You may be given SEVERAL screenshots of the SAME bet (a long multi split across images). Treat them as one bet: combine every leg, use the single stake/odds/potential return shown, and set bet_type "multi" with market_type "multi" when there is more than one leg.
 
 export const extractBetSlip = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
