@@ -39,8 +39,19 @@ function Penalties() {
   const members = useMembers();
   const bets = useBets();
   const settings = useClubSettings();
+  const { userId, isAdmin } = useAuth();
+  const queryClient = useQueryClient();
+  const supers = useSuperPenalties(CURRENT_SEASON);
+
+  const canSteward = isAdmin || userId === PENALTY_STEWARD_ID;
+  const [openBook, setOpenBook] = useState(false);
+  const [target, setTarget] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   const allowance = Number(settings.data?.monthly_allowance ?? 40);
+
 
   const months = useMemo(() => {
     const now = new Date();
