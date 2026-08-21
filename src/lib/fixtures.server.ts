@@ -136,7 +136,40 @@ function mentions(eventName: string, team: string) {
   return teamTokens.some((token) => eventTokens.has(token));
 }
 
+/** Common short names used on slips vs how the fixture list spells them. */
+const AFL_ALIASES: Record<string, string> = {
+  carlton: "Carlton Football Club",
+  fremantle: "Fremantle Football Club",
+  freo: "Fremantle Football Club",
+  collingwood: "Collingwood Football Club",
+  essendon: "Essendon Football Club",
+  richmond: "Richmond Football Club",
+  hawthorn: "Hawthorn Football Club",
+  geelong: "Geelong Cats",
+  melbourne: "Melbourne Football Club",
+  "north melbourne": "North Melbourne Football Club",
+  kangaroos: "North Melbourne Football Club",
+  "st kilda": "St Kilda Football Club",
+  saints: "St Kilda Football Club",
+  bulldogs: "Western Bulldogs",
+  "western bulldogs": "Western Bulldogs",
+  "port adelaide": "Port Adelaide Football Club",
+  adelaide: "Adelaide Crows",
+  crows: "Adelaide Crows",
+  "west coast": "West Coast Eagles",
+  eagles: "West Coast Eagles",
+  sydney: "Sydney Swans",
+  swans: "Sydney Swans",
+  gws: "Greater Western Sydney Giants",
+  giants: "Greater Western Sydney Giants",
+  brisbane: "Brisbane Lions",
+  lions: "Brisbane Lions",
+  "gold coast": "Gold Coast Suns",
+  suns: "Gold Coast Suns",
+};
+
 /**
+
  * Look each team in the bet up in the fixture list and return the LATEST upcoming
  * fixture that matches, i.e. the leg that settles last.
  */
