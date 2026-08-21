@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 
-export type HonourWinner = { member: string; pct?: number };
+export type HonourWinner = { member: string; pct: number | null };
 
 /** Parse the jsonb winners / losers column into a typed list. */
 export function honourMembers(value: unknown): HonourWinner[] {
@@ -10,9 +10,10 @@ export function honourMembers(value: unknown): HonourWinner[] {
   return value.flatMap((entry) => {
     if (!entry || typeof entry !== "object") return [];
     const record = entry as Record<string, unknown>;
-    if (typeof record.member !== "string") return [];
-    const pct = typeof record.pct === "number" ? record.pct : undefined;
-    return [{ member: record.member, pct }];
+    const member = record["member"];
+    if (typeof member !== "string") return [];
+    const raw = record["pct"];
+    return [{ member, pct: typeof raw === "number" ? raw : null }];
   });
 }
 
