@@ -104,11 +104,11 @@ function Payments() {
           opening,
           paid,
           staked,
-          owing: dues - paid,
+          owing: -paid,
         };
       })
       .sort((a, b) => b.owing - a.owing || a.display_name.localeCompare(b.display_name));
-  }, [roster.data, profileByKey, paymentsByUser, stakedByKey, dues]);
+  }, [roster.data, profileByKey, paymentsByUser, stakedByKey]);
 
 
   const totalOwed = rows.reduce((sum, row) => sum + Math.max(row.owing, 0), 0);
