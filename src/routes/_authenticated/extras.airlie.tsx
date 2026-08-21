@@ -95,11 +95,20 @@ function AirlieBeachPage() {
             return (
               <div
                 key={day.day}
-                className="overflow-hidden rounded-2xl border border-border bg-card"
+                data-day={day.day}
+                className="scroll-mt-20 overflow-hidden rounded-2xl border border-border bg-card"
               >
                 <button
                   type="button"
-                  onClick={() => setOpenDay(open ? null : day.day)}
+                  onClick={(event) => {
+                    const card = event.currentTarget.parentElement;
+                    setOpenDay(open ? null : day.day);
+                    // Keep the day you tapped at the top of the screen instead of jumping
+                    // back up through the ballots above it.
+                    requestAnimationFrame(() =>
+                      card?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                    );
+                  }}
                   className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40"
                 >
                   <span className="grid size-9 place-items-center rounded-xl bg-primary/15 font-display text-lg text-primary">
