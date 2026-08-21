@@ -147,8 +147,10 @@ function Payments() {
     <AppShell title="Payments">
       <h1 className="font-display text-3xl tracking-wide">Payments</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        What everyone's put through this season against what they've paid in. Square up with Aram and it'll show here.
+        Monthly club dues ({money(Number(settings.data?.monthly_allowance ?? 40))} a month) against what everyone's
+        paid in. Placing bets doesn't change this. Square up with Aram and it'll show here.
       </p>
+
 
       <div className="mt-4 grid grid-cols-3 gap-2">
         <Card label="Owed to club" value={money(totalOwed)} tone="destructive" />
