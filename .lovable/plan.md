@@ -62,9 +62,10 @@ If full automatic sync ever matters more than staying on Ladbrokes, Betfair is t
 ## Technical notes
 
 - Lovable Cloud for database, auth, file storage (bet slip images) and server logic.
-- Tables: `profiles`, `bets`, `bet_settlements`, `monthly_allowances`, `chat_messages`, `historical_seasons`, `user_roles` (roles in a separate table, never on the profile).
+- Tables: `profiles`, `bets`, `bet_legs`, `bet_settlements`, `monthly_allowances`, `chat_messages`, `historical_seasons`, `user_roles` (roles in a separate table, never on the profile). Bets store normalised sport, competition, participants, market, line and event start time so they can be matched to a result.
 - Row-level security throughout: members read club data, write only their own bets and messages; only admins settle bets or edit others' records.
 - Slip reading uses a vision model through Lovable AI in a server function — the image goes to the server, comes back as structured JSON, and the member confirms before insert. Failed reads fall back to manual entry rather than erroring out.
+- Auto-settlement is a scheduled server job: it picks up pending bets whose event start time has passed, queries a sports results API, matches the fixture (team-name aliasing where needed), grades the market, calculates the return from stake x odds, and writes a settlement row flagged `source: auto` with the score it used. Anything it can't match or grade after a grace period is flagged for the admin queue instead of being guessed. Results API choice and key are set up in step 4; some sports may need a paid feed for full coverage.
 - Reminders run as a scheduled job checking remaining allowance and writing in-app notifications.
 - Chat and the live bet feed use realtime subscriptions.
 - No scraping, no stored Ladbrokes credentials, no automated interaction with Ladbrokes.
