@@ -506,24 +506,6 @@ function Penalties() {
               })}
             </div>
           </section>
-          <section>
-            <h2 className="font-display text-2xl tracking-wide">2023 penalty log</h2>
-            <p className="mt-1 text-xs text-muted-foreground">{PENALTIES_2023.length} recorded offences.</p>
-            <div className="mt-3 overflow-hidden rounded-xl border border-border bg-card">
-              <div className="grid grid-cols-[58px_70px_1fr] gap-2 border-b border-border bg-muted/50 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
-                <span>Date</span><span>Maryboy</span><span>Reason</span>
-              </div>
-              <ul className="divide-y divide-border/60">
-                {PENALTIES_2023.map((penalty, index) => (
-                  <li key={`${penalty.date}-${penalty.member}-${index}`} className="grid grid-cols-[58px_70px_1fr] gap-2 px-3 py-2 text-xs">
-                    <span className="text-muted-foreground">{penalty.date ?? "—"}</span>
-                    <strong>{penalty.member}</strong>
-                    <span>{penalty.reason}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
         </TabsContent>
       </Tabs>
     </AppShell>
