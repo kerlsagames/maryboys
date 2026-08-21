@@ -168,16 +168,13 @@ function Payments() {
               >
                 <div className="min-w-0">
                   <p className={`font-display text-xl tracking-wide ${style.text}`}>{row.display_name}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Bet {money(row.staked)} · Paid {money(row.paid)}
-                  </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span
-                    className={`rounded-full border px-2.5 py-1 text-sm font-semibold ${
+                    className={`rounded-lg border px-3 py-1.5 font-display text-xl tracking-wide ${
                       row.owing > 0
-                        ? "border-destructive/40 bg-destructive/15 text-destructive"
-                        : "border-success/40 bg-success/10 text-success"
+                        ? "border-danger-ink/50 bg-destructive/20 text-danger-ink"
+                        : "border-success/50 bg-success/15 text-success"
                     }`}
                   >
                     {row.owing > 0
@@ -381,7 +378,7 @@ function Payments() {
 
 function Card({ label, value, tone }: { label: string; value: string; tone: "destructive" | "success" | "default" }) {
   const toneClass =
-    tone === "destructive" ? "text-destructive" : tone === "success" ? "text-success" : "text-foreground";
+    tone === "destructive" ? "text-danger-ink" : tone === "success" ? "text-success" : "text-foreground";
   return (
     <div className="rounded-xl border border-border bg-card p-3">
       <p className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">{label}</p>

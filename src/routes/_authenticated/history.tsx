@@ -3,7 +3,6 @@ import { useMemo } from "react";
 
 import { AppShell } from "@/components/AppShell";
 import { HonourRoll } from "@/components/HonourRoll";
-import { SideBetsList } from "@/components/SideBetsList";
 import {
   CURRENT_SEASON,
   useOverallTotals,
@@ -91,15 +90,12 @@ function History() {
   return (
     <AppShell title="History">
       <Tabs defaultValue="alltime">
-        <TabsList className="grid w-full grid-cols-3 gap-1">
+        <TabsList className="grid w-full grid-cols-2 gap-1">
           <TabsTrigger value="alltime" className="text-xs">
             All time
           </TabsTrigger>
           <TabsTrigger value="champions" className="text-xs">
             Champions
-          </TabsTrigger>
-          <TabsTrigger value="sidebets" className="text-xs">
-            Side bets
           </TabsTrigger>
         </TabsList>
 
@@ -162,9 +158,6 @@ function History() {
           <HonourRoll showIntro={false} />
         </TabsContent>
 
-        <TabsContent value="sidebets" className="mt-4">
-          <SideBetsList />
-        </TabsContent>
       </Tabs>
     </AppShell>
   );

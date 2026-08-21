@@ -128,6 +128,107 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
   return summary;
 }
 
+/**
+ * Check one bet on demand. Only the punter who placed it or a commissioner can
+ * ask, and it only pays out when the result is confident.
+ */
+export async function checkSingleBet(betId: string, requesterId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+  const [{ data: bet, error }, { data: isAdmin }] = await Promise.all([
+    supabaseAdmin.from("bets").select("*").eq("id", betId).single(),
+    supabaseAdmin.rpc("has_role", { _user_id: requesterId, _role: "admin" }),
+  ]);
+  if (error) throw error;
+  if (bet.user_id !== requesterId && !isAdmin) throw new Error("Not your bet");
+  if (bet.status !== "pending") {
+    return { settled: false, status: bet.status, note: "This bet is already settled." };
+  }
+
+  let status: "won" | "lost" | "void" | null = null;
+  let note = "";
+  let source = "manual-check";
+
+  if (FEED_GRADABLE.has(bet.market_type) && bet.home_team && bet.away_team) {
+    const result = await findMatchResult({
+      homeTeam: bet.home_team,
+      awayTeam: bet.away_team,
+      eventStart: bet.event_start,
+    });
+    if (result) {
+      const outcome = gradeBet(
+        {
+          market_type: bet.market_type,
+          selection: bet.selection,
+          line: bet.line === null ? null : Number(bet.line),
+          home_team: bet.home_team,
+          away_team: bet.away_team,
+        },
+        result,
+      );
+      if (outcome.status !== "pending") {
+        status = outcome.status;
+        note = outcome.note;
+        source = "check-feed";
+      }
+    }
+  }
+
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  if (!status && apiKey) {
+    const resolution = await resolveBetWithAI(apiKey, {
+      sport: bet.sport,
+      competition: bet.competition,
+      event_name: bet.event_name,
+      home_team: bet.home_team,
+      away_team: bet.away_team,
+      selection: bet.selection,
+      market_type: bet.market_type,
+      bet_type: bet.bet_type,
+      line: bet.line === null ? null : Number(bet.line),
+      event_start: bet.event_start,
+    });
+    if (resolution && resolution.status !== "unknown" && resolution.confidence === "high") {
+      status = resolution.status;
+      note = resolution.note;
+      source = "check-ai";
+    } else if (resolution && resolution.status !== "unknown") {
+      note = `Likely ${resolution.status} — ${resolution.note} (needs a check)`;
+    }
+  }
+
+  if (!status) {
+    await supabaseAdmin
+      .from("bets")
+      .update({ settlement_note: note || "No result found yet." })
+      .eq("id", betId);
+    return { settled: false, status: "pending", note: note || "No result found yet." };
+  }
+
+  await supabaseAdmin
+    .from("bets")
+    .update({
+      status,
+      actual_return: payoutFor(status, Number(bet.stake), Number(bet.odds)),
+      settled_at: new Date().toISOString(),
+      settlement_source: source,
+      settlement_note: note,
+      needs_admin: false,
+    })
+    .eq("id", betId);
+
+  await supabaseAdmin.from("notifications").insert({
+    user_id: bet.user_id,
+    title: `Bet ${status}: ${bet.selection}`,
+    body: note,
+    kind: status === "won" ? "win" : "loss",
+  });
+
+  return { settled: true, status, note };
+}
+
+
+
 
 export async function runBudgetReminders() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

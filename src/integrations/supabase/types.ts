@@ -76,6 +76,38 @@ export type Database = {
           },
         ]
       }
+      bet_reactions: {
+        Row: {
+          bet_id: string
+          created_at: string
+          emoji: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          bet_id: string
+          created_at?: string
+          emoji: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          bet_id?: string
+          created_at?: string
+          emoji?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bet_reactions_bet_id_fkey"
+            columns: ["bet_id"]
+            isOneToOne: false
+            referencedRelation: "bets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bets: {
         Row: {
           actual_return: number | null
@@ -322,6 +354,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          is_super: boolean
           member_key: string
           occurred_on: string
           reason: string | null
@@ -331,6 +364,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_super?: boolean
           member_key: string
           occurred_on?: string
           reason?: string | null
@@ -340,6 +374,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_super?: boolean
           member_key?: string
           occurred_on?: string
           reason?: string | null

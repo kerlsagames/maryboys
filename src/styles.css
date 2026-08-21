@@ -64,6 +64,13 @@
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-turf: var(--turf);
+  --color-danger-ink: var(--danger-ink);
+  --color-party-1: var(--party-1);
+  --color-party-2: var(--party-2);
+  --color-party-3: var(--party-3);
+  --color-party-ink: var(--party-ink);
+  --color-party-bg: var(--party-bg);
+  --color-party-card: var(--party-card);
   --font-display: "Bebas Neue", "Barlow", system-ui, sans-serif;
   --font-sans: "Barlow", system-ui, sans-serif;
 }
@@ -92,6 +99,15 @@
   --warning: oklch(0.8 0.15 75);
   --warning-foreground: oklch(0.2 0.04 75);
   --turf: oklch(0.45 0.11 152);
+  /* Bright red used for numbers and badges that sit on dark red fills. */
+  --danger-ink: oklch(0.83 0.16 22);
+  /* Extras only: a loud carnival palette that deliberately breaks the turf theme. */
+  --party-1: oklch(0.72 0.24 330);
+  --party-2: oklch(0.82 0.15 195);
+  --party-3: oklch(0.82 0.17 65);
+  --party-ink: oklch(0.97 0.02 320);
+  --party-bg: oklch(0.17 0.06 300);
+  --party-card: oklch(0.24 0.08 305);
   --border: oklch(0.98 0.01 120 / 12%);
   --input: oklch(0.98 0.01 120 / 16%);
   --ring: oklch(0.82 0.145 88);
