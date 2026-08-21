@@ -58,7 +58,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
       <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
           <Link to="/live" className="flex min-w-0 flex-col">
-            <img src={logo.url} alt="Maryboys Punters Club" className="h-7 w-auto self-start" />
+            <img src={logo.url} alt="Maryboys Punters Club" className="h-7 w-auto self-start -ml-1" />
             <span className="mt-0.5 truncate text-xs font-medium text-muted-foreground">{title}</span>
           </Link>
 

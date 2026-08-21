@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Radio, Trophy } from "lucide-react";
+import { ChevronDown, Radio, ThumbsDown, Trophy } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -175,6 +175,17 @@ function LiveTracker() {
           </div>
         );
       })}
+
+      <Button
+        asChild
+        size="sm"
+        className="mt-4 w-full gap-1.5 border border-destructive/40 bg-destructive/15 text-destructive shadow-sm hover:bg-destructive/25"
+      >
+        <Link to="/losing-bets">
+          <ThumbsDown className="size-4" />
+          Losing bets
+        </Link>
+      </Button>
     </AppShell>
   );
 }
