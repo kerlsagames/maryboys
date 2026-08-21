@@ -28,7 +28,7 @@ export function BetCard({ bet, member }: { bet: Bet; member: Profile | null }) {
           <p className="text-sm font-semibold text-accent">{member?.display_name ?? "Member"}</p>
           <h3 className="mt-0.5 text-base font-semibold leading-snug">{bet.selection}</h3>
           <p className="text-sm text-muted-foreground">
-            {bet.event_name ?? [bet.home_team, bet.away_team].filter(Boolean).join(" v ") || "Event TBC"}
+            {bet.event_name ?? ([bet.home_team, bet.away_team].filter(Boolean).join(" v ") || "Event TBC")}
           </p>
         </div>
         <Badge variant="outline" className={statusTone(bet.status)}>
