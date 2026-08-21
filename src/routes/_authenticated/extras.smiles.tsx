@@ -32,6 +32,13 @@ function SmilesPage() {
   const [current, setCurrent] = useState<SmilePic | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+
+  /** Keep the pic in view — the shuffle button sits below the frame. */
+  function showNext() {
+    setCurrent(nextSmile(pics, current?.url));
+    stage.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   // Member-uploaded pics live in storage; signed URLs keep the bucket private.
   const uploads = useQuery({
@@ -103,7 +110,7 @@ function SmilesPage() {
         <Smile className="extras-bob pointer-events-none absolute -right-6 top-2 size-36 opacity-10" />
       }
     >
-      <div className="rounded-3xl border-4 border-current/25 bg-black/25 p-3">
+      <div ref={stage} className="scroll-mt-20 rounded-3xl border-4 border-current/25 bg-black/25 p-3">
         {current ? (
           current.kind === "video" ? (
             <video
@@ -131,7 +138,7 @@ function SmilesPage() {
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <button
           type="button"
-          onClick={() => setCurrent(nextSmile(pics, current?.url))}
+          onClick={showNext}
           className="inline-flex items-center justify-center gap-2 rounded-full bg-party-3 px-5 py-3 text-base font-black uppercase tracking-[0.14em] text-black transition active:scale-95"
         >
           <Shuffle className="size-5" /> More smiles
