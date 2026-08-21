@@ -76,6 +76,14 @@ function ExtrasIndex() {
       hue: "party-1",
     },
     {
+      to: "/extras/figurines",
+      title: "Action figurines",
+      blurb: "The 2025 collector range — every punter sealed in a blister pack with accessories.",
+      cta: "11 packs",
+      icon: Boxes,
+      hue: "party-3",
+    },
+    {
       to: "/extras/smiles",
       title: "Pics to make you smile",
       blurb: "A random pic from the club bank every time you tap. Upload your own — no moderation.",
@@ -92,36 +100,11 @@ function ExtrasIndex() {
       hue: "party-2",
     },
     {
-      to: "/extras/figurines",
-      title: "Action figurines",
-      blurb: "The 2025 collector range — every punter sealed in a blister pack with accessories.",
-      cta: "11 packs",
-      icon: Boxes,
-      hue: "party-3",
-    },
-    {
       to: "/extras/gallery",
       title: "Club gallery",
       blurb: "Every stubby holder, the Kerlsbrokes ads and the Fonzarelli merch range.",
       cta: "Tap to blow them up",
       icon: Images,
-      hue: "party-2",
-    },
-    ...SHIRT_SEASONS.map((season, i) => ({
-      to: "/extras/shirt/$season",
-      params: { season: season.slug },
-      title: `${season.label} Shirt award`,
-      blurb: season.blurb,
-      cta: `${season.nominations.filter((n) => n.nominated !== "None this week").length} nominations`,
-      icon: Shirt,
-      hue: (i % 2 === 0 ? "party-1" : "party-3") as Tile["hue"],
-    })),
-    {
-      to: "/extras/airlie",
-      title: "2026 Airlie Beach",
-      blurb: "Taffy award votes, day by day, with the running leaderboard.",
-      cta: "9 days of 3-2-1s",
-      icon: Palmtree,
       hue: "party-2",
     },
     {
@@ -132,15 +115,6 @@ function ExtrasIndex() {
       icon: Dice5,
       hue: "party-1",
     },
-    {
-      to: "/extras/wraps",
-      title: "2018-19 season wraps",
-      blurb: "Kerls' end-of-season write-ups for all four teams, reprinted in full.",
-      cta: "4 team wraps",
-      icon: ScrollText,
-      hue: "party-2",
-    },
-
     {
       to: "/side-bets",
       title: "Side bets",
@@ -157,7 +131,33 @@ function ExtrasIndex() {
       icon: Tags,
       hue: "party-1",
     },
+    {
+      to: "/extras/airlie",
+      title: "2026 Airlie Beach",
+      blurb: "Taffy award votes, day by day, with the running leaderboard.",
+      cta: "9 days of 3-2-1s",
+      icon: Palmtree,
+      hue: "party-2",
+    },
+    {
+      to: "/extras/wraps",
+      title: "2018-19 season wraps",
+      blurb: "Kerls' end-of-season write-ups for all four teams, reprinted in full.",
+      cta: "4 team wraps",
+      icon: ScrollText,
+      hue: "party-2",
+    },
+    ...SHIRT_SEASONS.map((season, i) => ({
+      to: "/extras/shirt/$season",
+      params: { season: season.slug },
+      title: `${season.label} Shirt award`,
+      blurb: season.blurb,
+      cta: `${season.nominations.filter((n) => n.nominated !== "None this week").length} nominations`,
+      icon: Shirt,
+      hue: (i % 2 === 0 ? "party-1" : "party-3") as Tile["hue"],
+    })),
   ];
+
 
   return (
     <ExtrasPage
