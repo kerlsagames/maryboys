@@ -72,10 +72,10 @@ export const PENALTY_2023_TALLY: HistoricalPenaltyTally = {
   }, {}),
 };
 
-/** Every recorded season tally, newest first. */
+/** Every recorded season tally, oldest first with 2023 last. */
 export const ALL_PENALTY_SEASONS: HistoricalPenaltyTally[] = [
-  PENALTY_2023_TALLY,
   ...HISTORICAL_PENALTY_TALLIES,
+  PENALTY_2023_TALLY,
 ];
 
 /** All-time penalty leaderboard across every recorded season. */

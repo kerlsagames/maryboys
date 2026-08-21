@@ -198,12 +198,43 @@ export async function checkSingleBet(betId: string, requesterId: string) {
   }
 
   if (!status) {
+    // Nothing we can verify: obscure markets (simulated esports, novelty bets)
+    // simply aren't in any feed and the model has no live web access. Rather
+    // than dead-end the punter, hand it to the commish to settle.
+    const started = bet.event_start ? new Date(bet.event_start).getTime() < Date.now() - 30 * 60 * 1000 : true;
+    const message = note
+      || (started
+        ? "Couldn't verify this one automatically — sent to the commish to settle."
+        : "No result yet — the event hasn't finished.");
+
     await supabaseAdmin
       .from("bets")
-      .update({ settlement_note: note || "No result found yet." })
+      .update({
+        settlement_note: message,
+        needs_admin: started ? true : bet.needs_admin,
+        auto_attempts: (bet.auto_attempts ?? 0) + 1,
+      })
       .eq("id", betId);
-    return { settled: false, status: "pending", note: note || "No result found yet." };
+
+    if (started && !bet.needs_admin) {
+      const { data: admins } = await supabaseAdmin.from("user_roles").select("user_id").eq("role", "admin");
+      const { data: punter } = await supabaseAdmin
+        .from("profiles")
+        .select("display_name")
+        .eq("id", bet.user_id)
+        .maybeSingle();
+      const rows = (admins ?? []).map((row) => ({
+        user_id: row.user_id,
+        title: "Bet needs settling",
+        body: `${punter?.display_name ?? "A Maryboy"}: ${bet.selection} ($${Number(bet.stake).toFixed(2)} @ ${Number(bet.odds).toFixed(2)}) couldn't be settled automatically.`,
+        kind: "needs_admin",
+      }));
+      if (rows.length) await supabaseAdmin.from("notifications").insert(rows);
+    }
+
+    return { settled: false, status: "pending", note: message };
   }
+
 
   await supabaseAdmin
     .from("bets")
