@@ -1,0 +1,123 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+export type ExtractedBet = {
+  sport: string | null;
+  competition: string | null;
+  event_name: string | null;
+  home_team: string | null;
+  away_team: string | null;
+  selection: string | null;
+  market_type: string;
+  line: number | null;
+  bet_type: string;
+  stake: number | null;
+  odds: number | null;
+  event_start: string | null;
+  confidence: "high" | "medium" | "low";
+  warnings: string[];
+};
+
+const SYSTEM_PROMPT = `You read Australian sportsbook bet slip screenshots (Ladbrokes, Sportsbet, TAB and similar) and return structured JSON.
+
+Rules:
+- Return ONLY a JSON object, no prose, no markdown fences.
+- market_type must be one of: "h2h" (match/team to win), "line" (handicap/line), "total" (over/under totals), "multi" (more than one leg), "racing" (horses/greyhounds), "other" (player props, anything else).
+- bet_type is "single" or "multi".
+- line: the handicap or total number as a signed number where relevant, otherwise null.
+- home_team / away_team: the two teams of the match, home team first when the slip shows "A v B". null for racing.
+- selection: exactly what was backed, e.g. "Richmond Tigers", "Under 42.5", "Nick Daicos 25+ disposals".
+- stake and odds as plain numbers (odds in decimal form).
+- event_start: ISO 8601 with timezone if a date/time is visible, assume Australia/Melbourne when a time has no zone, otherwise null.
+- warnings: short strings for anything unreadable or guessed.
+- confidence: "high" only when stake, odds and selection are all clearly legible.`;
+
+export const extractBetSlip = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { slipPath: string }) => {
+    if (!input?.slipPath || typeof input.slipPath !== "string") throw new Error("slipPath is required");
+    return input;
+  })
+  .handler(async ({ data, context }): Promise<ExtractedBet> => {
+    const apiKey = process.env["LOVABLE_API_KEY"];
+    if (!apiKey) throw new Error("AI is not configured for this app yet.");
+
+    const download = await context.supabase.storage.from("bet-slips").download(data.slipPath);
+    if (download.error || !download.data) throw new Error("Could not open that screenshot.");
+
+    const bytes = new Uint8Array(await download.data.arrayBuffer());
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 8192) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    }
+    const base64 = btoa(binary);
+    const mime = download.data.type || "image/png";
+
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash",
+        messages: [
+          { role: "system", content: SYSTEM_PROMPT },
+          {
+            role: "user",
+            content: [
+              { type: "text", text: "Extract this bet slip." },
+              { type: "image_url", image_url: { url: `data:${mime};base64,${base64}` } },
+            ],
+          },
+        ],
+      }),
+    });
+
+    if (!response.ok) {
+      const detail = await response.text();
+      console.error("slip extraction failed", response.status, detail);
+      if (response.status === 429) throw new Error("AI is busy right now — try again in a moment.");
+      if (response.status === 402) throw new Error("The club's AI credits have run out.");
+      throw new Error("Could not read that screenshot.");
+    }
+
+    const payload = (await response.json()) as {
+      choices?: { message?: { content?: string } }[];
+    };
+    const raw = payload.choices?.[0]?.message?.content ?? "";
+    const json = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
+
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(json) as Record<string, unknown>;
+    } catch {
+      throw new Error("Could not read that screenshot — try a clearer photo.");
+    }
+
+    const num = (value: unknown) => {
+      const parsedNumber = typeof value === "string" ? Number(value.replace(/[^0-9.\-]/g, "")) : Number(value);
+      return Number.isFinite(parsedNumber) ? parsedNumber : null;
+    };
+    const str = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
+
+    const market = str(parsed["market_type"]) ?? "other";
+
+    return {
+      sport: str(parsed["sport"]),
+      competition: str(parsed["competition"]),
+      event_name: str(parsed["event_name"]),
+      home_team: str(parsed["home_team"]),
+      away_team: str(parsed["away_team"]),
+      selection: str(parsed["selection"]),
+      market_type: ["h2h", "line", "total", "multi", "racing", "other"].includes(market) ? market : "other",
+      line: num(parsed["line"]),
+      bet_type: str(parsed["bet_type"]) === "multi" ? "multi" : "single",
+      stake: num(parsed["stake"]),
+      odds: num(parsed["odds"]),
+      event_start: str(parsed["event_start"]),
+      confidence: (["high", "medium", "low"] as const).includes(parsed["confidence"] as "high")
+        ? (parsed["confidence"] as ExtractedBet["confidence"])
+        : "low",
+      warnings: Array.isArray(parsed["warnings"])
+        ? (parsed["warnings"] as unknown[]).filter((item): item is string => typeof item === "string")
+        : [],
+    };
+  });
