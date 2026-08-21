@@ -5,7 +5,7 @@ import { Crown } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useBets, useMembers } from "@/hooks/useClubData";
 import { useRoster, useSeasonTotals, CURRENT_SEASON } from "@/hooks/useSeasonData";
-import { money } from "@/lib/club";
+import { money, teamStyle } from "@/lib/club";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 
@@ -93,10 +93,21 @@ function Leaderboard() {
         </TabsList>
 
         <TabsContent value="members" className="mt-4 space-y-2">
+          <div className="flex flex-wrap gap-2 pb-1">
+            {teams.map((team) => (
+              <span
+                key={team.team}
+                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${teamStyle(team.team).chip}`}
+              >
+                <span className={`size-2 rounded-full ${teamStyle(team.team).dot}`} />
+                {team.team}
+              </span>
+            ))}
+          </div>
           {rows.map((row, index) => (
             <div
               key={row.member_key}
-              className="flex items-center gap-3 rounded-xl border border-border bg-card p-3"
+              className={`flex items-center gap-3 rounded-xl border border-l-4 border-border bg-card p-3 ${teamStyle(row.team).edge}`}
             >
               <span
                 className={`w-7 shrink-0 text-center font-display text-xl ${
@@ -106,8 +117,13 @@ function Leaderboard() {
                 {index + 1}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-display text-xl tracking-wide">{row.display_name}</p>
-                <p className="text-xs text-muted-foreground">{row.team}</p>
+                <p className={`truncate font-display text-xl tracking-wide ${teamStyle(row.team).text}`}>
+                  {row.display_name}
+                </p>
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className={`size-2 rounded-full ${teamStyle(row.team).dot}`} />
+                  {row.team}
+                </p>
               </div>
               <div className="text-right">
                 <p className="text-sm">
@@ -140,9 +156,12 @@ function Leaderboard() {
 
         <TabsContent value="teams" className="mt-4 space-y-2">
           {teams.map((team, index) => (
-            <div key={team.team} className="rounded-xl border border-border bg-card p-4">
+            <div
+              key={team.team}
+              className={`rounded-xl border border-l-4 border-border bg-card p-4 ${teamStyle(team.team).edge}`}
+            >
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-2xl tracking-wide">{team.team}</h2>
+                <h2 className={`font-display text-2xl tracking-wide ${teamStyle(team.team).text}`}>{team.team}</h2>
                 <Badge variant="outline" className={index === 0 ? "border-primary/40 bg-primary/15 text-primary" : ""}>
                   {team.percentage.toFixed(2)}%
                 </Badge>
