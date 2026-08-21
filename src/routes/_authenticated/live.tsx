@@ -51,37 +51,16 @@ function LiveTracker() {
     [bets.data],
   );
 
-  const atStake = live.reduce((sum, bet) => sum + Number(bet.stake), 0);
-  const toCollect = live.reduce((sum, bet) => sum + Number(bet.stake) * Number(bet.odds), 0);
-
   return (
     <AppShell title="Live bet tracker">
-      <section className="rounded-xl border border-primary/30 bg-primary/10 p-5">
-        <p className="flex items-center gap-2 text-xs uppercase tracking-widest text-primary">
-          <Radio className="size-4 animate-pulse" />
-          {live.length} bets running
-        </p>
-        <p className="mt-2 text-3xl font-semibold">{money(toCollect)}</p>
-        <p className="text-sm text-muted-foreground">
-          to collect if they all get up · {money(atStake)} at stake
-        </p>
-        {live[0]?.event_start ? (
-          <p className="mt-3 text-xs text-muted-foreground">Next to settle: {formatKickoff(live[0].event_start)}</p>
-        ) : null}
-      </section>
+      <p className="flex items-center gap-2 font-display text-2xl tracking-wide text-primary">
+        <Radio className="size-5 animate-pulse" />
+        {live.length} bets running
+      </p>
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Button asChild variant="outline">
-          <Link to="/feed">All bets &amp; my kitty</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link to="/writeups">Weekly write-ups</Link>
-        </Button>
-      </div>
-
-      <div className="mt-5 overflow-hidden rounded-xl border border-border bg-card">
+      <div className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
         <div className="grid grid-cols-[1fr_auto] gap-3 border-b border-border bg-muted/40 px-4 py-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-          <span>Bettor &amp; bet</span>
+          <span>Maryboy &amp; bet</span>
           <span className="text-right">To win / ends</span>
         </div>
         {live.length === 0 ? (

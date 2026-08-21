@@ -8,6 +8,7 @@ import { emailForUsername, padPassword } from "@/lib/members";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import logo from "@/assets/maryboys-logo.png.asset.json";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
