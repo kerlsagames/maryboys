@@ -73,6 +73,12 @@
   --color-party-card: var(--party-card);
   --font-display: "Bebas Neue", "Barlow", system-ui, sans-serif;
   --font-sans: "Barlow", system-ui, sans-serif;
+  /* Extras-only display faces so each bonus page reads as its own thing. */
+  --font-neon: "Monoton", "Bebas Neue", cursive;
+  --font-marker: "Permanent Marker", "Bebas Neue", cursive;
+  --font-typewriter: "Special Elite", "Courier New", monospace;
+  --font-tropical: "Pacifico", "Bebas Neue", cursive;
+  --font-retro: "Righteous", "Bebas Neue", sans-serif;
 }
 
 /* Maryboys punters club: floodlit turf at night — deep green-charcoal, gold trophy accents. */
@@ -139,4 +145,110 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
+}
+
+
+/* ============================================================
+   Extras skins — every bonus page gets its own look and feel.
+   Each skin sets its own surface, ink and display face so the
+   Extras section deliberately breaks the turf theme.
+   ============================================================ */
+
+.extras-skin {
+  min-height: 78vh;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.extras-skin .skin-title {
+  line-height: 1.05;
+}
+
+/* Carnival — the Extras hub. Loud magenta/cyan fairground. */
+.skin-carnival {
+  background:
+    radial-gradient(120% 80% at 10% 0%, oklch(0.34 0.16 330 / 70%), transparent 60%),
+    radial-gradient(110% 70% at 95% 15%, oklch(0.36 0.13 195 / 55%), transparent 62%),
+    var(--party-bg);
+  color: var(--party-ink);
+}
+.skin-carnival .skin-title { font-family: var(--font-retro); letter-spacing: 0.02em; }
+
+/* Neon — the club gallery. Dark room, glowing signage. */
+.skin-neon {
+  background:
+    radial-gradient(90% 60% at 50% -10%, oklch(0.4 0.18 330 / 55%), transparent 65%),
+    repeating-linear-gradient(0deg, oklch(0.16 0.02 300) 0 2px, oklch(0.13 0.02 300) 2px 4px);
+  color: oklch(0.96 0.02 320);
+}
+.skin-neon .skin-title {
+  font-family: var(--font-neon);
+  letter-spacing: 0.04em;
+  color: oklch(0.85 0.2 330);
+  text-shadow: 0 0 6px oklch(0.72 0.24 330 / 90%), 0 0 22px oklch(0.72 0.24 330 / 60%);
+}
+.skin-neon .skin-sub { font-family: var(--font-retro); color: oklch(0.86 0.14 195); }
+.skin-neon .neon-frame { transition: transform 220ms ease, box-shadow 220ms ease; }
+.skin-neon .neon-frame:hover {
+  transform: translateY(-6px) rotate(-0.8deg) scale(1.01);
+  box-shadow: 0 0 0 1px oklch(0.72 0.24 330 / 70%), 0 18px 45px oklch(0.72 0.24 330 / 35%);
+}
+
+/* Tropical — Airlie Beach. Sunset over the water. */
+.skin-tropical {
+  background:
+    radial-gradient(85% 55% at 80% 0%, oklch(0.8 0.16 60 / 65%), transparent 60%),
+    linear-gradient(175deg, oklch(0.42 0.11 250) 0%, oklch(0.32 0.09 215) 45%, oklch(0.26 0.07 200) 100%);
+  color: oklch(0.97 0.02 200);
+}
+.skin-tropical .skin-title { font-family: var(--font-tropical); color: oklch(0.93 0.13 85); }
+.skin-tropical .skin-sub { font-family: var(--font-retro); }
+
+/* Felt — side bets. Casino table green with gold trim. */
+.skin-felt {
+  background:
+    radial-gradient(100% 70% at 50% -5%, oklch(0.4 0.11 155 / 85%), transparent 65%),
+    linear-gradient(180deg, oklch(0.27 0.08 158), oklch(0.2 0.06 158));
+  color: oklch(0.97 0.02 120);
+}
+.skin-felt .skin-title { font-family: var(--font-marker); color: oklch(0.88 0.15 88); }
+.skin-felt .skin-sub { font-family: var(--font-typewriter); }
+
+/* Newsprint — shirt award ads. Cream paper, black ink, tabloid energy. */
+.skin-newsprint {
+  background:
+    repeating-linear-gradient(0deg, oklch(0.93 0.02 85) 0 3px, oklch(0.9 0.025 85) 3px 6px);
+  color: oklch(0.22 0.02 60);
+}
+.skin-newsprint .skin-title { font-family: var(--font-retro); color: oklch(0.28 0.14 25); }
+.skin-newsprint .skin-sub { font-family: var(--font-typewriter); }
+.skin-newsprint .paper { background: oklch(0.97 0.015 85); border-color: oklch(0.3 0.03 60 / 25%); color: oklch(0.22 0.02 60); }
+.skin-newsprint .paper-muted { color: oklch(0.45 0.02 60); }
+
+/* Typewriter — team names. Manila folder, carbon copy. */
+.skin-typewriter {
+  background: linear-gradient(180deg, oklch(0.29 0.03 75), oklch(0.22 0.02 75));
+  color: oklch(0.95 0.02 85);
+  font-family: var(--font-typewriter);
+}
+.skin-typewriter .skin-title { font-family: var(--font-typewriter); color: oklch(0.88 0.14 85); }
+
+/* Shared little bits of life. */
+@keyframes extras-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.extras-bob { animation: extras-bob 4.5s ease-in-out infinite; }
+@keyframes extras-shimmer {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(220%); }
+}
+.extras-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, oklch(1 0 0 / 18%) 50%, transparent 65%);
+  animation: extras-shimmer 3.6s ease-in-out infinite;
+  pointer-events: none;
 }
