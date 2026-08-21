@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/live")({
       { property: "og:description", content: "Every bet the boys have running right now." },
     ],
   }),
-  component: LiveTracker;
+  component: LiveTracker,
 });
 
 function LiveTracker() {
