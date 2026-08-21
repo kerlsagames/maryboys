@@ -625,7 +625,10 @@ const SPORT_PATTERNS: [RegExp, string][] = [
   [/cricket|bbl\b|ipl\b|test\b|t20/i, "Cricket"],
   [/soccer|epl\b|premier league|a-league|champions league|uefa|fifa|world cup/i, "Soccer"],
   [/ufc|mma|boxing|fight/i, "Combat sports"],
-  [/esport|csgo|cs:go|dota|league of legends|lol\b|valorant/i, "Esports"],
+  [
+    /esport|e-sport|csgo|cs:?go|cs2\b|counter[- ]strike|dota|league of legends|\blol\b|\blpl\b|\blck\b|\blec\b|\blcs\b|valorant|overwatch|rocket league|starcraft|call of duty|\bcod\b|bilibili|\bblg\b|weibo gaming|\bjdg\b|\btes\b|\bt1\b|gen\.?\s?g|\bg2\b|fnatic|navi|faze|cloud9|\btsm\b|\bskt\b|worlds\b/i,
+    "Esports",
+  ],
   [/darts/i, "Darts"],
   [/politic|election|novelty|survivor|bachelor/i, "Novelty"],
 ];
