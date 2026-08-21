@@ -1,8 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowLeft, X } from "lucide-react";
+import { Images, X } from "lucide-react";
 
-import { AppShell } from "@/components/AppShell";
+import { ExtrasPage } from "@/components/ExtrasPage";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { FONZ_GALLERY, SHIRT_ADS, STUBBY_HOLDERS, type GalleryItem } from "@/lib/extrasGallery";
 
@@ -52,43 +52,43 @@ function GalleryPage() {
   const [active, setActive] = useState<GalleryItem | null>(null);
 
   return (
-    <AppShell title="Club gallery">
-      <div className="-mx-4 -my-5 min-h-[70vh] bg-party-bg px-4 py-5 text-party-ink">
-        <Link
-          to="/extras"
-          className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-party-2"
-        >
-          <ArrowLeft className="size-3.5" /> Extras
-        </Link>
-
-        {SECTIONS.map((section) => (
-          <section key={section.id} className="mt-6">
-            <h2 className={`font-display text-3xl tracking-wide ${section.hue}`}>{section.title}</h2>
-            <p className="mt-1 text-xs text-party-ink/70">{section.blurb}</p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              {section.items.map((item) => (
-                <button
-                  key={item.url}
-                  type="button"
-                  onClick={() => setActive(item)}
-                  className="group overflow-hidden rounded-2xl border border-party-1/30 bg-party-card text-left transition-all hover:-translate-y-1 hover:border-party-1 hover:shadow-2xl"
-                >
-                  <img
-                    src={item.url}
-                    alt={`${item.title} — ${section.title}`}
-                    loading="lazy"
-                    className="w-full bg-black/40 object-contain transition-transform group-hover:scale-[1.02]"
-                  />
-                  <div className="p-3">
-                    <p className="font-display text-xl tracking-wide text-party-ink">{item.title}</p>
-                    <p className="mt-0.5 text-[11px] text-party-ink/65">{item.caption}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
+    <ExtrasPage
+      skin="neon"
+      shellTitle="Club gallery"
+      title="Club gallery"
+      kicker="Now showing"
+      blurb="Stubby holders, Kerlsbrokes ads and the Fonzarelli merch range. Tap anything to blow it up."
+      decoration={
+        <Images className="extras-bob pointer-events-none absolute -right-6 top-4 size-32 text-white/[0.07]" />
+      }
+    >
+      {SECTIONS.map((section) => (
+        <section key={section.id} className="mt-8 first:mt-0">
+          <h2 className="skin-title text-2xl">{section.title}</h2>
+          <p className="skin-sub mt-1 text-[11px] uppercase tracking-[0.2em]">{section.blurb}</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {section.items.map((item) => (
+              <button
+                key={item.url}
+                type="button"
+                onClick={() => setActive(item)}
+                className="neon-frame group overflow-hidden rounded-2xl border border-white/15 bg-black/40 text-left"
+              >
+                <img
+                  src={item.url}
+                  alt={`${item.title} — ${section.title}`}
+                  loading="lazy"
+                  className="w-full bg-black/50 object-contain"
+                />
+                <div className="p-3">
+                  <p className="font-display text-xl tracking-wide">{item.title}</p>
+                  <p className="mt-0.5 text-[11px] opacity-65">{item.caption}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
 
       <Dialog open={active !== null} onOpenChange={(open) => !open && setActive(null)}>
         <DialogContent className="max-w-3xl border-party-1/40 bg-party-bg p-3 text-party-ink [&>button]:hidden">
@@ -117,6 +117,6 @@ function GalleryPage() {
           ) : null}
         </DialogContent>
       </Dialog>
-    </AppShell>
+    </ExtrasPage>
   );
 }
