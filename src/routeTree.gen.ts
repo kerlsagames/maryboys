@@ -13,13 +13,16 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedChampionsRouteImport } from './routes/_authenticated/champions'
 import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
 import { Route as AuthenticatedFeedRouteImport } from './routes/_authenticated/feed'
 import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenticated/leaderboard'
 import { Route as AuthenticatedLiveRouteImport } from './routes/_authenticated/live'
 import { Route as AuthenticatedNewBetRouteImport } from './routes/_authenticated/new-bet'
+import { Route as AuthenticatedSideBetsRouteImport } from './routes/_authenticated/side-bets'
 import { Route as AuthenticatedWriteupsRouteImport } from './routes/_authenticated/writeups'
+import { Route as AuthenticatedPunterMemberRouteImport } from './routes/_authenticated/punter.$member'
 import { Route as ApiPublicHooksBudgetRemindersRouteImport } from './routes/api/public/hooks/budget-reminders'
 import { Route as ApiPublicHooksSeedMembersRouteImport } from './routes/api/public/hooks/seed-members'
 import { Route as ApiPublicHooksSettleBetsRouteImport } from './routes/api/public/hooks/settle-bets'
@@ -41,6 +44,11 @@ const AuthRoute = AuthRouteImport.update({
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedChampionsRoute = AuthenticatedChampionsRouteImport.update({
+  id: '/champions',
+  path: '/champions',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedChatRoute = AuthenticatedChatRouteImport.update({
@@ -74,11 +82,22 @@ const AuthenticatedNewBetRoute = AuthenticatedNewBetRouteImport.update({
   path: '/new-bet',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSideBetsRoute = AuthenticatedSideBetsRouteImport.update({
+  id: '/side-bets',
+  path: '/side-bets',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedWriteupsRoute = AuthenticatedWriteupsRouteImport.update({
   id: '/writeups',
   path: '/writeups',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPunterMemberRoute =
+  AuthenticatedPunterMemberRouteImport.update({
+    id: '/punter/$member',
+    path: '/punter/$member',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicHooksBudgetRemindersRoute =
   ApiPublicHooksBudgetRemindersRouteImport.update({
     id: '/api/public/hooks/budget-reminders',
@@ -102,13 +121,16 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/champions': typeof AuthenticatedChampionsRoute
   '/chat': typeof AuthenticatedChatRoute
   '/feed': typeof AuthenticatedFeedRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/live': typeof AuthenticatedLiveRoute
   '/new-bet': typeof AuthenticatedNewBetRoute
+  '/side-bets': typeof AuthenticatedSideBetsRoute
   '/writeups': typeof AuthenticatedWriteupsRoute
+  '/punter/$member': typeof AuthenticatedPunterMemberRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
   '/api/public/hooks/seed-members': typeof ApiPublicHooksSeedMembersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
@@ -117,13 +139,16 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/champions': typeof AuthenticatedChampionsRoute
   '/chat': typeof AuthenticatedChatRoute
   '/feed': typeof AuthenticatedFeedRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/live': typeof AuthenticatedLiveRoute
   '/new-bet': typeof AuthenticatedNewBetRoute
+  '/side-bets': typeof AuthenticatedSideBetsRoute
   '/writeups': typeof AuthenticatedWriteupsRoute
+  '/punter/$member': typeof AuthenticatedPunterMemberRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
   '/api/public/hooks/seed-members': typeof ApiPublicHooksSeedMembersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
@@ -134,13 +159,16 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/champions': typeof AuthenticatedChampionsRoute
   '/_authenticated/chat': typeof AuthenticatedChatRoute
   '/_authenticated/feed': typeof AuthenticatedFeedRoute
   '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/_authenticated/leaderboard': typeof AuthenticatedLeaderboardRoute
   '/_authenticated/live': typeof AuthenticatedLiveRoute
   '/_authenticated/new-bet': typeof AuthenticatedNewBetRoute
+  '/_authenticated/side-bets': typeof AuthenticatedSideBetsRoute
   '/_authenticated/writeups': typeof AuthenticatedWriteupsRoute
+  '/_authenticated/punter/$member': typeof AuthenticatedPunterMemberRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
   '/api/public/hooks/seed-members': typeof ApiPublicHooksSeedMembersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
@@ -151,13 +179,16 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/admin'
+    | '/champions'
     | '/chat'
     | '/feed'
     | '/history'
     | '/leaderboard'
     | '/live'
     | '/new-bet'
+    | '/side-bets'
     | '/writeups'
+    | '/punter/$member'
     | '/api/public/hooks/budget-reminders'
     | '/api/public/hooks/seed-members'
     | '/api/public/hooks/settle-bets'
@@ -166,13 +197,16 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/admin'
+    | '/champions'
     | '/chat'
     | '/feed'
     | '/history'
     | '/leaderboard'
     | '/live'
     | '/new-bet'
+    | '/side-bets'
     | '/writeups'
+    | '/punter/$member'
     | '/api/public/hooks/budget-reminders'
     | '/api/public/hooks/seed-members'
     | '/api/public/hooks/settle-bets'
@@ -182,13 +216,16 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/admin'
+    | '/_authenticated/champions'
     | '/_authenticated/chat'
     | '/_authenticated/feed'
     | '/_authenticated/history'
     | '/_authenticated/leaderboard'
     | '/_authenticated/live'
     | '/_authenticated/new-bet'
+    | '/_authenticated/side-bets'
     | '/_authenticated/writeups'
+    | '/_authenticated/punter/$member'
     | '/api/public/hooks/budget-reminders'
     | '/api/public/hooks/seed-members'
     | '/api/public/hooks/settle-bets'
@@ -233,6 +270,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/champions': {
+      id: '/_authenticated/champions'
+      path: '/champions'
+      fullPath: '/champions'
+      preLoaderRoute: typeof AuthenticatedChampionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/chat': {
       id: '/_authenticated/chat'
       path: '/chat'
@@ -275,11 +319,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNewBetRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/side-bets': {
+      id: '/_authenticated/side-bets'
+      path: '/side-bets'
+      fullPath: '/side-bets'
+      preLoaderRoute: typeof AuthenticatedSideBetsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/writeups': {
       id: '/_authenticated/writeups'
       path: '/writeups'
       fullPath: '/writeups'
       preLoaderRoute: typeof AuthenticatedWriteupsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/punter/$member': {
+      id: '/_authenticated/punter/$member'
+      path: '/punter/$member'
+      fullPath: '/punter/$member'
+      preLoaderRoute: typeof AuthenticatedPunterMemberRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/hooks/budget-reminders': {
@@ -308,24 +366,30 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedChampionsRoute: typeof AuthenticatedChampionsRoute
   AuthenticatedChatRoute: typeof AuthenticatedChatRoute
   AuthenticatedFeedRoute: typeof AuthenticatedFeedRoute
   AuthenticatedHistoryRoute: typeof AuthenticatedHistoryRoute
   AuthenticatedLeaderboardRoute: typeof AuthenticatedLeaderboardRoute
   AuthenticatedLiveRoute: typeof AuthenticatedLiveRoute
   AuthenticatedNewBetRoute: typeof AuthenticatedNewBetRoute
+  AuthenticatedSideBetsRoute: typeof AuthenticatedSideBetsRoute
   AuthenticatedWriteupsRoute: typeof AuthenticatedWriteupsRoute
+  AuthenticatedPunterMemberRoute: typeof AuthenticatedPunterMemberRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedChampionsRoute: AuthenticatedChampionsRoute,
   AuthenticatedChatRoute: AuthenticatedChatRoute,
   AuthenticatedFeedRoute: AuthenticatedFeedRoute,
   AuthenticatedHistoryRoute: AuthenticatedHistoryRoute,
   AuthenticatedLeaderboardRoute: AuthenticatedLeaderboardRoute,
   AuthenticatedLiveRoute: AuthenticatedLiveRoute,
   AuthenticatedNewBetRoute: AuthenticatedNewBetRoute,
+  AuthenticatedSideBetsRoute: AuthenticatedSideBetsRoute,
   AuthenticatedWriteupsRoute: AuthenticatedWriteupsRoute,
+  AuthenticatedPunterMemberRoute: AuthenticatedPunterMemberRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
