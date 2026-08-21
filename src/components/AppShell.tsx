@@ -1,8 +1,10 @@
 import { Link, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
 import {
   Crown,
   Dice5,
   History,
+  Menu,
   MessageSquare,
   PlusCircle,
   Radio,
@@ -17,6 +19,7 @@ import type { ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import logo from "@/assets/maryboys-logo.png.asset.json";
 
 const NAV = [
@@ -27,11 +30,20 @@ const NAV = [
   { to: "/history", label: "History", icon: History },
 ] as const;
 
+const MENU = [
+  { to: "/feed", label: "My month", icon: Wallet, hint: "Your kitty and your live bets" },
+  { to: "/champions", label: "Champions", icon: Crown, hint: "Honour roll since 2013/14" },
+  { to: "/side-bets", label: "Side bets", icon: Dice5, hint: "Tipping, sweeps and baby games" },
+  { to: "/writeups", label: "Weekly write-ups", icon: Newspaper, hint: "Club news" },
+] as const;
+
 export function AppShell({ title, children }: { title: string; children: ReactNode }) {
   const { profile, isAdmin } = useAuth();
   const router = useRouter();
+  const [open, setOpen] = useState(false);
 
   async function signOut() {
+    setOpen(false);
     await supabase.auth.signOut();
     router.navigate({ to: "/" });
   }
@@ -40,48 +52,63 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
     <div className="min-h-screen bg-background pb-24">
       <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <Link to="/live" className="shrink-0">
-              <img src={logo.url} alt="Maryboys Punters Club" className="h-7 w-auto" />
-              <h1 className="mt-0.5 truncate text-sm font-medium text-muted-foreground">{title}</h1>
-            </Link>
-            <Button asChild variant="outline" size="sm" className="shrink-0 gap-1.5">
-              <Link to="/feed">
-                <Wallet className="size-4" />
-                My month
-              </Link>
-            </Button>
-          </div>
-          <div className="flex items-center gap-1">
-            <Button asChild variant="ghost" size="icon" aria-label="Champions">
-              <Link to="/champions">
-                <Crown className="size-4" />
-              </Link>
-            </Button>
-            <Button asChild variant="ghost" size="icon" aria-label="Side bets">
-              <Link to="/side-bets">
-                <Dice5 className="size-4" />
-              </Link>
-            </Button>
-            <Button asChild variant="ghost" size="icon" aria-label="Weekly write-ups">
-              <Link to="/writeups">
-                <Newspaper className="size-4" />
-              </Link>
-            </Button>
-            {isAdmin ? (
-              <Button asChild variant="ghost" size="icon" aria-label="Admin">
-                <Link to="/admin">
-                  <Shield className="size-4" />
-                </Link>
+          <Link to="/live" className="flex min-w-0 flex-col">
+            <img src={logo.url} alt="Maryboys Punters Club" className="h-7 w-auto self-start" />
+            <span className="mt-0.5 truncate text-xs font-medium text-muted-foreground">{title}</span>
+          </Link>
+
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>
+              <Button variant="outline" size="sm" className="shrink-0 gap-1.5">
+                <Menu className="size-4" />
+                Menu
               </Button>
-            ) : null}
-            <span className="hidden text-sm text-muted-foreground sm:inline">
-              {profile?.display_name ?? ""}
-            </span>
-            <Button variant="ghost" size="icon" aria-label="Sign out" onClick={signOut}>
-              <LogOut className="size-4" />
-            </Button>
-          </div>
+            </SheetTrigger>
+            <SheetContent side="right" className="w-[280px] p-0">
+              <SheetHeader className="px-5 pt-5 text-left">
+                <SheetTitle className="font-display text-2xl tracking-wide">
+                  {profile?.display_name ?? "Maryboys"}
+                </SheetTitle>
+              </SheetHeader>
+              <nav className="mt-2 flex flex-col p-2">
+                {MENU.map(({ to, label, icon: Icon, hint }) => (
+                  <Link
+                    key={to}
+                    to={to}
+                    onClick={() => setOpen(false)}
+                    className="flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-muted"
+                  >
+                    <Icon className="mt-0.5 size-4 text-primary" />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium">{label}</span>
+                      <span className="block text-xs text-muted-foreground">{hint}</span>
+                    </span>
+                  </Link>
+                ))}
+                {isAdmin ? (
+                  <Link
+                    to="/admin"
+                    onClick={() => setOpen(false)}
+                    className="flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-muted"
+                  >
+                    <Shield className="mt-0.5 size-4 text-primary" />
+                    <span>
+                      <span className="block text-sm font-medium">Admin</span>
+                      <span className="block text-xs text-muted-foreground">Settle bets and club settings</span>
+                    </span>
+                  </Link>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="mt-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-muted"
+                >
+                  <LogOut className="size-4" />
+                  Sign out
+                </button>
+              </nav>
+            </SheetContent>
+          </Sheet>
         </div>
       </header>
 

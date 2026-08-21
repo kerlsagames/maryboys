@@ -5,7 +5,6 @@ import { ChevronDown } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useSideBetGames, useSideBetResults } from "@/hooks/useHistoryData";
 import { useRoster } from "@/hooks/useSeasonData";
-import { teamStyle } from "@/lib/club";
 import { Badge } from "@/components/ui/badge";
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -110,7 +109,7 @@ function GameResults({ gameId, notes }: { gameId: string; notes: string | null }
                   <Link
                     to="/punter/$member"
                     params={{ member: member.member_key }}
-                    className={`font-medium underline-offset-2 hover:underline ${teamStyle(member.team).text}`}
+                    className="font-medium underline-offset-2 hover:underline"
                   >
                     {row.member_name}
                   </Link>

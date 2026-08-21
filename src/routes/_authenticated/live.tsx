@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Radio } from "lucide-react";
+import { ChevronDown, Radio } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,6 +24,7 @@ function LiveTracker() {
   const bets = useBets();
   const { map } = useMemberMap();
   const queryClient = useQueryClient();
+  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     const channel = supabase
@@ -67,35 +68,88 @@ function LiveTracker() {
             Nothing running right now. Get something on.
           </p>
         ) : null}
-        {live.map((bet) => (
-          <div
-            key={bet.id}
-            className="grid grid-cols-[1fr_auto] items-start gap-3 border-b border-border/60 px-4 py-3 last:border-b-0"
-          >
-            <div className="min-w-0">
-              <p className="font-display text-lg leading-tight tracking-wide text-primary">
-                {map.get(bet.user_id)?.display_name ?? "Member"}
-              </p>
-              <p className="truncate text-sm font-medium">{bet.selection}</p>
-              <p className="truncate text-xs text-muted-foreground">
-                {[bet.event_name, bet.competition ?? bet.sport].filter(Boolean).join(" · ") || "—"}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {money(Number(bet.stake))} @ {Number(bet.odds).toFixed(2)}
-                {bet.bet_type !== "single" ? ` · ${bet.bet_type}` : ""}
-              </p>
+        {live.map((bet) => {
+          const expanded = openId === bet.id;
+          return (
+            <div key={bet.id} className="border-b border-border/60 last:border-b-0">
+              <button
+                type="button"
+                onClick={() => setOpenId(expanded ? null : bet.id)}
+                aria-expanded={expanded}
+                className="grid w-full grid-cols-[1fr_auto] items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40"
+              >
+                <div className="min-w-0">
+                  <p className="font-display text-lg leading-tight tracking-wide text-primary">
+                    {map.get(bet.user_id)?.display_name ?? "Member"}
+                  </p>
+                  <p className={`text-sm font-medium ${expanded ? "" : "truncate"}`}>{bet.selection}</p>
+                  <p className={`text-xs text-muted-foreground ${expanded ? "" : "truncate"}`}>
+                    {[bet.event_name, bet.competition ?? bet.sport].filter(Boolean).join(" · ") || "—"}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {money(Number(bet.stake))} @ {Number(bet.odds).toFixed(2)}
+                    {bet.bet_type !== "single" ? ` · ${bet.bet_type}` : ""}
+                  </p>
+                </div>
+                <div className="flex items-start gap-1 text-right">
+                  <div>
+                    <p className="text-base font-semibold text-success">
+                      {money(Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)))}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {bet.event_start ? formatKickoff(bet.event_start) : "Date TBC"}
+                    </p>
+                  </div>
+                  <ChevronDown
+                    className={`mt-1 size-4 shrink-0 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`}
+                  />
+                </div>
+              </button>
+
+              {expanded ? (
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border/60 bg-muted/20 px-4 py-3 text-xs">
+                  <Detail label="Maryboy" value={map.get(bet.user_id)?.display_name ?? "Member"} />
+                  <Detail label="Bet type" value={bet.bet_type === "multi" ? "Multi" : "Single"} />
+                  <Detail label="Selection" value={bet.selection} full />
+                  <Detail
+                    label="Event"
+                    value={
+                      bet.event_name ||
+                      [bet.home_team, bet.away_team].filter(Boolean).join(" v ") ||
+                      "—"
+                    }
+                    full
+                  />
+                  <Detail label="Sport" value={bet.competition ?? bet.sport ?? "—"} />
+                  <Detail label="Market" value={bet.market_type} />
+                  <Detail label="Stake" value={money(Number(bet.stake))} />
+                  <Detail label="Odds" value={Number(bet.odds).toFixed(2)} />
+                  <Detail
+                    label="To collect"
+                    value={money(Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)))}
+                  />
+                  <Detail
+                    label="Ends"
+                    value={bet.event_start ? formatKickoff(bet.event_start) : "Date TBC"}
+                  />
+                  <Detail label="Placed" value={formatKickoff(bet.placed_at)} />
+                  {bet.needs_admin ? <Detail label="Status" value="With the admin" /> : null}
+                </dl>
+              ) : null}
             </div>
-            <div className="text-right">
-              <p className="text-base font-semibold text-success">
-                {money(Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)))}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {bet.event_start ? formatKickoff(bet.event_start) : "Date TBC"}
-              </p>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </AppShell>
   );
 }
+
+function Detail({ label, value, full }: { label: string; value: string; full?: boolean }) {
+  return (
+    <div className={full ? "col-span-2" : ""}>
+      <dt className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</dt>
+      <dd className="font-medium">{value}</dd>
+    </div>
+  );
+}
+
