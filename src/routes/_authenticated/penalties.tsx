@@ -260,10 +260,15 @@ function Penalties() {
                       <p className="py-1 text-xs text-muted-foreground">Clean sheet. For now.</p>
                     ) : (
                       <ul className="divide-y divide-border/50">
-                        {row.list.map((penalty) => (
+                         {row.list.map((penalty) => (
                           <li key={penalty.id} className="flex items-center justify-between gap-2 py-2 text-sm">
                             <div className="min-w-0">
-                              <p className="truncate">{penalty.reason ?? "No reason given"}</p>
+                              <p className="truncate">
+                                {penalty.is_super ? (
+                                  <span className="mr-1.5 font-bold text-danger-ink">⚡ SUPER</span>
+                                ) : null}
+                                {penalty.reason ?? "No reason given"}
+                              </p>
                               <p className="text-xs text-muted-foreground">
                                 {new Date(`${penalty.occurred_on}T00:00:00`).toLocaleDateString("en-AU", {
                                   day: "numeric",
