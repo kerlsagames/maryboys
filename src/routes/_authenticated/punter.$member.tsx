@@ -493,7 +493,7 @@ function Punter() {
                     <span className="flex w-full items-center gap-3 pr-2 text-left">
                       <span className="font-display text-xl tracking-wide">{season.label}</span>
                       <span className="min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground">
-                        {season.team ?? "Team not recorded"}
+                        {teamBySeasonSlug.get(seasonSlug(season.label)) ?? season.team ?? "Team not recorded"}
                       </span>
                       <span className="text-sm text-success">{money(season.amount)}</span>
                       <span className="w-14 text-right text-xs font-normal text-muted-foreground">
