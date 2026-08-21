@@ -137,6 +137,16 @@ function LiveTracker() {
                         </div>
                       </button>
 
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-3">
+                        <BetReactions betId={bet.id} />
+                        <BetActions
+                          betId={bet.id}
+                          ownerId={bet.user_id}
+                          stake={Number(bet.stake)}
+                          odds={Number(bet.odds)}
+                        />
+                      </div>
+
                       {expanded ? (
                         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border/60 bg-muted/20 px-4 py-3 text-xs">
                           <Detail label="Maryboy" value={map.get(bet.user_id)?.display_name ?? "Member"} />
