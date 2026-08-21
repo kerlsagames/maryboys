@@ -60,6 +60,18 @@ function Feed() {
 
   const myTotals = totalsFor(all.filter((bet) => bet.user_id === userId));
 
+  const yearToDate = useMemo(() => {
+    const year = new Date().getFullYear();
+    const mine = all.filter(
+      (bet) => bet.user_id === userId && new Date(bet.placed_at).getFullYear() === year,
+    );
+    return {
+      year,
+      staked: mine.reduce((sum, bet) => sum + Number(bet.stake), 0),
+      count: mine.length,
+    };
+  }, [all, userId]);
+
   return (
     <AppShell title="Club bets">
       <section className="rounded-xl border border-border bg-card p-5">
@@ -70,7 +82,8 @@ function Feed() {
         <p className="mt-2 text-3xl font-semibold text-primary">{money(budget.left)} left</p>
         <Progress className="mt-3" value={(budget.spent / budget.allowance) * 100} />
         <p className="mt-2 text-sm text-muted-foreground">
-          {money(budget.spent)} of {money(budget.allowance)} used
+          {money(budget.spent)} of {money(budget.allowance)} used this month · {money(yearToDate.staked)}{" "}
+          bet across {yearToDate.year} ({yearToDate.count} bets)
         </p>
         <div className="mt-4 grid grid-cols-3 gap-3 border-t border-border pt-4 text-center">
           <Stat label="All-time P/L" value={signedMoney(myTotals.profit)} />
