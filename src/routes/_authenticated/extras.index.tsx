@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Dice5, Images, Palmtree, PartyPopper, ScrollText, Shirt, Sparkles, Tags } from "lucide-react";
+import { Boxes, Dice5, Images, Palmtree, PartyPopper, ScrollText, Shirt, Sparkles, Tags } from "lucide-react";
 
 import { ExtrasPage } from "@/components/ExtrasPage";
 import { SHIRT_SEASONS } from "@/lib/shirtAwards";
@@ -67,6 +67,14 @@ function ExtrasIndex() {
   const [spin, setSpin] = useState(0);
 
   const tiles: Tile[] = [
+    {
+      to: "/extras/figurines",
+      title: "Action figurines",
+      blurb: "The 2025 collector range — every punter sealed in a blister pack with accessories.",
+      cta: "11 packs",
+      icon: Boxes,
+      hue: "party-3",
+    },
     {
       to: "/extras/gallery",
       title: "Club gallery",

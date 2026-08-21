@@ -30,6 +30,7 @@ import { Route as AuthenticatedWriteupsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedEditBetBetIdRouteImport } from './routes/_authenticated/edit-bet.$betId'
 import { Route as AuthenticatedExtrasIndexRouteImport } from './routes/_authenticated/extras.index'
 import { Route as AuthenticatedExtrasAirlieRouteImport } from './routes/_authenticated/extras.airlie'
+import { Route as AuthenticatedExtrasFigurinesRouteImport } from './routes/_authenticated/extras.figurines'
 import { Route as AuthenticatedExtrasGalleryRouteImport } from './routes/_authenticated/extras.gallery'
 import { Route as AuthenticatedExtrasPenaltyRouletteRouteImport } from './routes/_authenticated/extras.penalty-roulette'
 import { Route as AuthenticatedExtrasWrapsRouteImport } from './routes/_authenticated/extras.wraps'
@@ -148,6 +149,12 @@ const AuthenticatedExtrasAirlieRoute =
     path: '/extras/airlie',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedExtrasFigurinesRoute =
+  AuthenticatedExtrasFigurinesRouteImport.update({
+    id: '/extras/figurines',
+    path: '/extras/figurines',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedExtrasGalleryRoute =
   AuthenticatedExtrasGalleryRouteImport.update({
     id: '/extras/gallery',
@@ -223,6 +230,7 @@ export interface FileRoutesByFullPath {
   '/writeups': typeof AuthenticatedWriteupsRoute
   '/edit-bet/$betId': typeof AuthenticatedEditBetBetIdRoute
   '/extras/airlie': typeof AuthenticatedExtrasAirlieRoute
+  '/extras/figurines': typeof AuthenticatedExtrasFigurinesRoute
   '/extras/gallery': typeof AuthenticatedExtrasGalleryRoute
   '/extras/penalty-roulette': typeof AuthenticatedExtrasPenaltyRouletteRoute
   '/extras/wraps': typeof AuthenticatedExtrasWrapsRoute
@@ -254,6 +262,7 @@ export interface FileRoutesByTo {
   '/writeups': typeof AuthenticatedWriteupsRoute
   '/edit-bet/$betId': typeof AuthenticatedEditBetBetIdRoute
   '/extras/airlie': typeof AuthenticatedExtrasAirlieRoute
+  '/extras/figurines': typeof AuthenticatedExtrasFigurinesRoute
   '/extras/gallery': typeof AuthenticatedExtrasGalleryRoute
   '/extras/penalty-roulette': typeof AuthenticatedExtrasPenaltyRouletteRoute
   '/extras/wraps': typeof AuthenticatedExtrasWrapsRoute
@@ -287,6 +296,7 @@ export interface FileRoutesById {
   '/_authenticated/writeups': typeof AuthenticatedWriteupsRoute
   '/_authenticated/edit-bet/$betId': typeof AuthenticatedEditBetBetIdRoute
   '/_authenticated/extras/airlie': typeof AuthenticatedExtrasAirlieRoute
+  '/_authenticated/extras/figurines': typeof AuthenticatedExtrasFigurinesRoute
   '/_authenticated/extras/gallery': typeof AuthenticatedExtrasGalleryRoute
   '/_authenticated/extras/penalty-roulette': typeof AuthenticatedExtrasPenaltyRouletteRoute
   '/_authenticated/extras/wraps': typeof AuthenticatedExtrasWrapsRoute
@@ -320,6 +330,7 @@ export interface FileRouteTypes {
     | '/writeups'
     | '/edit-bet/$betId'
     | '/extras/airlie'
+    | '/extras/figurines'
     | '/extras/gallery'
     | '/extras/penalty-roulette'
     | '/extras/wraps'
@@ -351,6 +362,7 @@ export interface FileRouteTypes {
     | '/writeups'
     | '/edit-bet/$betId'
     | '/extras/airlie'
+    | '/extras/figurines'
     | '/extras/gallery'
     | '/extras/penalty-roulette'
     | '/extras/wraps'
@@ -383,6 +395,7 @@ export interface FileRouteTypes {
     | '/_authenticated/writeups'
     | '/_authenticated/edit-bet/$betId'
     | '/_authenticated/extras/airlie'
+    | '/_authenticated/extras/figurines'
     | '/_authenticated/extras/gallery'
     | '/_authenticated/extras/penalty-roulette'
     | '/_authenticated/extras/wraps'
@@ -553,6 +566,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedExtrasAirlieRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/extras/figurines': {
+      id: '/_authenticated/extras/figurines'
+      path: '/extras/figurines'
+      fullPath: '/extras/figurines'
+      preLoaderRoute: typeof AuthenticatedExtrasFigurinesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/extras/gallery': {
       id: '/_authenticated/extras/gallery'
       path: '/extras/gallery'
@@ -637,6 +657,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedWriteupsRoute: typeof AuthenticatedWriteupsRoute
   AuthenticatedEditBetBetIdRoute: typeof AuthenticatedEditBetBetIdRoute
   AuthenticatedExtrasAirlieRoute: typeof AuthenticatedExtrasAirlieRoute
+  AuthenticatedExtrasFigurinesRoute: typeof AuthenticatedExtrasFigurinesRoute
   AuthenticatedExtrasGalleryRoute: typeof AuthenticatedExtrasGalleryRoute
   AuthenticatedExtrasPenaltyRouletteRoute: typeof AuthenticatedExtrasPenaltyRouletteRoute
   AuthenticatedExtrasWrapsRoute: typeof AuthenticatedExtrasWrapsRoute
@@ -664,6 +685,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedWriteupsRoute: AuthenticatedWriteupsRoute,
   AuthenticatedEditBetBetIdRoute: AuthenticatedEditBetBetIdRoute,
   AuthenticatedExtrasAirlieRoute: AuthenticatedExtrasAirlieRoute,
+  AuthenticatedExtrasFigurinesRoute: AuthenticatedExtrasFigurinesRoute,
   AuthenticatedExtrasGalleryRoute: AuthenticatedExtrasGalleryRoute,
   AuthenticatedExtrasPenaltyRouletteRoute:
     AuthenticatedExtrasPenaltyRouletteRoute,
