@@ -148,19 +148,26 @@ export async function findFixtureStart(bet: FixtureInput): Promise<FixtureHit | 
   const hits: FixtureHit[] = [];
 
   for (const team of teams) {
-    const search = await getJson(
-      `https://www.thesportsdb.com/api/v1/json/${apiKey()}/searchteams.php?t=${encodeURIComponent(team)}`,
-    );
-    const found = (search?.["teams"] as Record<string, string>[] | null) ?? [];
-    if (!found.length) continue;
-
-    const match =
-      found.find((candidate) => {
-        if (hint && candidate["strSport"] !== hint) return false;
-        return mentions(candidate["strTeam"] ?? "", team);
-      }) ??
-      (hint ? found.find((candidate) => candidate["strSport"] === hint) : found[0]);
+    // Australian clubs are usually listed with their full name ("Carlton Football Club"),
+    // so try a few spellings before giving up on a leg.
+    const variants = [team, `${team} Football Club`, `${team} FC`, AFL_ALIASES[normalise(team)] ?? ""].filter(Boolean);
+    let match: Record<string, string> | undefined;
+    for (const variant of variants) {
+      const search = await getJson(
+        `https://www.thesportsdb.com/api/v1/json/${apiKey()}/searchteams.php?t=${encodeURIComponent(variant)}`,
+      );
+      const found = (search?.["teams"] as Record<string, string>[] | null) ?? [];
+      if (!found.length) continue;
+      match =
+        found.find((candidate) => {
+          if (hint && candidate["strSport"] !== hint) return false;
+          return mentions(candidate["strTeam"] ?? "", team);
+        }) ?? (hint ? found.find((candidate) => candidate["strSport"] === hint) : found[0]);
+      if (match?.["idTeam"]) break;
+    }
     if (!match?.["idTeam"]) continue;
+
+
 
     const upcoming = await getJson(
       `https://www.thesportsdb.com/api/v1/json/${apiKey()}/eventsnext.php?id=${match["idTeam"]}`,
