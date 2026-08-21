@@ -1,10 +1,13 @@
+import { useMemo } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Tags } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
+import { useRoster } from "@/hooks/useSeasonData";
+import { useSeasonHonours, useSeasonLadders } from "@/hooks/useHistoryData";
 
-/** Every team name used in the club over the years. Add new ones to the bottom. */
-const TEAM_NAMES = [
+/** Legacy names the boys sent through — merged with every team found in season data. */
+const LEGACY_NAMES = [
   "WRRs",
   "Black Jews",
   "Redskins",
@@ -39,6 +42,13 @@ const TEAM_NAMES = [
   "Krap Nippa",
 ];
 
+/** Loose key so "WRRS" and "WRRs" (or trailing punctuation) collapse to one entry. */
+const nameKey = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "")
+    .replace(/^(the|a)/, "");
+
 export const Route = createFileRoute("/_authenticated/team-names")({
   head: () => ({
     meta: [
@@ -58,6 +68,32 @@ export const Route = createFileRoute("/_authenticated/team-names")({
 });
 
 function TeamNames() {
+  const ladders = useSeasonLadders();
+  const honours = useSeasonHonours();
+  const roster = useRoster();
+
+  const names = useMemo(() => {
+    const seen = new Map<string, string>();
+    const add = (value: string | null | undefined) => {
+      const name = value?.trim();
+      if (!name) return;
+      const key = nameKey(name);
+      if (!key || seen.has(key)) return;
+      seen.set(key, name);
+    };
+
+    // Legacy list first so its nicer spellings win over the raw season data.
+    LEGACY_NAMES.forEach(add);
+    for (const team of ladders.data ?? []) add(team.team_name);
+    for (const season of honours.data ?? []) {
+      add(season.winning_team);
+      add(season.losing_team);
+    }
+    for (const member of roster.data ?? []) add(member.team);
+
+    return [...seen.values()].sort((a, b) => a.localeCompare(b));
+  }, [ladders.data, honours.data, roster.data]);
+
   return (
     <AppShell title="Team names">
       <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-5">
@@ -67,17 +103,17 @@ function TeamNames() {
             Team names
           </h1>
           <p className="text-sm text-muted-foreground">
-            Every name the boys have run with — {TEAM_NAMES.length} and counting.
+            Every name the boys have run with — {names.length} and counting.
           </p>
         </header>
 
         <ol className="overflow-hidden rounded-xl border border-border bg-card">
-          {TEAM_NAMES.map((name, i) => (
+          {names.map((name, i) => (
             <li
               key={`${name}-${i}`}
               className="flex items-center gap-3 border-b border-border/60 px-4 py-3 text-sm last:border-b-0 odd:bg-muted/30"
             >
-              <span className="w-6 shrink-0 text-xs font-mono text-muted-foreground">{i + 1}</span>
+              <span className="w-6 shrink-0 font-mono text-xs text-muted-foreground">{i + 1}</span>
               <span className="font-medium">{name}</span>
             </li>
           ))}
