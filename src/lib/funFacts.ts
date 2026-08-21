@@ -63,13 +63,20 @@ export function buildFunFacts(wins: MemberWin[], nameFor: (key: string) => strin
     byMember.set(win.member_key, list);
   }
 
-  let drought: { key: string; gap: number; from: string; to: string } | null = null;
+  type Gap = { key: string; gap: number; from: string; to: string };
+  let drought: Gap | null = null;
+  // Same idea, but ignoring gaps that span a season the punter sat out — those
+  // are absences, not droughts.
+  let activeDrought: Gap | null = null;
   for (const [key, list] of byMember) {
     for (let i = 1; i < list.length; i += 1) {
-      const gap = days(list[i - 1]!.bet_date!, list[i]!.bet_date!);
-      if (!drought || gap > drought.gap) {
-        drought = { key, gap, from: list[i - 1]!.bet_date!, to: list[i]!.bet_date! };
-      }
+      const prev = list[i - 1]!;
+      const next = list[i]!;
+      const gap = days(prev.bet_date!, next.bet_date!);
+      const candidate: Gap = { key, gap, from: prev.bet_date!, to: next.bet_date! };
+      if (!drought || gap > drought.gap) drought = candidate;
+      const seasonsApart = next.season_year - prev.season_year;
+      if (seasonsApart <= 1 && (!activeDrought || gap > activeDrought.gap)) activeDrought = candidate;
     }
   }
   if (drought) {
@@ -77,7 +84,16 @@ export function buildFunFacts(wins: MemberWin[], nameFor: (key: string) => strin
       id: "drought",
       headline: "Longest drought between wins",
       figure: `${drought.gap} days`,
-      detail: `${nameFor(drought.key)} went from ${nice(drought.from)} to ${nice(drought.to)} without collecting a cent. That's ${(drought.gap / 365).toFixed(1)} years of pain.`,
+      detail: `${nameFor(drought.key)} went from ${nice(drought.from)} to ${nice(drought.to)} without collecting a cent — time away from the comp included. That's ${(drought.gap / 365).toFixed(1)} years.`,
+      tone: "bad",
+    });
+  }
+  if (activeDrought && (!drought || activeDrought.gap !== drought.gap)) {
+    push({
+      id: "drought-active",
+      headline: "Longest drought while actually in the comp",
+      figure: `${activeDrought.gap} days`,
+      detail: `${nameFor(activeDrought.key)} fronted up the whole time and still went ${nice(activeDrought.from)} to ${nice(activeDrought.to)} without a winner.`,
       tone: "bad",
     });
   }
