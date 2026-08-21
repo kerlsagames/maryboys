@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import {
   Crown,
@@ -28,6 +28,7 @@ import {
   useSeasonLadders,
 } from "@/hooks/useHistoryData";
 import { money, teamStyle } from "@/lib/club";
+import { seasonSlug } from "@/lib/seasons";
 import { Badge } from "@/components/ui/badge";
 import {
   Accordion,
@@ -213,16 +214,6 @@ function Punter() {
     return { count: bets.length, total, average: total / bets.length, biggest, topSports };
   }, [winningBets.data]);
 
-  const betsBySeason = useMemo(() => {
-    type WinRow = NonNullable<typeof winningBets.data>[number];
-    const groups = new Map<number, WinRow[]>();
-    for (const bet of winningBets.data ?? []) {
-      const list = groups.get(bet.season_year) ?? [];
-      list.push(bet);
-      groups.set(bet.season_year, list);
-    }
-    return [...groups.entries()].sort((a, b) => b[0] - a[0]);
-  }, [winningBets.data]);
 
   const sideBetHonours = useMemo(
     () =>
@@ -232,22 +223,53 @@ function Punter() {
     [sideBets.data],
   );
 
-  /** Where this punter's team finished in each season ladder. */
+  /** Where this punter's team finished in each season ladder, plus their own rank. */
   const teamRuns = useMemo(() => {
     if (!name) return [];
-    return (ladders.data ?? [])
+    const all = ladders.data ?? [];
+    /** Individual rankings per season, worked out from every ladder member's %. */
+    const rankBySeason = new Map<string, Map<string, number>>();
+    for (const team of all) {
+      const bucket = rankBySeason.get(team.season_label) ?? new Map<string, number>();
+      rankBySeason.set(team.season_label, bucket);
+    }
+    for (const [season, bucket] of rankBySeason) {
+      const rows = all
+        .filter((team) => team.season_label === season)
+        .flatMap((team) => team.season_ladder_members ?? [])
+        .map((row) => ({ name: row.member_name, pct: row.member_pct == null ? null : Number(row.member_pct) }))
+        .sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1));
+      rows.forEach((row, index) => {
+        if (row.pct != null) bucket.set(row.name, index + 1);
+      });
+    }
+
+    return all
       .filter((team) =>
         (team.season_ladder_members ?? []).some((row) => row.member_name === name),
       )
-      .map((team) => ({
-        season: team.season_label,
-        order: team.season_order,
-        position: team.position,
-        team: team.team_name,
-        pct: team.team_pct == null ? null : Number(team.team_pct),
-      }))
+      .map((team) => {
+        const mine = (team.season_ladder_members ?? []).find((row) => row.member_name === name);
+        return {
+          season: team.season_label,
+          slug: seasonSlug(team.season_label),
+          order: team.season_order,
+          position: team.position,
+          team: team.team_name,
+          pct: team.team_pct == null ? null : Number(team.team_pct),
+          myPct: mine?.member_pct == null ? null : Number(mine.member_pct),
+          myPosition: rankBySeason.get(team.season_label)?.get(name) ?? 0,
+        };
+      })
       .sort((a, b) => b.order - a.order);
   }, [ladders.data, name]);
+
+  /** Team name for a season label, taken from the ladder data. */
+  const teamBySeasonSlug = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const run of teamRuns) map.set(run.slug, run.team);
+    return map;
+  }, [teamRuns]);
 
   const teamPlacings = useMemo(() => {
     const counts = [0, 0, 0, 0];
@@ -326,25 +348,58 @@ function Punter() {
           ))}
         </div>
         {teamRuns.length > 0 ? (
-          <ul className="mt-3 space-y-1.5">
-            {teamRuns.map((run) => (
-              <li key={`${run.season}-${run.team}`} className="flex items-center gap-3 text-sm">
-                <span className="font-display text-lg tracking-wide">{run.season}</span>
-                <span className="min-w-0 flex-1 truncate">{run.team}</span>
-                {run.pct != null ? (
-                  <span className="text-xs text-muted-foreground">{run.pct.toFixed(2)}%</span>
-                ) : null}
-                <Badge
-                  variant="outline"
-                  className={`w-12 shrink-0 justify-center ${
-                    run.position === 1 ? "border-primary/50 bg-primary/15 text-primary" : "border-border"
-                  }`}
+          <>
+            <div className="mt-3 grid grid-cols-[3.5rem_1fr_auto_auto] gap-x-2 text-[10px] uppercase tracking-wide text-muted-foreground sm:grid-cols-[4.5rem_1fr_auto_auto]">
+              <span>Season</span>
+              <span>Team</span>
+              <span className="text-right">Team</span>
+              <span className="text-right">Individual</span>
+            </div>
+            <ul className="mt-1 space-y-1.5">
+              {teamRuns.map((run) => (
+                <li
+                  key={`${run.season}-${run.team}`}
+                  className="grid grid-cols-[3.5rem_1fr_auto_auto] items-center gap-x-2 text-sm sm:grid-cols-[4.5rem_1fr_auto_auto]"
                 >
-                  {ordinal(run.position)}
-                </Badge>
-              </li>
-            ))}
-          </ul>
+                  <Link
+                    to="/season/$season"
+                    params={{ season: run.slug }}
+                    className="font-display text-lg tracking-wide text-primary underline-offset-4 hover:underline"
+                  >
+                    {run.season}
+                  </Link>
+                  <span className="min-w-0 truncate">{run.team}</span>
+                  <span className="flex items-center justify-end gap-1.5">
+                    <span className="w-14 text-right text-xs text-muted-foreground">
+                      {run.pct != null ? `${run.pct.toFixed(2)}%` : "—"}
+                    </span>
+                    <Badge
+                      variant="outline"
+                      className={`w-11 shrink-0 justify-center ${
+                        run.position === 1 ? "border-primary/50 bg-primary/15 text-primary" : "border-border"
+                      }`}
+                    >
+                      {ordinal(run.position)}
+                    </Badge>
+                  </span>
+                  <span className="flex items-center justify-end gap-1.5">
+                    <span className="w-14 text-right text-xs text-muted-foreground">
+                      {run.myPct != null ? `${run.myPct.toFixed(2)}%` : "—"}
+                    </span>
+                    <Badge
+                      variant="outline"
+                      className={`w-11 shrink-0 justify-center ${
+                        run.myPosition === 1 ? "border-primary/50 bg-primary/15 text-primary" : "border-border"
+                      }`}
+                    >
+                      {ordinal(run.myPosition)}
+                    </Badge>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-muted-foreground">Tap a season for that year's full ladder.</p>
+          </>
         ) : (
           <p className="mt-2 text-xs text-muted-foreground">No team ladders recorded yet.</p>
         )}
@@ -428,7 +483,7 @@ function Punter() {
                     <span className="flex w-full items-center gap-3 pr-2 text-left">
                       <span className="font-display text-xl tracking-wide">{season.label}</span>
                       <span className="min-w-0 flex-1 truncate text-xs font-normal text-muted-foreground">
-                        {season.team ?? "Team not recorded"}
+                        {teamBySeasonSlug.get(seasonSlug(season.label)) ?? season.team ?? "Team not recorded"}
                       </span>
                       <span className="text-sm text-success">{money(season.amount)}</span>
                       <span className="w-14 text-right text-xs font-normal text-muted-foreground">
@@ -486,49 +541,6 @@ function Punter() {
         <p className="mt-2 text-xs text-muted-foreground">Tap a season for the full rundown.</p>
       </Section>
 
-      <Section title="Winning bets" icon={<DollarSign className="size-4 text-success" />}>
-        {betsBySeason.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No winning bets logged yet.</p>
-        ) : (
-          <Accordion type="multiple" className="w-full">
-            {betsBySeason.map(([season, bets]) => (
-              <AccordionItem key={season} value={String(season)}>
-                <AccordionTrigger className="gap-3">
-                  <span className="flex w-full items-baseline justify-between gap-3 pr-2">
-                    <span className="font-display text-lg tracking-wide">{seasonLabel(season)}</span>
-                    <span className="text-xs font-normal text-muted-foreground">
-                      {bets.length} wins ·{" "}
-                      {money(bets.reduce((sum, bet) => sum + Number(bet.amount), 0))}
-                    </span>
-                  </span>
-                </AccordionTrigger>
-                <AccordionContent>
-                  <ul className="space-y-1.5">
-                    {bets.map((bet) => (
-                      <li key={bet.id} className="flex items-start justify-between gap-3 text-sm">
-                        <span>
-                          {bet.description}
-                          {bet.bet_date ? (
-                            <span className="text-muted-foreground">
-                              {" "}
-                              ·{" "}
-                              {new Date(bet.bet_date).toLocaleDateString("en-AU", {
-                                day: "numeric",
-                                month: "short",
-                              })}
-                            </span>
-                          ) : null}
-                        </span>
-                        <span className="shrink-0 text-success">{money(bet.amount)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        )}
-      </Section>
 
       <Section title="Side bets" icon={<Dice5 className="size-4 text-accent" />}>
         {sideBetHonours.length === 0 ? (
