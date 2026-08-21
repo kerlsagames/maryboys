@@ -40,6 +40,7 @@ Rules:
 - Pick the next scheduled occurrence at or after the current time given.
 - For a multi with several legs, use the LATEST leg's start time.
 - Racing: the event name usually contains a track/venue (e.g. Flemington, Randwick, Sandown, Eagle Farm) and often a race number. Work out when the next meeting at that track is on — most Australian metro meetings start early afternoon local time, and a numbered race is roughly 30 minutes after the previous one from about 12:30pm (so R1 ~12:30pm, R4 ~2:00pm, R7 ~3:30pm). Twilight/night meetings and greyhound/harness meetings run from late afternoon into the evening. For a two-horse multi across different tracks, use the later race.
+- AFL and NRL home-and-away rounds are played Thursday night to Sunday evening (occasionally Monday night). Never return a Monday–Wednesday daytime start for an AFL/NRL match — work out which round the named teams meet in and use that weekend.
 - Australian fixtures are in Australia/Melbourne local time; include the offset.
 - If you truly cannot work it out, return {"event_start": null}. Never guess a date more than a year out.`,
           },

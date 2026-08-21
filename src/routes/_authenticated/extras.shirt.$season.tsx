@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft, Crown, Shirt, Trophy, Vote } from "lucide-react";
+import { Crown, Shirt, Trophy, Vote } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
+import { ExtrasPage } from "@/components/ExtrasPage";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -81,20 +82,21 @@ function ShirtAwardPage() {
   const winner = season.votes[0];
 
   return (
-    <AppShell title={`${season.label} Shirt award`}>
+    <ExtrasPage
+      skin="newsprint"
+      shellTitle={`${season.label} Shirt award`}
+      title={season.title}
+      kicker={`${season.label} · The Kerlsbrokes Gazette`}
+      blurb={season.blurb}
+      decoration={
+        <Shirt className="pointer-events-none absolute -right-6 top-4 size-40 rotate-12 text-black/[0.06]" />
+      }
+    >
       <div className="space-y-5">
-        <Link
-          to="/extras"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-3.5" /> Extras
-        </Link>
-
-        <header className="relative overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/25 via-primary/10 to-accent/20 p-5">
-          <Shirt className="pointer-events-none absolute -right-3 -top-3 size-24 rotate-12 text-primary/20" />
-          <h1 className="font-display text-2xl tracking-wide">{season.title}</h1>
-          <p className="mt-1 max-w-md text-sm text-muted-foreground">{season.blurb}</p>
+        <header className="paper extras-shimmer relative overflow-hidden rounded-sm border-2 border-double p-5">
+          <p className="skin-sub text-[10px] uppercase tracking-[0.3em]">Late edition · nominations</p>
           <div className="mt-3 flex flex-wrap gap-2">
+
             <Badge variant="secondary">{real.length} nominations</Badge>
             {topDog ? (
               <Badge variant="secondary">
@@ -280,6 +282,6 @@ function ShirtAwardPage() {
           ))}
         </div>
       </div>
-    </AppShell>
+    </ExtrasPage>
   );
 }

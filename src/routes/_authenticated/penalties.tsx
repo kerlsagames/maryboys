@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { money, teamStyle } from "@/lib/club";
-import { HISTORICAL_PENALTY_TALLIES, PENALTIES_2023 } from "@/lib/historicalPenalties";
+import { ALL_PENALTY_SEASONS, ALL_TIME_PENALTIES, PENALTIES_2023 } from "@/lib/historicalPenalties";
 
 /** The month the club started logging bets in the app — penalties count from here. */
 const TRACKING_FROM = { year: 2026, month: 8 };
@@ -245,7 +245,7 @@ function Penalties() {
                       {leader ? <Crown className="size-4 text-danger-ink" /> : null}
                       {supersCount > 0 ? (
                         <span className="rounded-full border border-danger-ink/60 bg-destructive/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-danger-ink">
-                          ⚡ Super{supersCount > 1 ? ` ×${supersCount}` : ""}
+                          ⚡ Super ×{supersCount}
                         </span>
                       ) : null}
                     </span>
@@ -405,51 +405,58 @@ function Penalties() {
         </section>
       ) : null}
 
-      <div className="mt-5 space-y-2">
-        {rows.map((row) => (
-          <article key={row.member_key} className="rounded-xl border border-border bg-card p-3">
-            <div className="flex items-center justify-between gap-3">
-              <p className="font-display text-xl tracking-wide">{row.display_name}</p>
-              <span
-                className={`rounded-lg border px-3 py-1 text-sm font-semibold ${
-                  row.penalties > 0
-                    ? "border-danger-ink/50 bg-destructive/20 text-danger-ink"
-                    : "border-success/50 bg-success/15 text-success"
-                }`}
-              >
-                {row.penalties} {row.penalties === 1 ? "penalty" : "penalties"}
-                {row.owing > 0 ? ` · ${money(row.owing)} short` : ""}
-              </span>
-            </div>
-            <div className="mt-3 flex gap-1 overflow-x-auto pb-1">
-              {[...row.perMonth].reverse().map((month) => (
-                <div
-                  key={`${month.year}-${month.month}`}
-                  className={`min-w-[64px] shrink-0 rounded-md border px-1.5 py-1 text-center ${
-                    month.penalty
-                      ? "border-destructive/40 bg-destructive/10"
-                      : month.closed
-                        ? "border-success/30 bg-success/5"
-                        : "border-border bg-background"
-                  }`}
-                >
-                  <p className="text-[10px] text-muted-foreground">
-                    {new Date(month.year, month.month - 1, 1).toLocaleDateString("en-AU", { month: "short" })}
-                  </p>
-                  <p className="text-[11px] font-medium">{money(month.spent)}</p>
-                </div>
-              ))}
-            </div>
-          </article>
-        ))}
-      </div>
         </TabsContent>
         <TabsContent value="history" className="mt-4 space-y-5">
           <section>
+            <h2 className="font-display text-2xl tracking-wide">All-time penalty leaderboard</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Every recorded penalty from 2013–14 to 2023 added together.
+            </p>
+            <ol className="mt-3 overflow-hidden rounded-xl border border-border bg-card">
+              {ALL_TIME_PENALTIES.map((row, index) => {
+                const top = ALL_TIME_PENALTIES[0]?.count ?? 1;
+                return (
+                  <li
+                    key={row.member}
+                    className={`relative flex items-center gap-3 border-b border-border/60 px-3 py-2.5 last:border-b-0 ${
+                      index === 0 ? "bg-destructive/10" : ""
+                    }`}
+                  >
+                    <span
+                      className={`flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                        index === 0 ? "bg-danger-ink text-background" : "bg-muted text-foreground"
+                      }`}
+                    >
+                      {index + 1}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 font-display text-lg tracking-wide">
+                        {row.member}
+                        {index === 0 ? <Crown className="size-4 text-danger-ink" /> : null}
+                      </span>
+                      <span className="mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                        <span
+                          className="block h-full rounded-full bg-danger-ink"
+                          style={{ width: `${Math.max((row.count / Math.max(top, 1)) * 100, row.count > 0 ? 8 : 2)}%` }}
+                        />
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <strong className="font-display text-xl tracking-wide text-danger-ink">{row.count}</strong>
+                      <span className="block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                        {row.seasons} {row.seasons === 1 ? "season" : "seasons"}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+          <section>
             <h2 className="font-display text-2xl tracking-wide">Season tallies</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Recorded penalties from 2013–14 to 2021–22.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Recorded penalties from 2013–14 through to 2023.</p>
             <div className="mt-3 space-y-3">
-              {HISTORICAL_PENALTY_TALLIES.map((season) => {
+              {ALL_PENALTY_SEASONS.map((season) => {
                 const ranked = Object.entries(season.counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
                 const total = ranked.reduce((sum, [, count]) => sum + count, 0);
                 return (
