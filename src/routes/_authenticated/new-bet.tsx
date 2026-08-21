@@ -248,7 +248,7 @@ function NewBet() {
 
       {slip ? (
         <section className="mt-5 rounded-xl border border-border bg-card p-5">
-          <h2 className="font-display text-2xl tracking-wide">3. Confirm the bet</h2>
+          <h2 className="font-display text-2xl tracking-wide">Confirm the bet</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Read straight off your slip and locked in — nobody can edit these numbers.
           </p>
