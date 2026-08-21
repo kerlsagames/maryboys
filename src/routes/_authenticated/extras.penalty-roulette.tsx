@@ -45,8 +45,9 @@ function PenaltyRoulette() {
     const deck = trip.penalties;
     const final = deck[Math.floor(Math.random() * deck.length)]!;
     let delay = 0;
-    let gap = 55;
-    const steps = 26;
+    let gap = 45;
+    const steps = 18;
+
 
     for (let i = 0; i < steps; i += 1) {
       const isLast = i === steps - 1;
