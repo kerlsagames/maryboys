@@ -48,7 +48,7 @@ function SmilesPage() {
         .from(BUCKET)
         .createSignedUrls(files.map((f) => f.name), 60 * 60);
       return (signed.data ?? [])
-        .filter((s) => s.signedUrl)
+        .filter((s): s is { signedUrl: string; path: string | null; error: string | null } => Boolean(s.signedUrl))
         .map((s) => ({
           url: s.signedUrl,
           name: s.path ?? "upload",
@@ -71,9 +71,9 @@ function SmilesPage() {
     for (const file of Array.from(files)) {
       const ext = file.name.split(".").pop() ?? "jpg";
       const path = `${crypto.randomUUID()}.${ext}`;
-      const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
-        contentType: file.type || undefined,
-      });
+      const { error } = await supabase.storage
+        .from(BUCKET)
+        .upload(path, file, file.type ? { contentType: file.type } : undefined);
       if (error) {
         toast.error(`Couldn't add ${file.name}`);
       } else {
