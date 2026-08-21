@@ -75,7 +75,7 @@ If full automatic sync ever matters more than staying on Ladbrokes, Betfair is t
 1. Cloud setup, auth, member profiles, roles, app shell and navigation.
 2. Bet capture: Place Bet link, screenshot upload, AI slip reading, confirm screen.
 3. Live and past bet feeds.
-4. Settlement + leaderboard.
+4. Settlement: auto-grading job + results feed, admin queue and overrides, leaderboard.
 5. $40 budget tracking and reminders.
 6. Chat.
 7. History tab and CSV import.
