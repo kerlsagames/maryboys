@@ -105,7 +105,7 @@ function Payments() {
         amount: value,
         paid_on: paidOn,
         note: note.trim() || null,
-        recorded_by: profile.data?.id ?? null,
+        recorded_by: profile?.id ?? null,
       });
       if (error) throw error;
       await queryClient.invalidateQueries({ queryKey: ["club-payments"] });

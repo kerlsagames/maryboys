@@ -21,6 +21,7 @@ import { Route as AuthenticatedLeaderboardRouteImport } from './routes/_authenti
 import { Route as AuthenticatedLiveRouteImport } from './routes/_authenticated/live'
 import { Route as AuthenticatedLosingBetsRouteImport } from './routes/_authenticated/losing-bets'
 import { Route as AuthenticatedNewBetRouteImport } from './routes/_authenticated/new-bet'
+import { Route as AuthenticatedPaymentsRouteImport } from './routes/_authenticated/payments'
 import { Route as AuthenticatedPenaltiesRouteImport } from './routes/_authenticated/penalties'
 import { Route as AuthenticatedRecentWinsRouteImport } from './routes/_authenticated/recent-wins'
 import { Route as AuthenticatedSideBetsRouteImport } from './routes/_authenticated/side-bets'
@@ -92,6 +93,11 @@ const AuthenticatedNewBetRoute = AuthenticatedNewBetRouteImport.update({
   path: '/new-bet',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPaymentsRoute = AuthenticatedPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPenaltiesRoute = AuthenticatedPenaltiesRouteImport.update({
   id: '/penalties',
   path: '/penalties',
@@ -160,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/live': typeof AuthenticatedLiveRoute
   '/losing-bets': typeof AuthenticatedLosingBetsRoute
   '/new-bet': typeof AuthenticatedNewBetRoute
+  '/payments': typeof AuthenticatedPaymentsRoute
   '/penalties': typeof AuthenticatedPenaltiesRoute
   '/recent-wins': typeof AuthenticatedRecentWinsRoute
   '/side-bets': typeof AuthenticatedSideBetsRoute
@@ -183,6 +190,7 @@ export interface FileRoutesByTo {
   '/live': typeof AuthenticatedLiveRoute
   '/losing-bets': typeof AuthenticatedLosingBetsRoute
   '/new-bet': typeof AuthenticatedNewBetRoute
+  '/payments': typeof AuthenticatedPaymentsRoute
   '/penalties': typeof AuthenticatedPenaltiesRoute
   '/recent-wins': typeof AuthenticatedRecentWinsRoute
   '/side-bets': typeof AuthenticatedSideBetsRoute
@@ -208,6 +216,7 @@ export interface FileRoutesById {
   '/_authenticated/live': typeof AuthenticatedLiveRoute
   '/_authenticated/losing-bets': typeof AuthenticatedLosingBetsRoute
   '/_authenticated/new-bet': typeof AuthenticatedNewBetRoute
+  '/_authenticated/payments': typeof AuthenticatedPaymentsRoute
   '/_authenticated/penalties': typeof AuthenticatedPenaltiesRoute
   '/_authenticated/recent-wins': typeof AuthenticatedRecentWinsRoute
   '/_authenticated/side-bets': typeof AuthenticatedSideBetsRoute
@@ -233,6 +242,7 @@ export interface FileRouteTypes {
     | '/live'
     | '/losing-bets'
     | '/new-bet'
+    | '/payments'
     | '/penalties'
     | '/recent-wins'
     | '/side-bets'
@@ -256,6 +266,7 @@ export interface FileRouteTypes {
     | '/live'
     | '/losing-bets'
     | '/new-bet'
+    | '/payments'
     | '/penalties'
     | '/recent-wins'
     | '/side-bets'
@@ -280,6 +291,7 @@ export interface FileRouteTypes {
     | '/_authenticated/live'
     | '/_authenticated/losing-bets'
     | '/_authenticated/new-bet'
+    | '/_authenticated/payments'
     | '/_authenticated/penalties'
     | '/_authenticated/recent-wins'
     | '/_authenticated/side-bets'
@@ -387,6 +399,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNewBetRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/payments': {
+      id: '/_authenticated/payments'
+      path: '/payments'
+      fullPath: '/payments'
+      preLoaderRoute: typeof AuthenticatedPaymentsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/penalties': {
       id: '/_authenticated/penalties'
       path: '/penalties'
@@ -470,6 +489,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLiveRoute: typeof AuthenticatedLiveRoute
   AuthenticatedLosingBetsRoute: typeof AuthenticatedLosingBetsRoute
   AuthenticatedNewBetRoute: typeof AuthenticatedNewBetRoute
+  AuthenticatedPaymentsRoute: typeof AuthenticatedPaymentsRoute
   AuthenticatedPenaltiesRoute: typeof AuthenticatedPenaltiesRoute
   AuthenticatedRecentWinsRoute: typeof AuthenticatedRecentWinsRoute
   AuthenticatedSideBetsRoute: typeof AuthenticatedSideBetsRoute
@@ -489,6 +509,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLiveRoute: AuthenticatedLiveRoute,
   AuthenticatedLosingBetsRoute: AuthenticatedLosingBetsRoute,
   AuthenticatedNewBetRoute: AuthenticatedNewBetRoute,
+  AuthenticatedPaymentsRoute: AuthenticatedPaymentsRoute,
   AuthenticatedPenaltiesRoute: AuthenticatedPenaltiesRoute,
   AuthenticatedRecentWinsRoute: AuthenticatedRecentWinsRoute,
   AuthenticatedSideBetsRoute: AuthenticatedSideBetsRoute,
