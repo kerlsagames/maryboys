@@ -138,6 +138,11 @@ function Punter() {
     return counts;
   }, [seasons]);
 
+  const spoonCount = useMemo(
+    () => (honours.data ?? []).filter((season) => season.hall_of_shame_member === name).length,
+    [honours.data, name],
+  );
+
   const trophies = useMemo(() => {
     if (!name) return [];
     const list: { season: string; label: string; icon: "cup" | "shame" | "money" | "star" | "shirt" | "flame" }[] = [];
@@ -203,8 +208,7 @@ function Punter() {
     const biggest = bets.reduce((best, bet) => (Number(bet.amount) > Number(best.amount) ? bet : best), bets[0]!);
     const sports = new Map<string, { wins: number; collected: number }>();
     for (const bet of bets) {
-      const label = bet.description.split(/[-–,]/)[0]!.trim();
-      const key = label.length > 0 && label.length < 24 ? label : "Other";
+      const key = sportOf(bet.description);
       const entry = sports.get(key) ?? { wins: 0, collected: 0 };
       entry.wins += 1;
       entry.collected += Number(bet.amount);
@@ -334,8 +338,8 @@ function Punter() {
           Individual finishes
         </p>
         <div className="grid grid-cols-4 gap-2">
-          {placings.map((count, index) => (
-            <PlacingCard key={index} index={index} count={count} />
+          {[placings[0] ?? 0, placings[1] ?? 0, placings[2] ?? 0, spoonCount].map((count, index) => (
+            <PlacingCard key={index} index={index} count={count} label={index === 3 ? "Spoons" : undefined} />
           ))}
         </div>
       </section>
@@ -585,6 +589,33 @@ function yearForLabel(label: string) {
   return Number(label);
 }
 
+/** Groups bet descriptions into one sport bucket, so "NBA multi" and "3 NBA" both count as NBA. */
+const SPORT_PATTERNS: [RegExp, string][] = [
+  [/\bnba\b|basketball|nbl\b/i, "NBA / Basketball"],
+  [/\bafl\b|brownlow|footy|aussie rules/i, "AFL"],
+  [/\bnrl\b|rugby|league\b.*(nrl)?/i, "NRL / Rugby"],
+  [/\bnfl\b|super bowl|superbowl|american football/i, "NFL"],
+  [/\bmlb\b|baseball/i, "MLB / Baseball"],
+  [/\bnhl\b|ice hockey/i, "NHL"],
+  [/horse|race\b|racing|gallop|melbourne cup|trots|greyhound|dogs\b/i, "Racing"],
+  [/tennis|atp\b|wta\b|open\b.*(tennis)?|wimbledon/i, "Tennis"],
+  [/golf|pga|masters\b/i, "Golf"],
+  [/cricket|bbl\b|ipl\b|test\b|t20/i, "Cricket"],
+  [/soccer|epl\b|premier league|a-league|champions league|uefa|fifa|world cup/i, "Soccer"],
+  [/ufc|mma|boxing|fight/i, "Combat sports"],
+  [/esport|csgo|cs:go|dota|league of legends|lol\b|valorant/i, "Esports"],
+  [/darts/i, "Darts"],
+  [/politic|election|novelty|survivor|bachelor/i, "Novelty"],
+];
+
+function sportOf(description: string) {
+  for (const [pattern, label] of SPORT_PATTERNS) {
+    if (pattern.test(description)) return label;
+  }
+  const first = description.split(/[-–,]/)[0]!.trim();
+  return first.length > 0 && first.length < 24 ? first : "Other";
+}
+
 function ordinal(position: number) {
   if (position <= 0) return "—";
   const suffix = position % 10 === 1 && position !== 11 ? "st" : position % 10 === 2 && position !== 12 ? "nd" : position % 10 === 3 && position !== 13 ? "rd" : "th";
@@ -599,12 +630,12 @@ const PLACING_STYLES = [
   { card: "border-border bg-card", medal: "text-muted-foreground" },
 ] as const;
 
-function PlacingCard({ index, count }: { index: number; count: number }) {
+function PlacingCard({ index, count, label }: { index: number; count: number; label?: string | undefined }) {
   const tone = PLACING_STYLES[index] ?? PLACING_STYLES[3];
   return (
     <div className={`rounded-2xl border p-3 text-center ${tone.card}`}>
       <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-        {PLACING_LABELS[index]}
+        {label ?? PLACING_LABELS[index]}
       </p>
       <Medal className={`mx-auto mt-1 size-5 ${tone.medal}`} />
       <p className="mt-1 font-display text-3xl leading-none">{count}</p>
