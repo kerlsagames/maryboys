@@ -356,7 +356,7 @@ export async function findFixtureStart(bet: FixtureInput): Promise<FixtureHit | 
   for (const team of teams) {
     // Australian clubs are usually listed with their full name ("Carlton Football Club"),
     // so try a few spellings before giving up on a leg.
-    const variants = [team, `${team} Football Club`, `${team} FC`, AFL_ALIASES[normalise(team)] ?? ""].filter(Boolean);
+    const variants = [team, aliasFor(team, hint), `${team} Football Club`, `${team} FC`].filter(Boolean);
     let match: Record<string, string> | undefined;
     for (const variant of variants) {
       const search = await getJson(
