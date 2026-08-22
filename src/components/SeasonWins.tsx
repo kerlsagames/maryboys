@@ -11,6 +11,8 @@ export function SeasonWins() {
   const roster = useRoster();
   const totals = useSeasonTotals();
   const winners = useWinningBets();
+  const [openBet, setOpenBet] = useState<string | null>(null);
+
 
   const perMember = useMemo(() => {
     return (roster.data ?? [])
