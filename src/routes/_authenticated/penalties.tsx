@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Crown, Gavel, Loader2, Trash2, TriangleAlert } from "lucide-react";
+import { Crown, Gavel, Loader2, ScrollText, Trash2, TriangleAlert } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { useBets, useClubSettings, useMembers } from "@/hooks/useClubData";
@@ -139,6 +139,21 @@ function Penalties() {
         return { ...member, count: list.length, list };
       })
       .sort((a, b) => b.count - a.count || a.display_name.localeCompare(b.display_name));
+  }, [roster.data, supers.data]);
+
+  /** Flat, newest-first rundown of every penalty booked this season. */
+  const penaltyLog = useMemo(() => {
+    const nameByKey = new Map(
+      (roster.data ?? []).map((member) => [member.member_key, member] as const),
+    );
+    return (supers.data ?? []).map((penalty) => {
+      const member = nameByKey.get(penalty.member_key);
+      return {
+        ...penalty,
+        display_name: member?.display_name ?? penalty.member_key,
+        team: member?.team ?? "",
+      };
+    });
   }, [roster.data, supers.data]);
 
   const superTotal = superRows.reduce((sum, row) => sum + row.count, 0);
@@ -342,6 +357,53 @@ function Penalties() {
           })}
         </ol>
       </section>
+
+      <section className="mt-4 overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="flex items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
+          <p className="flex items-center gap-1.5 font-display text-xl tracking-wide">
+            <ScrollText className="size-4 text-primary" />
+            The rundown
+          </p>
+          <p className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+            Season {CURRENT_SEASON}
+          </p>
+        </div>
+        {penaltyLog.length === 0 ? (
+          <p className="px-4 py-4 text-sm text-muted-foreground">
+            Nothing on the book yet. Enjoy it while it lasts.
+          </p>
+        ) : (
+          <ul className="divide-y divide-border/60">
+            {penaltyLog.map((penalty) => {
+              const style = teamStyle(penalty.team);
+              return (
+                <li key={penalty.id} className="flex items-start gap-3 px-4 py-3">
+                  <span className="w-14 shrink-0 pt-0.5 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                    {new Date(`${penalty.occurred_on}T00:00:00`).toLocaleDateString("en-AU", {
+                      day: "numeric",
+                      month: "short",
+                    })}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={`font-display text-lg tracking-wide ${style.text}`}>
+                      {penalty.display_name}
+                    </span>
+                    {penalty.is_super ? (
+                      <span className="ml-1.5 rounded-full border border-danger-ink/60 bg-destructive/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-danger-ink">
+                        ⚡ Super
+                      </span>
+                    ) : null}
+                    <span className="block text-sm text-muted-foreground">
+                      {penalty.reason ?? "No reason given"}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
 
       {canSteward ? (
         <section className="mt-4">
