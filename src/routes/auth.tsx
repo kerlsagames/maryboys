@@ -94,6 +94,9 @@ function AuthPage() {
         </form>
 
         <p className="mt-6 text-xs text-muted-foreground">
+          Just having a look? Sign in with <span className="font-medium text-foreground">guest</span> / <span className="font-medium text-foreground">guest</span> — read-only, no betting.
+        </p>
+        <p className="mt-2 text-xs text-muted-foreground">
           Twelve accounts, already set up — there's no sign-up. Lost your password? Ask Kerls, Ash or Aram.
         </p>
       </div>
