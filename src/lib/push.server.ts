@@ -37,7 +37,7 @@ export async function pushToUsers(userIds: string[], alert: Alert): Promise<numb
       };
       try {
         const payload = await buildPushPayload(message, subscription, { subject, publicKey, privateKey });
-        const response = await fetch(device.endpoint, payload);
+        const response = await fetch(device.endpoint, payload as unknown as RequestInit);
         if (response.status === 404 || response.status === 410) dead.push(device.id);
         else if (response.ok) sent += 1;
       } catch {
@@ -58,12 +58,10 @@ export async function clubAudience(
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [{ data: profiles }, { data: preferences }] = await Promise.all([
     supabaseAdmin.from("profiles").select("id"),
-    supabaseAdmin.from("notification_preferences").select("user_id, " + kind),
+    supabaseAdmin.from("notification_preferences").select("*"),
   ]);
   const off = new Set(
-    (preferences ?? [])
-      .filter((row) => (row as Record<string, unknown>)[kind] === false)
-      .map((row) => (row as { user_id: string }).user_id),
+    (preferences ?? []).filter((row) => row[kind] === false).map((row) => row.user_id),
   );
   return (profiles ?? [])
     .map((profile) => profile.id)
