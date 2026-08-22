@@ -9,7 +9,7 @@ import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useMemberMap, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
-import { useAppOpens } from "@/hooks/useAppOpens";
+import { useAppOpens, formatTimeSpent } from "@/hooks/useAppOpens";
 import { formatKickoff, money, odds } from "@/lib/club";
 import { settleNow, sendBudgetReminders } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
@@ -311,9 +311,9 @@ function Admin() {
       </section>
 
       <section className="mb-8">
-        <h2 className="mb-1 font-display text-2xl tracking-wide">App opens</h2>
+        <h2 className="mb-1 font-display text-2xl tracking-wide">App usage</h2>
         <p className="mb-3 text-xs text-muted-foreground">
-          One count per time a Maryboy loads the app. Admins only — nobody else can see this.
+          Times logged in, total time spent and last login for each Maryboy. Admins only — nobody else can see this.
         </p>
         {opens.isLoading ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
@@ -324,17 +324,27 @@ function Admin() {
             {(opens.data ?? []).map((row, index) => (
               <li key={row.user_id} className="flex items-center gap-3 px-3 py-2.5">
                 <span className="w-5 font-display text-lg leading-none text-muted-foreground">{index + 1}</span>
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                  {map.get(row.user_id)?.display_name ?? "Member"}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{map.get(row.user_id)?.display_name ?? "Member"}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {formatTimeSpent(row.total_seconds)} in the app · last login{" "}
+                    {new Date(row.last_open_at).toLocaleString("en-AU", {
+                      day: "numeric",
+                      month: "short",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                </div>
+                <span className="w-16 text-right font-display text-xl leading-none text-primary">
+                  {row.opens}
+                  <span className="block text-[10px] font-sans tracking-wide text-muted-foreground">logins</span>
                 </span>
-                <span className="text-xs text-muted-foreground">
-                  last {new Date(row.last_open_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}
-                </span>
-                <span className="w-14 text-right font-display text-xl leading-none text-primary">{row.opens}</span>
               </li>
             ))}
           </ul>
         )}
+
         {(members.data ?? []).some((profile) => !(opens.data ?? []).some((row) => row.user_id === profile.id)) ? (
           <p className="mt-2 text-xs text-muted-foreground">
             Not opened since tracking started:{" "}

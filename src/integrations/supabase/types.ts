@@ -20,6 +20,7 @@ export type Database = {
           first_open_at: string
           last_open_at: string
           opens: number
+          total_seconds: number
           updated_at: string
           user_id: string
         }
@@ -28,6 +29,7 @@ export type Database = {
           first_open_at?: string
           last_open_at?: string
           opens?: number
+          total_seconds?: number
           updated_at?: string
           user_id: string
         }
@@ -36,6 +38,7 @@ export type Database = {
           first_open_at?: string
           last_open_at?: string
           opens?: number
+          total_seconds?: number
           updated_at?: string
           user_id?: string
         }
@@ -1035,7 +1038,8 @@ export type Database = {
         }
         Returns: boolean
       }
-      record_app_open: { Args: never; Returns: undefined }
+      record_app_open: { Args: never; Returns: number }
+      record_app_time: { Args: { _seconds: number }; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "member"
