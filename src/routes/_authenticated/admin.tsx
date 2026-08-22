@@ -44,6 +44,7 @@ function Admin() {
   const opens = useAppOpens(isAdmin);
   const season = new Date().getFullYear();
   const adjustments = useSpendAdjustments(season);
+  const seasonTotals = useSeasonTotals(season);
   const [bonusFor_, setBonusFor] = useState<string | null>(null);
 
 
