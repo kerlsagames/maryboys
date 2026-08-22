@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useMemberMap, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
 import { useAppOpens, formatTimeSpent } from "@/hooks/useAppOpens";
+import { useSpendAdjustments, adjustmentFor } from "@/hooks/useSpendAdjustments";
 import { formatKickoff, money, odds } from "@/lib/club";
 import { settleNow, sendBudgetReminders } from "@/lib/admin.functions";
 import { pushBetWon } from "@/lib/push.functions";
@@ -40,9 +41,9 @@ function Admin() {
   const [busy, setBusy] = useState<string | null>(null);
   const bonuses = useBonusCredits();
   const opens = useAppOpens(isAdmin);
-  const [bonusFor_, setBonusFor] = useState<string | null>(null);
-  const [spendFor, setSpendFor] = useState<string | null>(null);
   const season = new Date().getFullYear();
+  const adjustments = useSpendAdjustments(season);
+  const [bonusFor_, setBonusFor] = useState<string | null>(null);
 
 
   if (!isAdmin) {
@@ -188,6 +189,27 @@ function Admin() {
       toast.success("Bet deleted — it's off their spend.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Couldn't delete that bet.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** Set a punter's season spend outright — stored as an offset, no bets touched. */
+  async function setSpendTotal(userId: string, total: number, betTotal: number) {
+    setBusy(`spend-${userId}`);
+    try {
+      const amount = Number((total - betTotal).toFixed(2));
+      const { error } = await supabase
+        .from("spend_adjustments")
+        .upsert(
+          { user_id: userId, season_year: season, amount, created_by: userId },
+          { onConflict: "user_id,season_year" },
+        );
+      if (error) throw error;
+      await queryClient.invalidateQueries({ queryKey: ["spend-adjustments", season] });
+      toast.success(`Spend set to ${money(total)}.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't change that spend.");
     } finally {
       setBusy(null);
     }
