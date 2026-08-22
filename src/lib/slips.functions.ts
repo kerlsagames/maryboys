@@ -168,9 +168,12 @@ export const extractBetSlip = createServerFn({ method: "POST" })
 
     let eventStart = str(parsed["event_start"]);
 
-    // Always get a second opinion on the start time from the stronger model reading the
-    // same images — the fast model flips am/pm and sometimes grabs a finish time.
-    const verified = await verifyEventStart(apiKey, images, base, eventStart);
+    // Second opinion on the start time and the real fixture draw, both at once — these
+    // used to run one after the other and doubled the wait on every scan.
+    const [verified, fixture] = await Promise.all([
+      verifyEventStart(apiKey, images, base, eventStart),
+      findFixtureStart(base),
+    ]);
     if (verified?.iso) {
       const first = eventStart ? new Date(eventStart).getTime() : NaN;
       const second = new Date(verified.iso).getTime();
@@ -190,8 +193,8 @@ export const extractBetSlip = createServerFn({ method: "POST" })
       }
     }
 
-    // The draw beats any reading of the slip: look the actual fixture up and trust it.
-    const fixture = await findFixtureStart(base);
+    // The draw beats any reading of the slip: trust the looked-up fixture.
+
     if (fixture) {
       const current = eventStart ? new Date(eventStart).getTime() : NaN;
       const real = new Date(fixture.iso).getTime();
