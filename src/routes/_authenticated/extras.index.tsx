@@ -1,9 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Boxes, Brain, CloudRain, Dice5, Images, Palmtree, PartyPopper, ScrollText, Shirt, Smile, Sparkles, Tags } from "lucide-react";
 
 import { ExtrasPage } from "@/components/ExtrasPage";
 import { SHIRT_SEASONS } from "@/lib/shirtAwards";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+/** Guests get a look at these; everything else in Extras is members only. */
+const GUEST_ALLOWED = new Set([
+  "/extras/fun-facts",
+  "/side-bets",
+  "/extras/penalty-roulette",
+  "/extras/figurines",
+  "/extras/gallery",
+]);
 
 export const Route = createFileRoute("/_authenticated/extras/")({
   head: () => ({
@@ -65,6 +84,8 @@ const TAGLINES = [
 
 function ExtrasIndex() {
   const [spin, setSpin] = useState(0);
+  const { isGuest } = useAuth();
+  const [blocked, setBlocked] = useState<string | null>(null);
 
   const tiles: Tile[] = [
     {
@@ -185,13 +206,20 @@ function ExtrasIndex() {
         {tiles.map((tile) => {
           const hue = HUE[tile.hue];
           const Icon = tile.icon;
+          const locked = isGuest && !GUEST_ALLOWED.has(tile.to);
+          const className = `group relative overflow-hidden rounded-3xl border bg-party-card p-3.5 text-left transition-all sm:p-5 duration-300 hover:-translate-y-1.5 hover:rotate-[-0.6deg] hover:shadow-2xl ${hue.border} ${locked ? "opacity-70" : ""}`;
+          const Wrapper = ({ children }: { children: ReactNode }) =>
+            locked ? (
+              <button type="button" onClick={() => setBlocked(tile.title)} className={className}>
+                {children}
+              </button>
+            ) : (
+              <Link to={tile.to} params={tile.params as never} className={className}>
+                {children}
+              </Link>
+            );
           return (
-            <Link
-              key={tile.title}
-              to={tile.to}
-              params={tile.params as never}
-              className={`group relative overflow-hidden rounded-3xl border bg-party-card p-3.5 transition-all sm:p-5 duration-300 hover:-translate-y-1.5 hover:rotate-[-0.6deg] hover:shadow-2xl ${hue.border}`}
-            >
+            <Wrapper key={tile.title}>
               <span className={`absolute inset-x-0 top-0 h-1.5 ${hue.bar}`} />
               <span
                 className={`pointer-events-none absolute -bottom-10 -right-10 size-32 rounded-full opacity-50 blur-2xl transition-opacity group-hover:opacity-100 ${hue.glow}`}
@@ -204,10 +232,24 @@ function ExtrasIndex() {
               <p className={`mt-3 text-[10px] font-bold uppercase tracking-[0.16em] sm:mt-4 sm:text-[11px] ${hue.text}`}>
                 {tile.cta} →
               </p>
-            </Link>
+            </Wrapper>
           );
         })}
       </div>
+
+      <AlertDialog open={blocked !== null} onOpenChange={(open) => !open && setBlocked(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Members only</AlertDialogTitle>
+            <AlertDialogDescription>
+              Guests are not allowed access to this page{blocked ? ` (${blocked})` : ""}.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setBlocked(null)}>Fair enough</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <p className="mt-6 text-center text-[11px] uppercase tracking-[0.24em] text-party-ink/50">
         Maryboys · off the record
