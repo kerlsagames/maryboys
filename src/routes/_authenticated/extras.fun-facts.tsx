@@ -6,6 +6,8 @@ import { ExtrasPage } from "@/components/ExtrasPage";
 import { useRoster } from "@/hooks/useSeasonData";
 import { useMemberWinningBets } from "@/hooks/useHistoryData";
 import { buildFunFacts } from "@/lib/funFacts";
+import { buildLiveFacts } from "@/lib/liveFacts";
+import { useBets, useMembers } from "@/hooks/useClubData";
 
 export const Route = createFileRoute("/_authenticated/extras/fun-facts")({
   head: () => ({
@@ -41,6 +43,8 @@ const TONE: Record<"good" | "bad" | "odd", string> = {
 function FunFactsPage() {
   const wins = useMemberWinningBets(undefined);
   const roster = useRoster();
+  const bets = useBets();
+  const profiles = useMembers();
   const [seed, setSeed] = useState(0);
   const [spotlight, setSpotlight] = useState<number | null>(null);
 
@@ -49,7 +53,16 @@ function FunFactsPage() {
     return (key: string) => map.get(key) ?? key;
   }, [roster.data]);
 
-  const facts = useMemo(() => buildFunFacts(wins.data ?? [], nameFor), [wins.data, nameFor]);
+  /** Live bets know about losses, so those facts are built separately and merged in. */
+  const nameForUser = useMemo(() => {
+    const map = new Map((profiles.data ?? []).map((row) => [row.id, row.display_name]));
+    return (userId: string) => map.get(userId) ?? "A Maryboy";
+  }, [profiles.data]);
+
+  const facts = useMemo(
+    () => [...buildLiveFacts(bets.data ?? [], nameForUser), ...buildFunFacts(wins.data ?? [], nameFor)],
+    [bets.data, nameForUser, wins.data, nameFor],
+  );
 
   const ordered = useMemo(() => {
     if (seed === 0) return facts;
@@ -80,7 +93,7 @@ function FunFactsPage() {
       shellTitle="Fun facts"
       title="Fun facts"
       kicker="Statistically indefensible"
-      blurb="Every number below is worked out live off the club's full winning-bet history. Nobody typed these in."
+      blurb="Every number below is worked out live off the club's books — the full winning-bet history, plus every win and loss logged in the app. Nobody typed these in."
       decoration={<Brain className="pointer-events-none absolute -right-6 top-2 size-36 opacity-10" />}
     >
       {wins.isLoading ? (
