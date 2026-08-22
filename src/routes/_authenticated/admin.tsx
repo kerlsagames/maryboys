@@ -619,45 +619,50 @@ function toLocalInput(iso: string | null) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-/** One bet in the manual-override list: edit the stake or bin the bet. */
-function SpendRow({
-  selection,
-  placedAt,
-  stake,
-  savingStake,
-  deleting,
+/** One punter in the spend list: type their season total and save it. */
+function SpendTotalRow({
+  name,
+  total,
+  saving,
   onSave,
-  onDelete,
 }: {
-  selection: string;
-  placedAt: string;
-  stake: number;
-  savingStake: boolean;
-  deleting: boolean;
-  onSave: (stake: number) => void;
-  onDelete: () => void;
+  name: string;
+  total: number;
+  saving: boolean;
+  onSave: (total: number) => void;
 }) {
-  const [value, setValue] = useState(String(stake));
-  const changed = Number(value) !== stake && Number(value) >= 0 && value.trim() !== "";
+  const [value, setValue] = useState(String(total));
+  const [editing, setEditing] = useState(false);
+  const parsed = Number(value);
+  const changed = editing && value.trim() !== "" && Number.isFinite(parsed) && parsed >= 0 && parsed !== total;
 
   return (
-    <li className="rounded-lg border border-border/70 bg-background p-2.5">
-      <p className="truncate text-sm font-medium">{selection}</p>
-      <p className="text-xs text-muted-foreground">
-        {new Date(placedAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })} ·{" "}
-        {money(stake)} staked
-      </p>
-      <div className="mt-2 flex items-end gap-2">
-        <div className="flex-1">
-          <AdminField label="Stake ($)" type="number" value={value} onChange={setValue} />
-        </div>
-        <Button size="sm" disabled={!changed || savingStake} onClick={() => onSave(Number(value))}>
-          {savingStake ? <Loader2 className="size-4 animate-spin" /> : "Save"}
-        </Button>
-        <Button size="sm" variant="destructive" disabled={deleting} onClick={onDelete}>
-          {deleting ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
-        </Button>
+    <div className="flex items-center gap-2 rounded-xl border border-border bg-card p-3">
+      <p className="min-w-0 flex-1 truncate font-medium">{name}</p>
+      <div className="flex items-center gap-1">
+        <span className="text-sm text-muted-foreground">$</span>
+        <Input
+          type="number"
+          inputMode="decimal"
+          className="h-9 w-24 text-right"
+          value={editing ? value : String(total)}
+          onFocus={() => {
+            setValue(String(total));
+            setEditing(true);
+          }}
+          onChange={(event) => setValue(event.target.value)}
+        />
       </div>
-    </li>
+      <Button
+        size="sm"
+        disabled={!changed || saving}
+        onClick={() => {
+          onSave(parsed);
+          setEditing(false);
+        }}
+      >
+        {saving ? <Loader2 className="size-4 animate-spin" /> : "Save"}
+      </Button>
+    </div>
   );
 }
