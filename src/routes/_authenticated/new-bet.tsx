@@ -54,6 +54,8 @@ function NewBet() {
   const [issue, setIssue] = useState("");
   /** Blank = bet went on today. Set it for an old slip so it hits the right month. */
   const [placedOn, setPlacedOn] = useState("");
+  /** Admin escape hatch for slips that were legitimately on before the kitty was tracked. */
+  const [overrideKitty, setOverrideKitty] = useState(false);
 
   const bonuses = useBonusCredits();
   const allowance = Number(settings.data?.monthly_allowance ?? 40) + bonusFor(bonuses.data, userId);
@@ -154,7 +156,7 @@ function NewBet() {
       toast.error("The slip is missing the stake, odds or selection — send it to the admin instead.");
       return;
     }
-    if (countsThisMonth && stake > left) {
+    if (countsThisMonth && stake > left && !(isAdmin && overrideKitty)) {
       toast.error(`That's over the monthly kitty — ${money(left)} left.`);
       return;
     }
@@ -358,6 +360,20 @@ function NewBet() {
             </ul>
           ) : null}
 
+          {isAdmin && countsThisMonth && Number(slip.stake ?? 0) > left ? (
+            <label className="mt-4 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+              <input
+                type="checkbox"
+                checked={overrideKitty}
+                onChange={(event) => setOverrideKitty(event.target.checked)}
+                className="mt-0.5 size-4 accent-current"
+              />
+              <span>
+                Admin override — log it even though it's over{" "}
+                {onBehalf ? `${onBehalf.display_name}'s` : "the"} {money(left)} left this month.
+              </span>
+            </label>
+          ) : null}
 
           <Button className="mt-4 w-full" disabled={saving} onClick={() => void confirm()}>
             {saving ? "Saving…" : "That's right — log this bet"}
