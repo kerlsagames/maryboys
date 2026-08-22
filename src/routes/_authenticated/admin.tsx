@@ -385,19 +385,21 @@ function Admin() {
             const tallied = (seasonTotals.data ?? []).find(
               (row) => profile.member_key && row.member_key === profile.member_key,
             );
-            const betTotal = tallied
+            const appBetTotal = seasonBets
+              .filter((bet) => bet.user_id === profile.id)
+              .reduce((sum, bet) => sum + Number(bet.stake), 0);
+            const total = tallied
               ? Number(tallied.total_staked)
-              : seasonBets
-                  .filter((bet) => bet.user_id === profile.id)
-                  .reduce((sum, bet) => sum + Number(bet.stake), 0);
-            const total = betTotal + adjustmentFor(adjustments.data ?? [], profile.id);
+              : appBetTotal + adjustmentFor(adjustments.data ?? [], profile.id);
             return (
               <SpendTotalRow
                 key={profile.id}
                 name={profile.display_name}
                 total={Math.round(total * 100) / 100}
                 saving={busy === `spend-${profile.id}`}
-                onSave={(value) => void setSpendTotal(profile.id, value, betTotal)}
+                onSave={(value) =>
+                  void setSpendTotal(profile.id, profile.member_key ?? null, value, appBetTotal)
+                }
               />
             );
           })}
