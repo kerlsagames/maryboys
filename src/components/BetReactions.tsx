@@ -2,12 +2,14 @@ import { useState } from "react";
 import { SmilePlus } from "lucide-react";
 
 import { useBetReactions } from "@/hooks/useBetReactions";
+import { useAuth } from "@/hooks/useAuth";
 
 const EMOJIS = ["🔥", "😂", "💸", "😭", "🐐", "🤝", "🍺", "💀", "💩", "🍆", "🤡"] as const;
 
 /** Emoji reactions for a single bet — tap the face to open the picker. */
 export function BetReactions({ betId }: { betId: string }) {
   const { reactions, toggle, userId } = useBetReactions();
+  const { isGuest } = useAuth();
   const [open, setOpen] = useState(false);
 
   const grouped = new Map<string, { count: number; mine: boolean }>();
@@ -25,7 +27,7 @@ export function BetReactions({ betId }: { betId: string }) {
         <button
           key={emoji}
           type="button"
-          onClick={() => void toggle(betId, emoji)}
+          onClick={() => { if (!isGuest) void toggle(betId, emoji); }}
           className={`rounded-full border px-2 py-0.5 text-sm transition-colors ${
             mine ? "border-primary/60 bg-primary/20 text-primary" : "border-border bg-background"
           }`}
@@ -35,6 +37,7 @@ export function BetReactions({ betId }: { betId: string }) {
         </button>
       ))}
 
+      {isGuest ? null : (
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -44,6 +47,7 @@ export function BetReactions({ betId }: { betId: string }) {
       >
         <SmilePlus className="size-4" />
       </button>
+      )}
 
       {open ? (
         <div className="flex flex-wrap gap-1 rounded-full border border-border bg-card px-2 py-1">

@@ -31,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/chat")({
 });
 
 function Chat() {
-  const { userId } = useAuth();
+  const { userId, isGuest } = useAuth();
   const { map } = useMemberMap();
   const queryClient = useQueryClient();
   const [body, setBody] = useState("");
@@ -288,6 +288,11 @@ function Chat() {
         <div ref={bottom} />
       </div>
 
+      {isGuest ? (
+        <div className="fixed inset-x-0 bottom-[68px] z-10 border-t border-border bg-background/95 p-3 text-center text-xs text-muted-foreground backdrop-blur">
+          Guests can read the banter but can't post.
+        </div>
+      ) : (
       <form
         onSubmit={send}
         className="fixed inset-x-0 bottom-[68px] z-10 border-t border-border bg-background/95 p-3 backdrop-blur"
@@ -344,6 +349,7 @@ function Chat() {
           </div>
         </div>
       </form>
+      )}
       <div className="h-16" />
     </AppShell>
   );
