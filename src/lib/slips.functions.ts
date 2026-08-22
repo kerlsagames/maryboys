@@ -168,12 +168,22 @@ export const extractBetSlip = createServerFn({ method: "POST" })
 
     let eventStart = str(parsed["event_start"]);
 
-    // Second opinion on the start time and the real fixture draw, both at once — these
-    // used to run one after the other and doubled the wait on every scan.
+    // The slow part of a scan is re-sending every screenshot for a second opinion on
+    // the start time. Skip it when the slip clearly printed a start time that reads as
+    // a sensible upcoming event — only re-read when the time is missing or suspect.
+    const printedText = str(parsed["event_start_text"]);
+    const startedAt = eventStart ? new Date(eventStart).getTime() : NaN;
+    const startLooksSound =
+      Boolean(printedText) &&
+      Number.isFinite(startedAt) &&
+      startedAt > Date.now() - 60 * 60 * 1000 &&
+      startedAt < Date.now() + 400 * 24 * 3_600_000;
+
     const [verified, fixture] = await Promise.all([
-      verifyEventStart(apiKey, images, base, eventStart),
+      startLooksSound ? Promise.resolve(null) : verifyEventStart(apiKey, images, base, eventStart),
       findFixtureStart(base),
     ]);
+
     if (verified?.iso) {
       const first = eventStart ? new Date(eventStart).getTime() : NaN;
       const second = new Date(verified.iso).getTime();

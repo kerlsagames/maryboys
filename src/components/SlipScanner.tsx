@@ -110,15 +110,21 @@ export function SlipScanner({ phase, count = 1 }: { phase: Phase; count?: number
         </div>
       </div>
 
-      <div aria-live="polite" className="mt-3 text-center">
+      <div aria-live="polite" className="mt-4 text-center">
         {reading ? (
           <div className="scan-progress" aria-hidden>
             <span />
           </div>
         ) : (
-          <p className="pixel-font text-[10px] leading-5 text-[#ffd166]">“{quip}”</p>
+          <div className="animate-scale-in rounded-lg border-2 border-[#ffd166] bg-[#ffd166] px-3 py-3 shadow-[0_0_0_4px_rgba(255,209,102,0.18)]">
+            <p className="pixel-font text-[9px] tracking-[0.2em] text-[#3a2a00]">SLIP-O-MATIC SAYS</p>
+            <p className="pixel-font mt-2 text-[12px] leading-5 text-[#140f00] sm:text-[13px] sm:leading-6">
+              “{quip}”
+            </p>
+          </div>
         )}
       </div>
+
     </div>
   );
 }
