@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Loader2, RefreshCw, BellRing, Upload, Gift, Pencil } from "lucide-react";
+import { Loader2, RefreshCw, BellRing, Upload, Gift, Pencil, Trash2 } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,6 +39,9 @@ function Admin() {
   const bonuses = useBonusCredits();
   const opens = useAppOpens(isAdmin);
   const [bonusFor_, setBonusFor] = useState<string | null>(null);
+  const [spendFor, setSpendFor] = useState<string | null>(null);
+  const season = new Date().getFullYear();
+
 
   if (!isAdmin) {
     return (
@@ -51,6 +54,12 @@ function Admin() {
   }
 
   const pending = (bets.data ?? []).filter((bet) => bet.status === "pending");
+  const seasonStart = new Date(season, 0, 1).toISOString();
+  const seasonEnd = new Date(season + 1, 0, 1).toISOString();
+  const seasonBets = (bets.data ?? []).filter(
+    (bet) => bet.placed_at >= seasonStart && bet.placed_at < seasonEnd,
+  );
+
   /** Anything a member flagged, or the auto-settler couldn't grade, jumps the queue. */
   const queue = [...pending].sort(
     (a, b) => Number(b.needs_admin) - Number(a.needs_admin),
@@ -140,7 +149,43 @@ function Admin() {
     toast.success("Bonus removed.");
   }
 
+  /** Manual override: fix or wipe a stake so a member's season spend is right. */
+  async function setStake(betId: string, stake: number, price: number) {
+    setBusy(`stake-${betId}`);
+    try {
+      const { error } = await supabase
+        .from("bets")
+        .update({
+          stake,
+          ...(price > 0 ? { potential_return: Number((stake * price).toFixed(2)) } : {}),
+        })
+        .eq("id", betId);
+      if (error) throw error;
+      await queryClient.invalidateQueries({ queryKey: ["bets"] });
+      toast.success("Stake updated — their spend has moved.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't change that stake.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function deleteBet(betId: string) {
+    setBusy(`delete-${betId}`);
+    try {
+      const { error } = await supabase.from("bets").delete().eq("id", betId);
+      if (error) throw error;
+      await queryClient.invalidateQueries({ queryKey: ["bets"] });
+      toast.success("Bet deleted — it's off their spend.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't delete that bet.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function runJob(kind: "settle" | "reminders") {
+
     setBusy(kind);
     try {
       if (kind === "settle") {
@@ -309,6 +354,63 @@ function Admin() {
           </div>
         ) : null}
       </section>
+
+      <section className="mb-8">
+        <h2 className="mb-1 font-display text-2xl tracking-wide">Season spend — manual override</h2>
+        <p className="mb-3 text-xs text-muted-foreground">
+          What each Maryboy has staked in {season}. Open one to change a stake or delete a bet that shouldn't
+          count — their spend, kitty and season totals all move with it.
+        </p>
+        <div className="space-y-2">
+          {(members.data ?? []).map((profile) => {
+            const theirs = seasonBets.filter((bet) => bet.user_id === profile.id);
+            const total = theirs.reduce((sum, bet) => sum + Number(bet.stake), 0);
+            const open = spendFor === profile.id;
+            return (
+              <div key={profile.id} className="rounded-xl border border-border bg-card p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{profile.display_name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {money(total)} staked · {theirs.length} bet{theirs.length === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant={open ? "secondary" : "outline"}
+                    onClick={() => setSpendFor(open ? null : profile.id)}
+                  >
+                    <Pencil className="mr-1 size-4" />
+                    {open ? "Close" : "Adjust"}
+                  </Button>
+                </div>
+                {open ? (
+                  theirs.length === 0 ? (
+                    <p className="mt-3 text-xs text-muted-foreground">No bets this season.</p>
+                  ) : (
+                    <ul className="mt-3 space-y-2">
+                      {theirs.map((bet) => (
+                        <SpendRow
+                          key={bet.id}
+                          selection={bet.selection}
+                          placedAt={bet.placed_at}
+                          stake={Number(bet.stake)}
+                          savingStake={busy === `stake-${bet.id}`}
+                          deleting={busy === `delete-${bet.id}`}
+                          onSave={(value) => void setStake(bet.id, value, Number(bet.odds))}
+                          onDelete={() => void deleteBet(bet.id)}
+                        />
+                      ))}
+                    </ul>
+                  )
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+
 
       <section className="mb-8">
         <h2 className="mb-1 font-display text-2xl tracking-wide">App usage</h2>
@@ -506,4 +608,47 @@ function toLocalInput(iso: string | null) {
   if (Number.isNaN(date.getTime())) return "";
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** One bet in the manual-override list: edit the stake or bin the bet. */
+function SpendRow({
+  selection,
+  placedAt,
+  stake,
+  savingStake,
+  deleting,
+  onSave,
+  onDelete,
+}: {
+  selection: string;
+  placedAt: string;
+  stake: number;
+  savingStake: boolean;
+  deleting: boolean;
+  onSave: (stake: number) => void;
+  onDelete: () => void;
+}) {
+  const [value, setValue] = useState(String(stake));
+  const changed = Number(value) !== stake && Number(value) >= 0 && value.trim() !== "";
+
+  return (
+    <li className="rounded-lg border border-border/70 bg-background p-2.5">
+      <p className="truncate text-sm font-medium">{selection}</p>
+      <p className="text-xs text-muted-foreground">
+        {new Date(placedAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })} ·{" "}
+        {money(stake)} staked
+      </p>
+      <div className="mt-2 flex items-end gap-2">
+        <div className="flex-1">
+          <AdminField label="Stake ($)" type="number" value={value} onChange={setValue} />
+        </div>
+        <Button size="sm" disabled={!changed || savingStake} onClick={() => onSave(Number(value))}>
+          {savingStake ? <Loader2 className="size-4 animate-spin" /> : "Save"}
+        </Button>
+        <Button size="sm" variant="destructive" disabled={deleting} onClick={onDelete}>
+          {deleting ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+        </Button>
+      </div>
+    </li>
+  );
 }
