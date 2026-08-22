@@ -66,6 +66,46 @@ function MyMonth() {
     0,
   );
 
+  /** How the month is going: returned vs staked on bets placed this month. */
+  const monthForm = useMemo(() => {
+    const { start, end } = monthRange();
+    const thisMonth = mine.filter((bet) => bet.placed_at >= start && bet.placed_at < end);
+    const staked = thisMonth.reduce((sum, bet) => sum + Number(bet.stake), 0);
+    const returned = thisMonth.reduce((sum, bet) => sum + Number(bet.actual_return ?? 0), 0);
+    const riding = thisMonth
+      .filter((bet) => bet.status === "pending")
+      .reduce((sum, bet) => sum + Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)), 0);
+    return {
+      staked,
+      returned,
+      pct: staked ? (returned / staked) * 100 : null,
+      bestCase: staked ? ((returned + riding) / staked) * 100 : null,
+    };
+  }, [mine]);
+
+  /** What it takes to pass the punter directly above you on the season ladder. */
+  const climb = useMemo(() => {
+    const myKey = map.get(userId ?? "")?.member_key ?? null;
+    if (!myKey) return null;
+    const wonByKey = new Map(
+      (totals.data ?? []).map((row) => [row.member_key, Number(row.total_won)] as const),
+    );
+    const nameByKey = new Map((roster.data ?? []).map((row) => [row.member_key, row.display_name] as const));
+    const ladder = (roster.data ?? [])
+      .map((row) => ({ key: row.member_key, won: wonByKey.get(row.member_key) ?? 0 }))
+      .sort((a, b) => b.won - a.won);
+    const index = ladder.findIndex((row) => row.key === myKey);
+    if (index === -1) return null;
+    if (index === 0) return { top: true, position: 1, gap: 0, name: null as string | null };
+    const above = ladder[index - 1]!;
+    return {
+      top: false,
+      position: index + 1,
+      gap: Math.max(above.won - (ladder[index]?.won ?? 0), 0) + 0.01,
+      name: nameByKey.get(above.key) ?? "the punter above",
+    };
+  }, [map, userId, totals.data, roster.data]);
+
 
 
   return (
@@ -87,10 +127,50 @@ function MyMonth() {
             Includes {money(bonus)} bonus from the admin — use it before it expires.
           </p>
         ) : null}
-        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-border pt-4 text-center">
+        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 text-center">
           <Stat label="Potential to collect" value={money(toCollect)} />
+          <Stat
+            label={`${monthLabel()} performance`}
+            value={monthForm.pct === null ? "—" : `${monthForm.pct.toFixed(0)}%`}
+            tone={monthForm.pct !== null && monthForm.pct >= 100 ? "good" : monthForm.pct !== null ? "bad" : undefined}
+            note={
+              monthForm.pct === null
+                ? "No bets on yet this month"
+                : `${money(monthForm.returned)} back off ${money(monthForm.staked)}${
+                    monthForm.bestCase && monthForm.bestCase > monthForm.pct
+                      ? ` · ${monthForm.bestCase.toFixed(0)}% if it all lands`
+                      : ""
+                  }`
+            }
+          />
         </div>
       </section>
+
+      <section className="mt-3 rounded-xl border border-border bg-card p-5 text-center">
+        {climb === null ? (
+          <p className="text-sm text-muted-foreground">Ladder spot loading…</p>
+        ) : climb.top ? (
+          <>
+            <p className="text-lg font-semibold text-primary">Top of the ladder</p>
+            <p className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">
+              Nothing to chase — keep them behind you
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-2xl font-semibold text-primary">{money(climb.gap)}</p>
+            <p className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">
+              To climb to {climb.position - 1}
+              {climb.position - 1 === 1 ? "st" : climb.position - 1 === 2 ? "nd" : climb.position - 1 === 3 ? "rd" : "th"}
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              That's how much more you need to collect to pass {climb.name} (currently {climb.position}
+              {climb.position === 1 ? "st" : climb.position === 2 ? "nd" : climb.position === 3 ? "rd" : "th"}).
+            </p>
+          </>
+        )}
+      </section>
+
 
 
       <h3 className="mt-6 font-display text-2xl tracking-wide">Your live bets ({myLive.length})</h3>
