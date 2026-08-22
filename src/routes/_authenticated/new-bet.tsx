@@ -156,7 +156,7 @@ function NewBet() {
       toast.error("The slip is missing the stake, odds or selection — send it to the admin instead.");
       return;
     }
-    if (countsThisMonth && stake > left) {
+    if (countsThisMonth && stake > left && !(isAdmin && overrideKitty)) {
       toast.error(`That's over the monthly kitty — ${money(left)} left.`);
       return;
     }
