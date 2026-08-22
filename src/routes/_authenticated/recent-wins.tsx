@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
-import { Trophy, Radio } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Trophy, Radio, ChevronDown } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { BetReactions } from "@/components/BetReactions";
@@ -46,6 +46,7 @@ function RecentWins() {
   const roster = useRoster();
   const bets = useBets();
   const { map: profileMap } = useMemberMap();
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   const nameByKey = useMemo(() => {
     const map = new Map<string, string>();
