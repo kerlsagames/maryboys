@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/writeups")({
 });
 
 function Writeups() {
-  const { isAdmin, userId } = useAuth();
+  const { isAdmin, userId, isGuest } = useAuth();
   const { map } = useMemberMap();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -35,6 +35,10 @@ function Writeups() {
   const [weekOf, setWeekOf] = useState(() => new Date().toISOString().slice(0, 10));
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const isGuestBlocked = (item: { week_of: string }) =>
+    isGuest && item.week_of === "2026-02-15";
+
 
   const writeups = useQuery({
     queryKey: ["writeups"],
@@ -154,14 +158,15 @@ function Writeups() {
           ) : null}
           {writeups.data?.map((item) => {
             const isOpen = openId === item.id;
+            const blocked = isGuestBlocked(item);
             return (
-              <article key={item.id} className="border-t-2 border-current/40 pt-4">
+              <article key={item.id} className={`border-t-2 border-current/40 pt-4 ${blocked ? "opacity-80" : ""}`}>
                 <div className="flex items-start justify-between gap-3">
                   <button
                     type="button"
                     className="flex-1 text-left"
                     aria-expanded={isOpen}
-                    onClick={() => setOpenId(isOpen ? null : item.id)}
+                    onClick={() => !blocked && setOpenId(isOpen ? null : item.id)}
                   >
                     <p className="skin-sub text-[10px] font-bold uppercase tracking-[0.28em] opacity-70">
                       {new Date(item.week_of).toLocaleDateString("en-AU", {
@@ -174,7 +179,13 @@ function Writeups() {
                     </p>
                     <h2 className="skin-title mt-1 text-2xl leading-tight sm:text-3xl">{item.title}</h2>
                     <p className="skin-sub mt-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.22em] opacity-70">
-                      {isOpen ? "Tap to close" : "Tap to read"}
+                      {blocked ? (
+                        <>Members only</>
+                      ) : isOpen ? (
+                        "Tap to close"
+                      ) : (
+                        "Tap to read"
+                      )}
                       <ChevronDown className={`size-3 transition-transform ${isOpen ? "rotate-180" : ""}`} />
                     </p>
                   </button>
@@ -186,9 +197,13 @@ function Writeups() {
                 </div>
                 {isOpen ? (
                   <div className="mt-3 border-t border-current/25 pt-3 text-sm leading-relaxed opacity-90 sm:columns-2 sm:gap-6">
-                    <p className="whitespace-pre-wrap first-letter:float-left first-letter:mr-1.5 first-letter:font-display first-letter:text-5xl first-letter:leading-[0.85]">
-                      {item.body}
-                    </p>
+                    {blocked ? (
+                      <p className="py-4 text-center font-display text-lg">Guests can't read this edition. Sign in as a member.</p>
+                    ) : (
+                      <p className="whitespace-pre-wrap first-letter:float-left first-letter:mr-1.5 first-letter:font-display first-letter:text-5xl first-letter:leading-[0.85]">
+                        {item.body}
+                      </p>
+                    )}
                   </div>
                 ) : null}
               </article>
