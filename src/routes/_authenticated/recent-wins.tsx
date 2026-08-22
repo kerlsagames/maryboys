@@ -37,7 +37,9 @@ type WinRow = {
   amount: number;
   date: string;
   subtitle: string;
+  sport: string;
 };
+
 
 function RecentWins() {
   const allWins = useMemberWinningBets(undefined);
