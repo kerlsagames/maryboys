@@ -232,10 +232,24 @@ function ExtrasIndex() {
               <p className={`mt-3 text-[10px] font-bold uppercase tracking-[0.16em] sm:mt-4 sm:text-[11px] ${hue.text}`}>
                 {tile.cta} →
               </p>
-            </Link>
+            </Wrapper>
           );
         })}
       </div>
+
+      <AlertDialog open={blocked !== null} onOpenChange={(open) => !open && setBlocked(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Members only</AlertDialogTitle>
+            <AlertDialogDescription>
+              Guests are not allowed access to this page{blocked ? ` (${blocked})` : ""}.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setBlocked(null)}>Fair enough</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <p className="mt-6 text-center text-[11px] uppercase tracking-[0.24em] text-party-ink/50">
         Maryboys · off the record
