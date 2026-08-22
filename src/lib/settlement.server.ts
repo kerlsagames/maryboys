@@ -121,6 +121,21 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
       kind: status === "won" ? "win" : "loss",
     });
 
+    if (status === "won") {
+      const { pushToUsers, clubAudience } = await import("./push.server");
+      const { data: punter } = await supabaseAdmin
+        .from("profiles")
+        .select("display_name")
+        .eq("id", bet.user_id)
+        .maybeSingle();
+      await pushToUsers(await clubAudience("bet_won", null), {
+        title: `${punter?.display_name ?? "A Maryboy"} got up!`,
+        body: `${bet.selection} paid $${payoutFor(status, Number(bet.stake), Number(bet.odds)).toFixed(2)}`,
+        url: "/feed",
+        tag: `won-${bet.id}`,
+      });
+    }
+
     summary.settled += 1;
     summary.results.push({ id: bet.id, status, note });
   }
