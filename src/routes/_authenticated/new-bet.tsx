@@ -52,14 +52,20 @@ function NewBet() {
   const [saving, setSaving] = useState(false);
   const [flagging, setFlagging] = useState(false);
   const [issue, setIssue] = useState("");
+  /** Blank = bet went on today. Set it for an old slip so it hits the right month. */
+  const [placedOn, setPlacedOn] = useState("");
 
   const bonuses = useBonusCredits();
   const allowance = Number(settings.data?.monthly_allowance ?? 40) + bonusFor(bonuses.data, userId);
   const { start, end } = monthRange();
+  const placedAtIso = placedOn ? new Date(`${placedOn}T12:00:00`).toISOString() : null;
+  /** An old slip belongs to an earlier month, so it can't eat this month's kitty. */
+  const countsThisMonth = !placedAtIso || (placedAtIso >= start && placedAtIso < end);
   const spent = (bets.data ?? [])
     .filter((bet) => bet.placed_at >= start && bet.placed_at < end)
     .reduce((sum, bet) => sum + Number(bet.stake), 0);
   const left = Math.max(allowance - spent, 0);
+
   const ladbrokes = settings.data?.ladbrokes_url ?? "https://www.ladbrokes.com.au/";
 
   async function upload(files: File[]) {
@@ -131,6 +137,7 @@ function NewBet() {
       odds,
       potential_return: Number((stake * odds).toFixed(2)),
       event_start: slip.event_start,
+      ...(placedAtIso ? { placed_at: placedAtIso } : {}),
       slip_path: slipPaths[0] ?? null,
       needs_admin: needsAdmin,
       settlement_note: note,
@@ -147,10 +154,11 @@ function NewBet() {
       toast.error("The slip is missing the stake, odds or selection — send it to the admin instead.");
       return;
     }
-    if (stake > left) {
+    if (countsThisMonth && stake > left) {
       toast.error(`That's over the monthly kitty — ${money(left)} left.`);
       return;
     }
+
     setSaving(true);
     try {
       await insertBet(false, null);
@@ -307,6 +315,23 @@ function NewBet() {
                 value={toLocalInput(slip.event_start)}
                 onChange={(v) => patch({ event_start: v ? new Date(v).toISOString() : null })}
               />
+              <Field
+                label="Date the bet went on"
+                type="date"
+                value={placedOn}
+                onChange={setPlacedOn}
+              />
+              {placedOn && !countsThisMonth ? (
+                <p className="text-xs text-muted-foreground sm:col-span-2">
+                  Old slip — this stake goes against that month, not this month's $
+                  {Number(settings.data?.monthly_allowance ?? 40)} kitty.
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground sm:col-span-2">
+                  Leave the date blank if the bet went on today.
+                </p>
+              )}
+
               <div className="space-y-1.5">
                 <Label htmlFor="bet-type">Bet type</Label>
                 <select
