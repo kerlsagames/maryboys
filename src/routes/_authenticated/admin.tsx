@@ -9,7 +9,7 @@ import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useMemberMap, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
-import { useAppOpens } from "@/hooks/useAppOpens";
+import { useAppOpens, formatTimeSpent } from "@/hooks/useAppOpens";
 import { formatKickoff, money, odds } from "@/lib/club";
 import { settleNow, sendBudgetReminders } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
