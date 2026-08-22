@@ -12,6 +12,7 @@ import { useBets, useMemberMap, useMembers, useBonusCredits, bonusFor } from "@/
 import { useAppOpens, formatTimeSpent } from "@/hooks/useAppOpens";
 import { formatKickoff, money, odds } from "@/lib/club";
 import { settleNow, sendBudgetReminders } from "@/lib/admin.functions";
+import { pushBetWon } from "@/lib/push.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -35,6 +36,7 @@ function Admin() {
   const members = useMembers();
   const runSettle = useServerFn(settleNow);
   const runReminders = useServerFn(sendBudgetReminders);
+  const notifyWin = useServerFn(pushBetWon);
   const [busy, setBusy] = useState<string | null>(null);
   const bonuses = useBonusCredits();
   const opens = useAppOpens(isAdmin);
@@ -111,6 +113,13 @@ function Admin() {
         })
         .eq("id", betId);
       if (error) throw error;
+      if (status === "won") {
+        try {
+          await notifyWin({ data: { betId } });
+        } catch {
+          // Alert failures shouldn't block the settlement.
+        }
+      }
       await queryClient.invalidateQueries({ queryKey: ["bets"] });
       toast.success(`Marked ${status}.`);
     } catch (error) {
