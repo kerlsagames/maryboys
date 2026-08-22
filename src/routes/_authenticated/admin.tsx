@@ -161,11 +161,20 @@ function Admin() {
     toast.success("Bonus removed.");
   }
 
-  /** Set a punter's season spend outright — stored as an offset, no bets touched. */
-  async function setSpendTotal(memberId: string, total: number, betTotal: number) {
+  /**
+   * Set a punter's season spend outright. Writes the club's season tally so the
+   * ladder and punter pages read the new number, and keeps the offset so the
+   * punter's kitty on the new-bet screen matches too. No bets are touched.
+   */
+  async function setSpendTotal(
+    memberId: string,
+    memberKey: string | null,
+    total: number,
+    appBetTotal: number,
+  ) {
     setBusy(`spend-${memberId}`);
     try {
-      const amount = Number((total - betTotal).toFixed(2));
+      const amount = Number((total - appBetTotal).toFixed(2));
       const { error } = await supabase
         .from("spend_adjustments")
         .upsert(
@@ -173,7 +182,17 @@ function Admin() {
           { onConflict: "user_id,season_year" },
         );
       if (error) throw error;
+      if (memberKey) {
+        const { error: tallyError } = await supabase
+          .from("season_totals")
+          .update({ total_staked: total })
+          .eq("member_key", memberKey)
+          .eq("season_year", season);
+        if (tallyError) throw tallyError;
+      }
       await queryClient.invalidateQueries({ queryKey: ["spend-adjustments", season] });
+      await queryClient.invalidateQueries({ queryKey: ["season-totals", season] });
+      await queryClient.invalidateQueries({ queryKey: ["season-totals"] });
       toast.success(`Spend set to ${money(total)}.`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Couldn't change that spend.");
