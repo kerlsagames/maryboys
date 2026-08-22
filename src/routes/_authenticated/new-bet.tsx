@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { ExternalLink, Upload, Loader2, ShieldAlert } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
+import { SlipScanner } from "@/components/SlipScanner";
+
 import { supabase } from "@/integrations/supabase/client";
 import { extractBetSlip, type ExtractedBet } from "@/lib/slips.functions";
 import { pushBetPlaced } from "@/lib/push.functions";
@@ -286,7 +288,9 @@ function NewBet() {
               ? "Start again with new screenshots"
               : "Choose screenshot(s)"}
         </Button>
+        {reading || slip ? <SlipScanner phase={reading ? "reading" : "done"} count={slipPaths.length} /> : null}
         {previews.length ? (
+
           <>
             <div className="mt-4 flex gap-2 overflow-x-auto">
               {previews.map((src, index) => (
