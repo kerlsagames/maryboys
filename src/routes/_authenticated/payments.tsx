@@ -45,6 +45,7 @@ function Payments() {
 
   const [expanded, setExpanded] = useState<string | null>(null);
   const [showAdmin, setShowAdmin] = useState(false);
+  const [showBankDetails, setShowBankDetails] = useState(false);
   const [target, setTarget] = useState<string>("");
   const [amount, setAmount] = useState("");
   const [other, setOther] = useState(false);
