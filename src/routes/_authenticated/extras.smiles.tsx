@@ -103,14 +103,12 @@ function SmilesPage() {
     <ExtrasPage
       skin="funhouse"
       shellTitle="Pics to make you smile"
-      title="Pics to make you smile"
-      kicker="No moderation. None."
-      blurb="One random pic at a time. Keep hitting the button until someone gets offended."
+      title=""
       decoration={
         <Smile className="extras-bob pointer-events-none absolute -right-6 top-2 size-36 opacity-10" />
       }
     >
-      <div ref={stage} className="scroll-mt-20 rounded-3xl border-4 border-current/25 bg-black/25 p-3">
+      <div ref={stage} className="scroll-mt-8 rounded-3xl border-4 border-current/25 bg-black/25 p-2">
         {current ? (
           current.kind === "video" ? (
             <video
@@ -118,14 +116,14 @@ function SmilesPage() {
               src={current.url}
               controls
               playsInline
-              className="max-h-[62vh] w-full rounded-xl bg-black object-contain"
+              className="max-h-[72vh] w-full rounded-xl bg-black object-contain"
             />
           ) : (
             <img
               key={current.url}
               src={current.url}
               alt="A Maryboys pic to make you smile"
-              className="max-h-[62vh] w-full rounded-xl object-contain"
+              className="max-h-[72vh] w-full rounded-xl object-contain"
             />
           )
         ) : (
@@ -135,7 +133,7 @@ function SmilesPage() {
         )}
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <button
           type="button"
           onClick={showNext}
@@ -163,7 +161,7 @@ function SmilesPage() {
         onChange={(event) => handleFiles(event.target.files)}
       />
 
-      <p className="mt-4 text-center text-[11px] uppercase tracking-[0.2em] opacity-60">
+      <p className="mt-3 text-center text-[11px] uppercase tracking-[0.2em] opacity-60">
         {pics.length} in the bank · the moderator is on holiday
       </p>
     </ExtrasPage>
