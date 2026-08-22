@@ -137,6 +137,7 @@ function NewBet() {
       odds,
       potential_return: Number((stake * odds).toFixed(2)),
       event_start: slip.event_start,
+      ...(placedAtIso ? { placed_at: placedAtIso } : {}),
       slip_path: slipPaths[0] ?? null,
       needs_admin: needsAdmin,
       settlement_note: note,
@@ -153,10 +154,11 @@ function NewBet() {
       toast.error("The slip is missing the stake, odds or selection — send it to the admin instead.");
       return;
     }
-    if (stake > left) {
+    if (countsThisMonth && stake > left) {
       toast.error(`That's over the monthly kitty — ${money(left)} left.`);
       return;
     }
+
     setSaving(true);
     try {
       await insertBet(false, null);
