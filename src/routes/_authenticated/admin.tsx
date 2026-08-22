@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useBets, useMemberMap, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
 import { useAppOpens, formatTimeSpent } from "@/hooks/useAppOpens";
 import { useSpendAdjustments, adjustmentFor } from "@/hooks/useSpendAdjustments";
+import { useSeasonTotals } from "@/hooks/useSeasonData";
 import { formatKickoff, money, odds } from "@/lib/club";
 import { settleNow, sendBudgetReminders } from "@/lib/admin.functions";
 import { pushBetWon } from "@/lib/push.functions";
@@ -43,6 +44,7 @@ function Admin() {
   const opens = useAppOpens(isAdmin);
   const season = new Date().getFullYear();
   const adjustments = useSpendAdjustments(season);
+  const seasonTotals = useSeasonTotals(season);
   const [bonusFor_, setBonusFor] = useState<string | null>(null);
 
 
@@ -359,9 +361,16 @@ function Admin() {
         </p>
         <div className="space-y-2">
           {(members.data ?? []).map((profile) => {
-            const betTotal = seasonBets
-              .filter((bet) => bet.user_id === profile.id)
-              .reduce((sum, bet) => sum + Number(bet.stake), 0);
+            // The club's season tally already counts every slip for the year, app-logged
+            // or imported, so it's the real spend — bets in the app alone under-count it.
+            const tallied = (seasonTotals.data ?? []).find(
+              (row) => profile.member_key && row.member_key === profile.member_key,
+            );
+            const betTotal = tallied
+              ? Number(tallied.total_staked)
+              : seasonBets
+                  .filter((bet) => bet.user_id === profile.id)
+                  .reduce((sum, bet) => sum + Number(bet.stake), 0);
             const total = betTotal + adjustmentFor(adjustments.data ?? [], profile.id);
             return (
               <SpendTotalRow
