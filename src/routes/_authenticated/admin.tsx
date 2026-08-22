@@ -347,6 +347,63 @@ function Admin() {
       </section>
 
       <section className="mb-8">
+        <h2 className="mb-1 font-display text-2xl tracking-wide">Season spend — manual override</h2>
+        <p className="mb-3 text-xs text-muted-foreground">
+          What each Maryboy has staked in {season}. Open one to change a stake or delete a bet that shouldn't
+          count — their spend, kitty and season totals all move with it.
+        </p>
+        <div className="space-y-2">
+          {(members.data ?? []).map((profile) => {
+            const theirs = seasonBets.filter((bet) => bet.user_id === profile.id);
+            const total = theirs.reduce((sum, bet) => sum + Number(bet.stake), 0);
+            const open = spendFor === profile.id;
+            return (
+              <div key={profile.id} className="rounded-xl border border-border bg-card p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{profile.display_name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {money(total)} staked · {theirs.length} bet{theirs.length === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant={open ? "secondary" : "outline"}
+                    onClick={() => setSpendFor(open ? null : profile.id)}
+                  >
+                    <Pencil className="mr-1 size-4" />
+                    {open ? "Close" : "Adjust"}
+                  </Button>
+                </div>
+                {open ? (
+                  theirs.length === 0 ? (
+                    <p className="mt-3 text-xs text-muted-foreground">No bets this season.</p>
+                  ) : (
+                    <ul className="mt-3 space-y-2">
+                      {theirs.map((bet) => (
+                        <SpendRow
+                          key={bet.id}
+                          selection={bet.selection}
+                          placedAt={bet.placed_at}
+                          stake={Number(bet.stake)}
+                          savingStake={busy === `stake-${bet.id}`}
+                          deleting={busy === `delete-${bet.id}`}
+                          onSave={(value) => void setStake(bet.id, value, Number(bet.odds))}
+                          onDelete={() => void deleteBet(bet.id)}
+                        />
+                      ))}
+                    </ul>
+                  )
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+
+
+      <section className="mb-8">
         <h2 className="mb-1 font-display text-2xl tracking-wide">App usage</h2>
         <p className="mb-3 text-xs text-muted-foreground">
           Times logged in, total time spent and last login for each Maryboy. Admins only — nobody else can see this.
