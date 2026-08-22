@@ -286,7 +286,9 @@ function NewBet() {
               ? "Start again with new screenshots"
               : "Choose screenshot(s)"}
         </Button>
+        {reading || slip ? <SlipScanner phase={reading ? "reading" : "done"} count={slipPaths.length} /> : null}
         {previews.length ? (
+
           <>
             <div className="mt-4 flex gap-2 overflow-x-auto">
               {previews.map((src, index) => (
