@@ -32,3 +32,7 @@ export function padPassword(password: string) {
   if (raw.length >= 6) return raw;
   return (raw + "maryboys").slice(0, 6);
 }
+
+/** The shared look-around account. Read-only: no bets, chat, reactions or uploads. */
+export const GUEST_USERNAME = "GUEST";
+export const GUEST_EMAIL = emailForUsername(GUEST_USERNAME);

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 
 import { supabase } from "@/integrations/supabase/client";
+import { GUEST_EMAIL } from "@/lib/members";
 
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
