@@ -576,7 +576,7 @@ function toLocalInput(iso: string | null) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-/** One punter in the spend list: type their season total and save it. */
+/** One punter in the spend list: show their current season total and let the admin overwrite it. */
 function SpendTotalRow({
   name,
   total,
@@ -590,8 +590,14 @@ function SpendTotalRow({
 }) {
   const [value, setValue] = useState(String(total));
   const [editing, setEditing] = useState(false);
+
+  // Keep the input synced with the real season total whenever it changes externally.
+  useEffect(() => {
+    if (!editing) setValue(String(total));
+  }, [total, editing]);
+
   const parsed = Number(value);
-  const changed = editing && value.trim() !== "" && Number.isFinite(parsed) && parsed >= 0 && parsed !== total;
+  const changed = value.trim() !== "" && Number.isFinite(parsed) && parsed >= 0 && parsed !== total;
 
   return (
     <div className="flex items-center gap-2 rounded-xl border border-border bg-card p-3">
@@ -602,12 +608,16 @@ function SpendTotalRow({
           type="number"
           inputMode="decimal"
           className="h-9 w-24 text-right"
-          value={editing ? value : String(total)}
-          onFocus={() => {
-            setValue(String(total));
-            setEditing(true);
+          value={value}
+          onFocus={() => setEditing(true)}
+          onBlur={() => {
+            if (!changed) {
+              setEditing(false);
+              setValue(String(total));
+            }
           }}
           onChange={(event) => setValue(event.target.value)}
+          aria-label={`${name} season spend`}
         />
       </div>
       <Button
