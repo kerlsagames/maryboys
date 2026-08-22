@@ -312,7 +312,7 @@ function Punter() {
   }
 
   const myBets = (allBets.data ?? []).filter((bet) => bet.user_id === memberProfile?.id);
-  const record = buildRecord(myBets);
+  const liveRecord = buildRecord(myBets);
 
   const currentPct =
     current && Number(current.total_staked) > 0
@@ -356,7 +356,7 @@ function Punter() {
         ) : null}
       </header>
 
-      {record.settled > 0 || record.pending > 0 ? (
+      {liveRecord.settled > 0 || liveRecord.pending > 0 ? (
         <section className="mt-6 rounded-2xl border border-border bg-card p-4">
           <p className="mb-1 text-xs uppercase tracking-[0.15em] text-muted-foreground">
             Win / loss record (bets logged in the app)
@@ -364,43 +364,43 @@ function Punter() {
           <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
             <BigFigure
               label="Record"
-              value={`${record.wins}\u2013${record.losses}`}
-              tone={record.strikeRate >= 50 ? "text-success" : "text-foreground"}
+              value={`${liveRecord.wins}\u2013${liveRecord.losses}`}
+              tone={liveRecord.strikeRate >= 50 ? "text-success" : "text-foreground"}
             />
             <BigFigure
               label="Strike rate"
-              value={`${record.strikeRate.toFixed(0)}%`}
-              tone={record.strikeRate >= 50 ? "text-success" : "text-destructive"}
+              value={`${liveRecord.strikeRate.toFixed(0)}%`}
+              tone={liveRecord.strikeRate >= 50 ? "text-success" : "text-destructive"}
             />
             <BigFigure
               label="Profit"
-              value={`${record.profit >= 0 ? "+" : "-"}${money(Math.abs(record.profit))}`}
-              tone={record.profit >= 0 ? "text-success" : "text-destructive"}
+              value={`${liveRecord.profit >= 0 ? "+" : "-"}${money(Math.abs(liveRecord.profit))}`}
+              tone={liveRecord.profit >= 0 ? "text-success" : "text-destructive"}
             />
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Figure label="Staked" value={money(record.staked)} />
-            <Figure label="Collected" value={money(record.returned)} tone="text-success" />
-            <Figure label="Pending" value={String(record.pending)} />
+            <Figure label="Staked" value={money(liveRecord.staked)} />
+            <Figure label="Collected" value={money(liveRecord.returned)} tone="text-success" />
+            <Figure label="Pending" value={String(liveRecord.pending)} />
             <Figure
               label="Current streak"
               value={
-                record.currentStreak.kind === "none"
+                liveRecord.currentStreak.kind === "none"
                   ? "\u2014"
-                  : `${record.currentStreak.length} ${record.currentStreak.kind === "won" ? "W" : "L"}`
+                  : `${liveRecord.currentStreak.length} ${liveRecord.currentStreak.kind === "won" ? "W" : "L"}`
               }
-              tone={record.currentStreak.kind === "lost" ? "text-destructive" : "text-success"}
+              tone={liveRecord.currentStreak.kind === "lost" ? "text-destructive" : "text-success"}
             />
-            <Figure label="Best win streak" value={`${record.longestWinStreak}`} />
-            <Figure label="Worst losing run" value={`${record.longestLoseStreak}`} tone="text-destructive" />
+            <Figure label="Best win streak" value={`${liveRecord.longestWinStreak}`} />
+            <Figure label="Worst losing run" value={`${liveRecord.longestLoseStreak}`} tone="text-destructive" />
             <Figure
               label="Biggest collect"
-              value={record.biggestWin ? money(Number(record.biggestWin.actual_return ?? 0)) : "\u2014"}
+              value={liveRecord.biggestWin ? money(Number(liveRecord.biggestWin.actual_return ?? 0)) : "\u2014"}
               tone="text-success"
             />
             <Figure
               label="Biggest loss"
-              value={record.biggestLoss ? money(Number(record.biggestLoss.stake)) : "\u2014"}
+              value={liveRecord.biggestLoss ? money(Number(liveRecord.biggestLoss.stake)) : "\u2014"}
               tone="text-destructive"
             />
           </div>
