@@ -51,6 +51,7 @@ export type SeasonWin = {
   bet_date: string | null;
   description: string;
   amount: number;
+  sport: string | null;
   source: "historical" | "live";
 };
 
@@ -69,7 +70,7 @@ export function useWinningBets(season = CURRENT_SEASON) {
         supabase.from("winning_bets").select("*").eq("season_year", season).order("bet_date", { ascending: true }),
         supabase
           .from("bets")
-          .select("id, user_id, selection, event_name, actual_return, stake, settled_at, placed_at")
+          .select("id, user_id, selection, event_name, sport, competition, bet_type, actual_return, stake, settled_at, placed_at")
           .eq("status", "won")
           .gte("placed_at", seasonStart)
           .lt("placed_at", seasonEnd),
@@ -89,6 +90,7 @@ export function useWinningBets(season = CURRENT_SEASON) {
         bet_date: row.bet_date,
         description: row.description,
         amount: Number(row.amount),
+        sport: null,
         source: "historical",
       }));
 
@@ -104,6 +106,7 @@ export function useWinningBets(season = CURRENT_SEASON) {
             bet_date: when ? String(when).slice(0, 10) : null,
             description: bet.selection || bet.event_name || "Winning bet",
             amount: Number(bet.actual_return ?? 0),
+            sport: bet.sport ?? bet.competition ?? (bet.bet_type === "multi" ? "Multi" : null),
             source: "live",
           };
         })

@@ -1,14 +1,18 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
 
 import { CURRENT_SEASON, useRoster, useSeasonTotals, useWinningBets } from "@/hooks/useSeasonData";
 import { money } from "@/lib/club";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+
 
 /** Every winning bet of the current season, grouped by punter. */
 export function SeasonWins() {
   const roster = useRoster();
   const totals = useSeasonTotals();
   const winners = useWinningBets();
+  const [openBet, setOpenBet] = useState<string | null>(null);
+
 
   const perMember = useMemo(() => {
     return (roster.data ?? [])
@@ -59,19 +63,41 @@ export function SeasonWins() {
                 {member.bets.length === 0 ? (
                   <li className="py-2 text-sm text-muted-foreground">No winners logged yet.</li>
                 ) : null}
-                {member.bets.map((bet) => (
-                  <li key={bet.id} className="flex items-center justify-between gap-3 py-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm">{bet.description}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {bet.bet_date
-                          ? new Date(bet.bet_date).toLocaleDateString("en-AU", { day: "numeric", month: "short" })
-                          : "Date unknown"}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-sm font-semibold text-success">{money(Number(bet.amount))}</span>
-                  </li>
-                ))}
+                {member.bets.map((bet) => {
+                  const open = openBet === bet.id;
+                  return (
+                    <li key={bet.id}>
+                      <button
+                        type="button"
+                        onClick={() => setOpenBet(open ? null : bet.id)}
+                        aria-expanded={open}
+                        className="flex w-full items-center justify-between gap-3 py-2 text-left"
+                      >
+                        <div className="min-w-0">
+                          <p className="flex items-center gap-1 truncate text-sm font-medium">
+                            {bet.sport ?? "Bet"}
+                            <ChevronDown
+                              className={`size-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+                              aria-hidden
+                            />
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {bet.bet_date
+                              ? new Date(bet.bet_date).toLocaleDateString("en-AU", { day: "numeric", month: "short" })
+                              : "Date unknown"}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-sm font-semibold text-success">
+                          {money(Number(bet.amount))}
+                        </span>
+                      </button>
+                      {open ? (
+                        <p className="animate-fade-in pb-2 text-sm text-muted-foreground">{bet.description}</p>
+                      ) : null}
+                    </li>
+                  );
+                })}
+
               </ul>
             </AccordionContent>
           </AccordionItem>
