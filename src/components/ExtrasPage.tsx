@@ -21,7 +21,7 @@ export function ExtrasPage({
   children,
 }: {
   skin: ExtrasSkin;
-  title: string;
+  title?: string;
   kicker?: string;
   blurb?: string;
   shellTitle?: string;
@@ -29,8 +29,9 @@ export function ExtrasPage({
   decoration?: ReactNode;
   children: ReactNode;
 }) {
+  const hasHeader = Boolean(title || kicker || blurb);
   return (
-    <AppShell title={shellTitle ?? title}>
+    <AppShell title={shellTitle ?? title ?? "Extras"}>
       <div className={`extras-skin skin-${skin} -mx-4 -my-5 px-4 py-5`}>
         {decoration}
         <div className="relative">
@@ -43,15 +44,17 @@ export function ExtrasPage({
             </Link>
           ) : null}
 
-          <header className="mt-3">
-            {kicker ? (
-              <p className="skin-sub text-[11px] font-bold uppercase tracking-[0.3em] opacity-80">{kicker}</p>
-            ) : null}
-            <h1 className="skin-title mt-1 text-3xl sm:text-4xl">{title}</h1>
-            {blurb ? <p className="mt-2 max-w-lg text-sm opacity-75">{blurb}</p> : null}
-          </header>
+          {hasHeader ? (
+            <header className="mt-3">
+              {kicker ? (
+                <p className="skin-sub text-[11px] font-bold uppercase tracking-[0.3em] opacity-80">{kicker}</p>
+              ) : null}
+              {title ? <h1 className="skin-title mt-1 text-3xl sm:text-4xl">{title}</h1> : null}
+              {blurb ? <p className="mt-2 max-w-lg text-sm opacity-75">{blurb}</p> : null}
+            </header>
+          ) : null}
 
-          <div className="mt-5">{children}</div>
+          <div className={hasHeader ? "mt-5" : ""}>{children}</div>
         </div>
       </div>
     </AppShell>
