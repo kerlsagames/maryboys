@@ -11,6 +11,7 @@ import { extractBetSlip, type ExtractedBet } from "@/lib/slips.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useClubSettings, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
 import { money, monthRange } from "@/lib/club";
+import { seasonDues } from "@/lib/dues";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -58,15 +59,27 @@ function NewBet() {
   const [overrideKitty, setOverrideKitty] = useState(false);
 
   const bonuses = useBonusCredits();
-  const allowance = Number(settings.data?.monthly_allowance ?? 40) + bonusFor(bonuses.data, userId);
+  const monthly = Number(settings.data?.monthly_allowance ?? 40);
+  /**
+   * The kitty rolls over: a punter's budget is every month of the season so far,
+   * so anyone who's been under-betting can catch up later in the year.
+   */
+  const season = new Date().getFullYear();
+  const accrued = seasonDues(season, monthly) + bonusFor(bonuses.data, userId);
+  const seasonStart = new Date(season, 0, 1).toISOString();
+  const seasonEnd = new Date(season + 1, 0, 1).toISOString();
   const { start, end } = monthRange();
   const placedAtIso = placedOn ? new Date(`${placedOn}T12:00:00`).toISOString() : null;
-  /** An old slip belongs to an earlier month, so it can't eat this month's kitty. */
-  const countsThisMonth = !placedAtIso || (placedAtIso >= start && placedAtIso < end);
-  const spent = (bets.data ?? [])
+  /** A slip from a previous season can't eat this season's kitty. */
+  const countsThisMonth = !placedAtIso || (placedAtIso >= seasonStart && placedAtIso < seasonEnd);
+  const spentThisMonth = (bets.data ?? [])
     .filter((bet) => bet.placed_at >= start && bet.placed_at < end)
     .reduce((sum, bet) => sum + Number(bet.stake), 0);
-  const left = Math.max(allowance - spent, 0);
+  const spent = (bets.data ?? [])
+    .filter((bet) => bet.placed_at >= seasonStart && bet.placed_at < seasonEnd)
+    .reduce((sum, bet) => sum + Number(bet.stake), 0);
+  const left = Math.max(accrued - spent, 0);
+
 
   const ladbrokes = settings.data?.ladbrokes_url ?? "https://www.ladbrokes.com.au/";
 
@@ -157,7 +170,7 @@ function NewBet() {
       return;
     }
     if (countsThisMonth && stake > left && !(isAdmin && overrideKitty)) {
-      toast.error(`That's over the monthly kitty — ${money(left)} left.`);
+      toast.error(`That's over the season kitty — ${money(left)} left.`);
       return;
     }
 
@@ -215,7 +228,10 @@ function NewBet() {
           Screenshot the confirmed bet slip — the app reads the details and works out when it settles.
           Big multi? Add as many screenshots as you need and they'll be read as the one bet.
         </p>
-        <p className="mt-2 text-sm text-muted-foreground">{money(left)} left in {onBehalf ? `${onBehalf.display_name}'s` : "your"} kitty this month</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {money(left)} left in {onBehalf ? `${onBehalf.display_name}'s` : "your"} kitty for the season
+          {" "}&mdash; {money(spentThisMonth)} of that has gone on this month. Unspent months roll over.
+        </p>
         <input
           ref={fileInput}
           type="file"
@@ -325,8 +341,8 @@ function NewBet() {
               />
               {placedOn && !countsThisMonth ? (
                 <p className="text-xs text-muted-foreground sm:col-span-2">
-                  Old slip — this stake goes against that month, not this month's $
-                  {Number(settings.data?.monthly_allowance ?? 40)} kitty.
+                  Old slip — this stake is dated to that month. It still comes out of the season kitty
+                  unless it's from a previous season.
                 </p>
               ) : (
                 <p className="text-xs text-muted-foreground sm:col-span-2">
