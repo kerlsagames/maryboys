@@ -133,7 +133,6 @@ function SmilesPage() {
     <ExtrasPage
       skin="funhouse"
       shellTitle="Pics to make you smile"
-      title=""
       decoration={
         <Smile className="extras-bob pointer-events-none absolute -right-6 top-2 size-36 opacity-10" />
       }
