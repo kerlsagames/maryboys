@@ -213,7 +213,7 @@ function Stat({
   label: string;
   value: string;
   note?: string;
-  tone?: "good" | "bad";
+  tone?: "good" | "bad" | undefined;
 }) {
   return (
     <div>
