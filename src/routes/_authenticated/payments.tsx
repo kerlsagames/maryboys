@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ChevronDown, Loader2, Trash2, Wallet } from "lucide-react";
+import { ChevronDown, Eye, Loader2, Trash2, Wallet } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,6 +45,7 @@ function Payments() {
 
   const [expanded, setExpanded] = useState<string | null>(null);
   const [showAdmin, setShowAdmin] = useState(false);
+  const [showBankDetails, setShowBankDetails] = useState(false);
   const [target, setTarget] = useState<string>("");
   const [amount, setAmount] = useState("");
   const [other, setOther] = useState(false);
@@ -170,6 +171,39 @@ function Payments() {
           tone="default"
         />
       </div>
+
+      <section className="mt-5">
+        {!showBankDetails ? (
+          <Button
+            variant="outline"
+            className="w-full gap-2 border-dashed text-muted-foreground"
+            onClick={() => setShowBankDetails(true)}
+          >
+            <Eye className="size-4" />
+            Forgotten Aram’s bank details? Click to reveal
+          </Button>
+        ) : (
+          <div className="relative overflow-hidden rounded-2xl border-2 border-dashed border-danger-ink/40 bg-destructive/10 p-4 text-center">
+            <span className="absolute -right-2 -top-3 text-4xl">🤦</span>
+            <p className="font-display text-lg tracking-wide text-danger-ink">
+              Forgetting already? Here, write it down this time.
+            </p>
+            <div className="mt-3 space-y-1 font-mono text-foreground">
+              <p>
+                <span className="text-muted-foreground">BSB:</span>{" "}
+                <span className="font-semibold tracking-wider">063097</span>
+              </p>
+              <p>
+                <span className="text-muted-foreground">Account number:</span>{" "}
+                <span className="font-semibold tracking-wider">22519176</span>
+              </p>
+            </div>
+            <p className="mt-3 text-xs italic text-muted-foreground">
+              Name: Aram S. · Don’t make him tell you again.
+            </p>
+          </div>
+        )}
+      </section>
 
       <div className="mt-5 space-y-2">
         {rows.map((row) => {
