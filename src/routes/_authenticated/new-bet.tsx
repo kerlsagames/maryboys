@@ -54,6 +54,8 @@ function NewBet() {
   const [issue, setIssue] = useState("");
   /** Blank = bet went on today. Set it for an old slip so it hits the right month. */
   const [placedOn, setPlacedOn] = useState("");
+  /** Admin escape hatch for slips that were legitimately on before the kitty was tracked. */
+  const [overrideKitty, setOverrideKitty] = useState(false);
 
   const bonuses = useBonusCredits();
   const allowance = Number(settings.data?.monthly_allowance ?? 40) + bonusFor(bonuses.data, userId);
