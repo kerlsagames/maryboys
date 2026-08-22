@@ -13,6 +13,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useBets, useClubSettings, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
 import { money, monthRange } from "@/lib/club";
 import { seasonDues } from "@/lib/dues";
+import { useSpendAdjustments, adjustmentFor } from "@/hooks/useSpendAdjustments";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -61,6 +62,7 @@ function NewBet() {
   const [overrideKitty, setOverrideKitty] = useState(false);
 
   const bonuses = useBonusCredits();
+  const spendAdjustments = useSpendAdjustments(new Date().getFullYear());
   const monthly = Number(settings.data?.monthly_allowance ?? 40);
   /**
    * The kitty rolls over: a punter's budget is every month of the season so far,
@@ -77,9 +79,11 @@ function NewBet() {
   const spentThisMonth = (bets.data ?? [])
     .filter((bet) => bet.placed_at >= start && bet.placed_at < end)
     .reduce((sum, bet) => sum + Number(bet.stake), 0);
-  const spent = (bets.data ?? [])
-    .filter((bet) => bet.placed_at >= seasonStart && bet.placed_at < seasonEnd)
-    .reduce((sum, bet) => sum + Number(bet.stake), 0);
+  const spent =
+    (bets.data ?? [])
+      .filter((bet) => bet.placed_at >= seasonStart && bet.placed_at < seasonEnd)
+      .reduce((sum, bet) => sum + Number(bet.stake), 0) +
+    adjustmentFor(spendAdjustments.data ?? [], userId);
   const left = Math.max(accrued - spent, 0);
 
 
