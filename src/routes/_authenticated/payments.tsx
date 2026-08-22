@@ -183,8 +183,11 @@ function Payments() {
             Forgotten Aram’s bank details? Click to reveal
           </Button>
         ) : (
-          <div className="relative overflow-hidden rounded-2xl border-2 border-dashed border-danger-ink/40 bg-destructive/10 p-4 text-center">
-            <span className="absolute -right-2 -top-3 text-4xl">🤦</span>
+          <button
+            type="button"
+            onClick={() => setShowBankDetails(false)}
+            className="w-full rounded-2xl border-2 border-dashed border-danger-ink/40 bg-destructive/10 p-4 text-center"
+          >
             <p className="font-display text-lg tracking-wide text-danger-ink">
               Forgetting already? Here, write it down this time.
             </p>
@@ -199,9 +202,12 @@ function Payments() {
               </p>
             </div>
             <p className="mt-3 text-xs italic text-muted-foreground">
-              Name: Aram S. · Don’t make him tell you again.
+              Name: Aram B. · Don’t make him tell you again.
             </p>
-          </div>
+            <p className="mt-2 text-[10px] uppercase tracking-wider text-muted-foreground">
+              Tap to hide
+            </p>
+          </button>
         )}
       </section>
 
