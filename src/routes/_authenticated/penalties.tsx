@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Crown, Gavel, Loader2, Trash2, TriangleAlert } from "lucide-react";
+import { Crown, Gavel, Loader2, ScrollText, Trash2, TriangleAlert } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { useBets, useClubSettings, useMembers } from "@/hooks/useClubData";
