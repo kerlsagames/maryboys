@@ -39,6 +39,9 @@ function Admin() {
   const bonuses = useBonusCredits();
   const opens = useAppOpens(isAdmin);
   const [bonusFor_, setBonusFor] = useState<string | null>(null);
+  const [spendFor, setSpendFor] = useState<string | null>(null);
+  const season = new Date().getFullYear();
+
 
   if (!isAdmin) {
     return (
