@@ -140,7 +140,43 @@ function Admin() {
     toast.success("Bonus removed.");
   }
 
+  /** Manual override: fix or wipe a stake so a member's season spend is right. */
+  async function setStake(betId: string, stake: number, price: number) {
+    setBusy(`stake-${betId}`);
+    try {
+      const { error } = await supabase
+        .from("bets")
+        .update({
+          stake,
+          ...(price > 0 ? { potential_return: Number((stake * price).toFixed(2)) } : {}),
+        })
+        .eq("id", betId);
+      if (error) throw error;
+      await queryClient.invalidateQueries({ queryKey: ["bets"] });
+      toast.success("Stake updated — their spend has moved.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't change that stake.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function deleteBet(betId: string) {
+    setBusy(`delete-${betId}`);
+    try {
+      const { error } = await supabase.from("bets").delete().eq("id", betId);
+      if (error) throw error;
+      await queryClient.invalidateQueries({ queryKey: ["bets"] });
+      toast.success("Bet deleted — it's off their spend.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Couldn't delete that bet.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function runJob(kind: "settle" | "reminders") {
+
     setBusy(kind);
     try {
       if (kind === "settle") {
