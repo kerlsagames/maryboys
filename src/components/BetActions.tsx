@@ -6,6 +6,7 @@ import { Check, Loader2, Search, X } from "lucide-react";
 
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { pushBetWon } from "@/lib/push.functions";
 import { checkBetResult } from "@/lib/bets.functions";
 import {
   AlertDialog,
@@ -80,6 +81,13 @@ export function BetActions({ betId, ownerId, stake, odds }: Props) {
         })
         .eq("id", betId);
       if (error) throw error;
+      if (status === "won") {
+        try {
+          await notifyWin({ data: { betId } });
+        } catch {
+          // Alert failures shouldn't block the settlement.
+        }
+      }
       await refresh();
       toast.success(status === "won" ? "Pushed through as a win." : "Pushed through as a loss.");
     } catch (error) {
