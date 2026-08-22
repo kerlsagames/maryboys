@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { ExternalLink, Upload, Loader2, ShieldAlert } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
+import { SlipScanner } from "@/components/SlipScanner";
+
 import { supabase } from "@/integrations/supabase/client";
 import { extractBetSlip, type ExtractedBet } from "@/lib/slips.functions";
 import { pushBetPlaced } from "@/lib/push.functions";
