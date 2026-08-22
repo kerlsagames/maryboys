@@ -335,9 +335,9 @@ function NewBet() {
               <Field
                 label="Competition"
                 value={slip.competition ?? ""}
-                placeholder="AFL Brownlow 2026"
                 onChange={(v) => patch({ competition: v || null })}
               />
+
               <Field
                 label="Event"
                 value={slip.event_name ?? ""}
