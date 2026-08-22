@@ -160,14 +160,14 @@ function Admin() {
   }
 
   /** Set a punter's season spend outright — stored as an offset, no bets touched. */
-  async function setSpendTotal(userId: string, total: number, betTotal: number) {
-    setBusy(`spend-${userId}`);
+  async function setSpendTotal(memberId: string, total: number, betTotal: number) {
+    setBusy(`spend-${memberId}`);
     try {
       const amount = Number((total - betTotal).toFixed(2));
       const { error } = await supabase
         .from("spend_adjustments")
         .upsert(
-          { user_id: userId, season_year: season, amount, created_by: userId },
+          { user_id: memberId, season_year: season, amount, created_by: userId ?? memberId },
           { onConflict: "user_id,season_year" },
         );
       if (error) throw error;
