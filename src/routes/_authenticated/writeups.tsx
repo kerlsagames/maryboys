@@ -82,106 +82,121 @@ function Writeups() {
 
   return (
     <AppShell title="Weekly write-ups">
-      {isAdmin ? (
-        <div className="mb-5">
-          {open ? (
-            <form onSubmit={post} className="space-y-3 rounded-xl border border-border bg-card p-4">
-              <div className="space-y-2">
-                <Label htmlFor="title">Headline</Label>
-                <Input
-                  id="title"
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                  placeholder="Round 23: Tucka's multi mayhem"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="weekOf">Week of</Label>
-                <Input
-                  id="weekOf"
-                  type="date"
-                  value={weekOf}
-                  onChange={(event) => setWeekOf(event.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="body">The write-up</Label>
-                <Textarea
-                  id="body"
-                  rows={8}
-                  value={body}
-                  onChange={(event) => setBody(event.target.value)}
-                  placeholder="Who's flying, who's spiralling, and who backed the wrong dog…"
-                  required
-                />
-              </div>
-              <div className="flex gap-2">
-                <Button type="submit" className="flex-1" disabled={busy}>
-                  {busy ? "Posting…" : "Post write-up"}
-                </Button>
-                <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          ) : (
-            <Button className="w-full" onClick={() => setOpen(true)}>
-              <Plus className="size-4" />
-              New write-up
-            </Button>
-          )}
-        </div>
-      ) : null}
-
-      <div className="space-y-3">
-        {writeups.data?.length === 0 ? (
-          <p className="py-12 text-center text-sm text-muted-foreground">
-            No write-ups yet. The admins will get the first one up soon.
+      <div className="extras-skin skin-newsprint -mx-4 -my-5 px-4 py-5">
+        <header className="border-y-4 border-double border-current/40 py-3 text-center">
+          <p className="skin-sub text-[10px] font-bold uppercase tracking-[0.35em] opacity-70">
+            Est. 2013 · Maryboys, Victoria · Price: one rice wine
           </p>
-        ) : null}
-        {writeups.data?.map((item) => {
-          const isOpen = openId === item.id;
-          return (
-            <article key={item.id} className="overflow-hidden rounded-xl border border-border bg-card">
-              <div className="flex items-start justify-between gap-3 p-4">
-                <button
-                  type="button"
-                  className="flex-1 text-left"
-                  aria-expanded={isOpen}
-                  onClick={() => setOpenId(isOpen ? null : item.id)}
-                >
-                  <p className="text-xs font-semibold uppercase tracking-widest text-primary">
-                    {new Date(item.week_of).toLocaleDateString("en-AU", {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                    })}
-                  </p>
-                  <h2 className="font-display text-2xl tracking-wide">{item.title}</h2>
-                  <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                    {isOpen ? "Tap to close" : "Tap to read"}
-                    <ChevronDown className={`size-3 transition-transform ${isOpen ? "rotate-180" : ""}`} />
-                    {item.author_id ? `· ${map.get(item.author_id)?.display_name ?? "Admin"}` : ""}
-                  </p>
-                </button>
-                {isAdmin ? (
-                  <Button variant="ghost" size="icon" aria-label="Delete" onClick={() => remove(item.id)}>
-                    <Trash2 className="size-4" />
-                  </Button>
-                ) : null}
-              </div>
-              {isOpen ? (
-                <p className="whitespace-pre-wrap border-t border-border px-4 py-4 text-sm leading-relaxed">
-                  {item.body}
-                </p>
-              ) : null}
-            </article>
-          );
-        })}
+          <h1 className="skin-title mt-1 text-4xl leading-none sm:text-5xl">The Maryboys Gazette</h1>
+          <p className="skin-sub mt-1 text-[10px] font-bold uppercase tracking-[0.28em] opacity-70">
+            Weekly write-ups · form, results and mail
+          </p>
+        </header>
 
+        {isAdmin ? (
+          <div className="my-5">
+            {open ? (
+              <form onSubmit={post} className="paper space-y-3 rounded-none border p-4">
+                <div className="space-y-2">
+                  <Label htmlFor="title">Headline</Label>
+                  <Input
+                    id="title"
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    placeholder="Round 23: Tucka's multi mayhem"
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="weekOf">Week of</Label>
+                  <Input
+                    id="weekOf"
+                    type="date"
+                    value={weekOf}
+                    onChange={(event) => setWeekOf(event.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="body">The write-up</Label>
+                  <Textarea
+                    id="body"
+                    rows={8}
+                    value={body}
+                    onChange={(event) => setBody(event.target.value)}
+                    placeholder="Who's flying, who's spiralling, and who backed the wrong dog…"
+                    required
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Button type="submit" className="flex-1" disabled={busy}>
+                    {busy ? "Posting…" : "Post write-up"}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <Button className="w-full" onClick={() => setOpen(true)}>
+                <Plus className="size-4" />
+                New write-up
+              </Button>
+            )}
+          </div>
+        ) : null}
+
+        <div className="mt-5 space-y-5">
+          {writeups.data?.length === 0 ? (
+            <p className="py-12 text-center text-sm opacity-70">
+              No editions in print yet. The desk is working on the first one.
+            </p>
+          ) : null}
+          {writeups.data?.map((item) => {
+            const isOpen = openId === item.id;
+            return (
+              <article key={item.id} className="border-t-2 border-current/40 pt-4">
+                <div className="flex items-start justify-between gap-3">
+                  <button
+                    type="button"
+                    className="flex-1 text-left"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenId(isOpen ? null : item.id)}
+                  >
+                    <p className="skin-sub text-[10px] font-bold uppercase tracking-[0.28em] opacity-70">
+                      {new Date(item.week_of).toLocaleDateString("en-AU", {
+                        weekday: "long",
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                      })}
+                      {item.author_id ? ` · by ${map.get(item.author_id)?.display_name ?? "Our correspondent"}` : ""}
+                    </p>
+                    <h2 className="skin-title mt-1 text-2xl leading-tight sm:text-3xl">{item.title}</h2>
+                    <p className="skin-sub mt-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.22em] opacity-70">
+                      {isOpen ? "Tap to close" : "Tap to read"}
+                      <ChevronDown className={`size-3 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                    </p>
+                  </button>
+                  {isAdmin ? (
+                    <Button variant="ghost" size="icon" aria-label="Delete" onClick={() => remove(item.id)}>
+                      <Trash2 className="size-4" />
+                    </Button>
+                  ) : null}
+                </div>
+                {isOpen ? (
+                  <div className="mt-3 border-t border-current/25 pt-3 text-sm leading-relaxed opacity-90 sm:columns-2 sm:gap-6">
+                    <p className="whitespace-pre-wrap first-letter:float-left first-letter:mr-1.5 first-letter:font-display first-letter:text-5xl first-letter:leading-[0.85]">
+                      {item.body}
+                    </p>
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
       </div>
     </AppShell>
   );
 }
+
