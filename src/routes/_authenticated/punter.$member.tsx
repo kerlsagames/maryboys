@@ -16,7 +16,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { BackButton } from "@/components/BackButton";
 import { MemberAvatar } from "@/components/MemberAvatar";
-import { useMembers } from "@/hooks/useClubData";
+import { useBets, useMembers } from "@/hooks/useClubData";
 import {
   CURRENT_SEASON,
   useOverallWinnings,
@@ -31,6 +31,7 @@ import {
   useSeasonLadders,
 } from "@/hooks/useHistoryData";
 import { money, teamStyle } from "@/lib/club";
+import { buildRecord } from "@/lib/record";
 import { seasonSlug } from "@/lib/seasons";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -87,6 +88,7 @@ function Punter() {
 
   /** The signed-in account behind this roster spot — owns the profile pic. */
   const memberProfile = (profiles.data ?? []).find((row) => row.member_key === memberKey);
+  const allBets = useBets();
 
   const current = (seasonTotals.data ?? []).find((row) => row.member_key === memberKey);
 
@@ -309,6 +311,9 @@ function Punter() {
     );
   }
 
+  const myBets = (allBets.data ?? []).filter((bet) => bet.user_id === memberProfile?.id);
+  const record = buildRecord(myBets);
+
   const currentPct =
     current && Number(current.total_staked) > 0
       ? (Number(current.total_won) / Number(current.total_staked)) * 100
@@ -350,6 +355,60 @@ function Punter() {
           </Badge>
         ) : null}
       </header>
+
+      {record.settled > 0 || record.pending > 0 ? (
+        <section className="mt-6 rounded-2xl border border-border bg-card p-4">
+          <p className="mb-1 text-xs uppercase tracking-[0.15em] text-muted-foreground">
+            Win / loss record (bets logged in the app)
+          </p>
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+            <BigFigure
+              label="Record"
+              value={`${record.wins}\u2013${record.losses}`}
+              tone={record.strikeRate >= 50 ? "text-success" : "text-foreground"}
+            />
+            <BigFigure
+              label="Strike rate"
+              value={`${record.strikeRate.toFixed(0)}%`}
+              tone={record.strikeRate >= 50 ? "text-success" : "text-destructive"}
+            />
+            <BigFigure
+              label="Profit"
+              value={`${record.profit >= 0 ? "+" : "-"}${money(Math.abs(record.profit))}`}
+              tone={record.profit >= 0 ? "text-success" : "text-destructive"}
+            />
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Figure label="Staked" value={money(record.staked)} />
+            <Figure label="Collected" value={money(record.returned)} tone="text-success" />
+            <Figure label="Pending" value={String(record.pending)} />
+            <Figure
+              label="Current streak"
+              value={
+                record.currentStreak.kind === "none"
+                  ? "\u2014"
+                  : `${record.currentStreak.length} ${record.currentStreak.kind === "won" ? "W" : "L"}`
+              }
+              tone={record.currentStreak.kind === "lost" ? "text-destructive" : "text-success"}
+            />
+            <Figure label="Best win streak" value={`${record.longestWinStreak}`} />
+            <Figure label="Worst losing run" value={`${record.longestLoseStreak}`} tone="text-destructive" />
+            <Figure
+              label="Biggest collect"
+              value={record.biggestWin ? money(Number(record.biggestWin.actual_return ?? 0)) : "\u2014"}
+              tone="text-success"
+            />
+            <Figure
+              label="Biggest loss"
+              value={record.biggestLoss ? money(Number(record.biggestLoss.stake)) : "\u2014"}
+              tone="text-destructive"
+            />
+          </div>
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            Only counts bets logged in the app \u2014 the old books recorded wins only.
+          </p>
+        </section>
+      ) : null}
 
       <h3 className="mb-2 mt-6 font-display text-2xl tracking-wide">Career stats</h3>
 
