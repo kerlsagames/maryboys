@@ -54,6 +54,12 @@ function Admin() {
   }
 
   const pending = (bets.data ?? []).filter((bet) => bet.status === "pending");
+  const seasonStart = new Date(season, 0, 1).toISOString();
+  const seasonEnd = new Date(season + 1, 0, 1).toISOString();
+  const seasonBets = (bets.data ?? []).filter(
+    (bet) => bet.placed_at >= seasonStart && bet.placed_at < seasonEnd,
+  );
+
   /** Anything a member flagged, or the auto-settler couldn't grade, jumps the queue. */
   const queue = [...pending].sort(
     (a, b) => Number(b.needs_admin) - Number(a.needs_admin),
