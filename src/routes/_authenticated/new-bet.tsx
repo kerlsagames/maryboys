@@ -83,7 +83,7 @@ function NewBet() {
     (bets.data ?? [])
       .filter((bet) => bet.placed_at >= seasonStart && bet.placed_at < seasonEnd)
       .reduce((sum, bet) => sum + Number(bet.stake), 0) +
-    adjustmentFor(spendAdjustments.data ?? [], userId);
+    adjustmentFor(spendAdjustments.data ?? [], userId ?? undefined);
   const left = Math.max(accrued - spent, 0);
 
 
