@@ -84,6 +84,8 @@ const TAGLINES = [
 
 function ExtrasIndex() {
   const [spin, setSpin] = useState(0);
+  const { isGuest } = useAuth();
+  const [blocked, setBlocked] = useState<string | null>(null);
 
   const tiles: Tile[] = [
     {
