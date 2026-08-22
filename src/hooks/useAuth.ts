@@ -54,12 +54,16 @@ export function useAuth() {
     },
   });
 
+  const isGuest = (session?.user.email ?? "").toLowerCase() === GUEST_EMAIL;
+
   return {
     session,
     user: session?.user ?? null,
     userId,
     loading,
     profile: profile.data ?? null,
-    isAdmin: roles.data?.includes("admin") ?? false,
+    isAdmin: !isGuest && (roles.data?.includes("admin") ?? false),
+    /** Read-only visitor: can look around, can't bet, chat, react or upload. */
+    isGuest,
   };
 }
