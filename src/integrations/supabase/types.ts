@@ -1035,7 +1035,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      record_app_open: { Args: never; Returns: undefined }
+      record_app_open: { Args: never; Returns: number }
     }
     Enums: {
       app_role: "admin" | "member"
