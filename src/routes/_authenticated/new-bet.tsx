@@ -8,6 +8,7 @@ import { ExternalLink, Upload, Loader2, ShieldAlert } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { extractBetSlip, type ExtractedBet } from "@/lib/slips.functions";
+import { pushBetPlaced } from "@/lib/push.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useClubSettings, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
 import { money, monthRange } from "@/lib/club";
@@ -44,6 +45,7 @@ function NewBet() {
   const settings = useClubSettings();
   const bets = useBets({ userId: userId ?? undefined });
   const readSlip = useServerFn(extractBetSlip);
+  const notifyClub = useServerFn(pushBetPlaced);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [slip, setSlip] = useState<ExtractedBet | null>(null);
@@ -135,7 +137,7 @@ function NewBet() {
     if (!userId || !slip) return;
     const stake = Number(slip.stake ?? 0);
     const odds = Number(slip.odds ?? 0);
-    const { error } = await supabase.from("bets").insert({
+    const { data, error } = await supabase.from("bets").insert({
       user_id: userId,
       sport: slip.sport,
       competition: slip.competition,
@@ -156,9 +158,17 @@ function NewBet() {
       slip_path: slipPaths[0] ?? null,
       needs_admin: needsAdmin,
       settlement_note: note,
-    });
+    }).select("id").maybeSingle();
     if (error) throw error;
     await queryClient.invalidateQueries({ queryKey: ["bets"] });
+    // Buzz the rest of the club's phones, even with the app shut.
+    if (data?.id && !needsAdmin) {
+      try {
+        await notifyClub({ data: { betId: data.id } });
+      } catch {
+        // A push failure must never lose the bet.
+      }
+    }
   }
 
   async function confirm() {
