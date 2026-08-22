@@ -167,7 +167,7 @@ function Admin() {
       const { error } = await supabase
         .from("spend_adjustments")
         .upsert(
-          { user_id: memberId, season_year: season, amount, created_by: userId ?? memberId },
+          { user_id: memberId, season_year: season, amount, created_by: adminUserId ?? memberId },
           { onConflict: "user_id,season_year" },
         );
       if (error) throw error;
