@@ -315,6 +315,23 @@ function NewBet() {
                 value={toLocalInput(slip.event_start)}
                 onChange={(v) => patch({ event_start: v ? new Date(v).toISOString() : null })}
               />
+              <Field
+                label="Date the bet went on"
+                type="date"
+                value={placedOn}
+                onChange={setPlacedOn}
+              />
+              {placedOn && !countsThisMonth ? (
+                <p className="text-xs text-muted-foreground sm:col-span-2">
+                  Old slip — this stake goes against that month, not this month's $
+                  {Number(settings.data?.monthly_allowance ?? 40)} kitty.
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground sm:col-span-2">
+                  Leave the date blank if the bet went on today.
+                </p>
+              )}
+
               <div className="space-y-1.5">
                 <Label htmlFor="bet-type">Bet type</Label>
                 <select
