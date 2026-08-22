@@ -141,6 +141,21 @@ function Penalties() {
       .sort((a, b) => b.count - a.count || a.display_name.localeCompare(b.display_name));
   }, [roster.data, supers.data]);
 
+  /** Flat, newest-first rundown of every penalty booked this season. */
+  const penaltyLog = useMemo(() => {
+    const nameByKey = new Map(
+      (roster.data ?? []).map((member) => [member.member_key, member] as const),
+    );
+    return (supers.data ?? []).map((penalty) => {
+      const member = nameByKey.get(penalty.member_key);
+      return {
+        ...penalty,
+        display_name: member?.display_name ?? penalty.member_key,
+        team: member?.team ?? "",
+      };
+    });
+  }, [roster.data, supers.data]);
+
   const superTotal = superRows.reduce((sum, row) => sum + row.count, 0);
   const worst = superRows[0];
   const clean = superRows.filter((row) => row.count === 0).length;
