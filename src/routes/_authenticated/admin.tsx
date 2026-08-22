@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Loader2, RefreshCw, BellRing, Upload, Gift, Pencil } from "lucide-react";
+import { Loader2, RefreshCw, BellRing, Upload, Gift, Pencil, Trash2 } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
@@ -608,4 +608,47 @@ function toLocalInput(iso: string | null) {
   if (Number.isNaN(date.getTime())) return "";
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** One bet in the manual-override list: edit the stake or bin the bet. */
+function SpendRow({
+  selection,
+  placedAt,
+  stake,
+  savingStake,
+  deleting,
+  onSave,
+  onDelete,
+}: {
+  selection: string;
+  placedAt: string;
+  stake: number;
+  savingStake: boolean;
+  deleting: boolean;
+  onSave: (stake: number) => void;
+  onDelete: () => void;
+}) {
+  const [value, setValue] = useState(String(stake));
+  const changed = Number(value) !== stake && Number(value) >= 0 && value.trim() !== "";
+
+  return (
+    <li className="rounded-lg border border-border/70 bg-background p-2.5">
+      <p className="truncate text-sm font-medium">{selection}</p>
+      <p className="text-xs text-muted-foreground">
+        {new Date(placedAt).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })} ·{" "}
+        {money(stake)} staked
+      </p>
+      <div className="mt-2 flex items-end gap-2">
+        <div className="flex-1">
+          <AdminField label="Stake ($)" type="number" value={value} onChange={setValue} />
+        </div>
+        <Button size="sm" disabled={!changed || savingStake} onClick={() => onSave(Number(value))}>
+          {savingStake ? <Loader2 className="size-4 animate-spin" /> : "Save"}
+        </Button>
+        <Button size="sm" variant="destructive" disabled={deleting} onClick={onDelete}>
+          {deleting ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+        </Button>
+      </div>
+    </li>
+  );
 }
