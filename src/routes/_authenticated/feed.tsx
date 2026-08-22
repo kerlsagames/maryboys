@@ -7,6 +7,7 @@ import { BetCard } from "@/components/BetCard";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useClubSettings, useMemberMap, useBonusCredits, bonusFor } from "@/hooks/useClubData";
+import { useRoster, useSeasonTotals } from "@/hooks/useSeasonData";
 import { money, monthLabel, monthRange } from "@/lib/club";
 
 import { Progress } from "@/components/ui/progress";
@@ -32,6 +33,8 @@ function MyMonth() {
   const bets = useBets();
   const { map } = useMemberMap();
   const settings = useClubSettings();
+  const roster = useRoster();
+  const totals = useSeasonTotals();
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -201,11 +204,28 @@ function MyMonth() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({
+  label,
+  value,
+  note,
+  tone,
+}: {
+  label: string;
+  value: string;
+  note?: string;
+  tone?: "good" | "bad";
+}) {
   return (
     <div>
-      <p className="text-lg font-semibold">{value}</p>
+      <p
+        className={`text-lg font-semibold ${
+          tone === "good" ? "text-success" : tone === "bad" ? "text-destructive" : ""
+        }`}
+      >
+        {value}
+      </p>
       <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+      {note ? <p className="mt-1 text-xs text-muted-foreground">{note}</p> : null}
     </div>
   );
 }
