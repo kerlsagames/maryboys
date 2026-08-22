@@ -52,14 +52,20 @@ function NewBet() {
   const [saving, setSaving] = useState(false);
   const [flagging, setFlagging] = useState(false);
   const [issue, setIssue] = useState("");
+  /** Blank = bet went on today. Set it for an old slip so it hits the right month. */
+  const [placedOn, setPlacedOn] = useState("");
 
   const bonuses = useBonusCredits();
   const allowance = Number(settings.data?.monthly_allowance ?? 40) + bonusFor(bonuses.data, userId);
   const { start, end } = monthRange();
+  const placedAtIso = placedOn ? new Date(`${placedOn}T12:00:00`).toISOString() : null;
+  /** An old slip belongs to an earlier month, so it can't eat this month's kitty. */
+  const countsThisMonth = !placedAtIso || (placedAtIso >= start && placedAtIso < end);
   const spent = (bets.data ?? [])
     .filter((bet) => bet.placed_at >= start && bet.placed_at < end)
     .reduce((sum, bet) => sum + Number(bet.stake), 0);
   const left = Math.max(allowance - spent, 0);
+
   const ladbrokes = settings.data?.ladbrokes_url ?? "https://www.ladbrokes.com.au/";
 
   async function upload(files: File[]) {
