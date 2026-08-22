@@ -353,17 +353,22 @@ export async function findFixtureStart(bet: FixtureInput): Promise<FixtureHit | 
   if (!teams.length) return null;
   const hint = sportHint(bet);
   const now = Date.now();
-  const hits: FixtureHit[] = [];
 
-  for (const team of teams) {
+  /** Nearest upcoming fixture for one leg of the bet. */
+  async function lookupTeam(team: string): Promise<FixtureHit | null> {
     // Australian clubs are usually listed with their full name ("Carlton Football Club"),
-    // so try a few spellings before giving up on a leg.
+    // so try a few spellings at once rather than one after another.
     const variants = [team, aliasFor(team, hint), `${team} Football Club`, `${team} FC`].filter(Boolean);
+    const searches = await Promise.all(
+      variants.map((variant) =>
+        getJson(
+          `https://www.thesportsdb.com/api/v1/json/${apiKey()}/searchteams.php?t=${encodeURIComponent(variant)}`,
+        ),
+      ),
+    );
+
     let match: Record<string, string> | undefined;
-    for (const variant of variants) {
-      const search = await getJson(
-        `https://www.thesportsdb.com/api/v1/json/${apiKey()}/searchteams.php?t=${encodeURIComponent(variant)}`,
-      );
+    for (const search of searches) {
       const found = (search?.["teams"] as Record<string, string>[] | null) ?? [];
       if (!found.length) continue;
       match =
@@ -373,9 +378,7 @@ export async function findFixtureStart(bet: FixtureInput): Promise<FixtureHit | 
         }) ?? (hint ? found.find((candidate) => candidate["strSport"] === hint) : found[0]);
       if (match?.["idTeam"]) break;
     }
-    if (!match?.["idTeam"]) continue;
-
-
+    if (!match?.["idTeam"]) return null;
 
     const upcoming = await getJson(
       `https://www.thesportsdb.com/api/v1/json/${apiKey()}/eventsnext.php?id=${match["idTeam"]}`,
@@ -390,16 +393,16 @@ export async function findFixtureStart(bet: FixtureInput): Promise<FixtureHit | 
       if (when.getTime() < now - 3 * 60 * 60 * 1000) continue;
       if (when.getTime() > now + 400 * 24 * 60 * 60 * 1000) continue;
       if (!mentions(event["strEvent"] ?? "", team)) continue;
-      hits.push({
-        iso: when.toISOString(),
-        event: event["strEvent"] ?? "",
-        league: event["strLeague"] ?? null,
-      });
-      break; // nearest upcoming fixture for this team
+      return { iso: when.toISOString(), event: event["strEvent"] ?? "", league: event["strLeague"] ?? null };
     }
+    return null;
   }
 
+  // Every leg is looked up at the same time — this used to be a serial crawl.
+  const results = await Promise.all(teams.map((team) => lookupTeam(team)));
+  const hits = results.filter((hit): hit is FixtureHit => hit !== null);
   if (!hits.length) return null;
   // Latest leg decides when the whole bet can be settled.
   return hits.reduce((latest, hit) => (new Date(hit.iso) > new Date(latest.iso) ? hit : latest));
 }
+
