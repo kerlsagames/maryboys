@@ -6,6 +6,7 @@ import { ChevronDown, Radio, ThumbsDown, Trophy } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { BetActions } from "@/components/BetActions";
 import { BetReactions } from "@/components/BetReactions";
+import { EditBetDetails } from "@/components/EditBetDetails";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useBets, useMemberMap } from "@/hooks/useClubData";
@@ -140,7 +141,10 @@ function LiveTracker() {
                       </button>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-3">
-                        <BetReactions betId={bet.id} />
+                        <div className="flex flex-wrap items-center gap-2">
+                          <BetReactions betId={bet.id} />
+                          <EditBetDetails betId={bet.id} ownerId={bet.user_id} />
+                        </div>
                         <BetActions
                           betId={bet.id}
                           ownerId={bet.user_id}
