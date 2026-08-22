@@ -206,13 +206,20 @@ function ExtrasIndex() {
         {tiles.map((tile) => {
           const hue = HUE[tile.hue];
           const Icon = tile.icon;
+          const locked = isGuest && !GUEST_ALLOWED.has(tile.to);
+          const className = `group relative overflow-hidden rounded-3xl border bg-party-card p-3.5 text-left transition-all sm:p-5 duration-300 hover:-translate-y-1.5 hover:rotate-[-0.6deg] hover:shadow-2xl ${hue.border} ${locked ? "opacity-70" : ""}`;
+          const Wrapper = ({ children }: { children: ReactNode }) =>
+            locked ? (
+              <button type="button" onClick={() => setBlocked(tile.title)} className={className}>
+                {children}
+              </button>
+            ) : (
+              <Link to={tile.to} params={tile.params as never} className={className}>
+                {children}
+              </Link>
+            );
           return (
-            <Link
-              key={tile.title}
-              to={tile.to}
-              params={tile.params as never}
-              className={`group relative overflow-hidden rounded-3xl border bg-party-card p-3.5 transition-all sm:p-5 duration-300 hover:-translate-y-1.5 hover:rotate-[-0.6deg] hover:shadow-2xl ${hue.border}`}
-            >
+            <Wrapper key={tile.title}>
               <span className={`absolute inset-x-0 top-0 h-1.5 ${hue.bar}`} />
               <span
                 className={`pointer-events-none absolute -bottom-10 -right-10 size-32 rounded-full opacity-50 blur-2xl transition-opacity group-hover:opacity-100 ${hue.glow}`}
