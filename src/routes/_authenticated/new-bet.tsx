@@ -360,6 +360,20 @@ function NewBet() {
             </ul>
           ) : null}
 
+          {isAdmin && countsThisMonth && Number(slip.stake ?? 0) > left ? (
+            <label className="mt-4 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+              <input
+                type="checkbox"
+                checked={overrideKitty}
+                onChange={(event) => setOverrideKitty(event.target.checked)}
+                className="mt-0.5 size-4 accent-current"
+              />
+              <span>
+                Admin override — log it even though it's over{" "}
+                {onBehalf ? `${onBehalf.display_name}'s` : "the"} {money(left)} left this month.
+              </span>
+            </label>
+          ) : null}
 
           <Button className="mt-4 w-full" disabled={saving} onClick={() => void confirm()}>
             {saving ? "Saving…" : "That's right — log this bet"}
