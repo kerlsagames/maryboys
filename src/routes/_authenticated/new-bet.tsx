@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_authenticated/new-bet")({
 });
 
 function NewBet() {
-  const { userId: myUserId, isAdmin } = useAuth();
+  const { userId: myUserId, isAdmin, isGuest } = useAuth();
   const search = Route.useSearch();
   const members = useMembers();
   /** Admins can log a bet on another Maryboy's behalf via ?for=<profile id>. */
@@ -217,6 +217,21 @@ function NewBet() {
       setSaving(false);
     }
   }
+
+  if (isGuest) {
+    return (
+      <AppShell title="Add a bet">
+        <div className="rounded-xl border border-border bg-card p-5">
+          <h1 className="font-display text-2xl tracking-wide">Guests can't bet</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            You're signed in as a guest, so betting and uploads are switched off. Have a look
+            around the ladder, history and extras instead.
+          </p>
+        </div>
+      </AppShell>
+    );
+  }
+
 
   return (
     <AppShell title={onBehalf ? `Add a bet for ${onBehalf.display_name}` : "Add a bet"}>

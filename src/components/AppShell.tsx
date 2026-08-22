@@ -44,7 +44,7 @@ const MENU = [
 
 
 export function AppShell({ title, children }: { title: string; children: ReactNode }) {
-  const { profile, isAdmin, userId } = useAuth();
+  const { profile, isAdmin, userId, isGuest } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   useClubNotifications();
@@ -78,8 +78,13 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
               <SheetContent side="right" className="w-[280px] p-0">
                 <SheetHeader className="px-5 pt-5 text-left">
                   <SheetTitle className="font-display text-2xl tracking-wide">
-                    {profile?.display_name ?? "Maryboys"}
+                    {isGuest ? "Guest" : profile?.display_name ?? "Maryboys"}
                   </SheetTitle>
+                  {isGuest ? (
+                    <span className="text-xs text-muted-foreground">
+                      Look around only — betting, chat and uploads are off.
+                    </span>
+                  ) : null}
                 </SheetHeader>
                 <nav className="mt-2 flex flex-col p-2">
                   {MENU.map(({ to, label, icon: Icon, hint }) => (
@@ -128,7 +133,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
 
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl">
-          {NAV.map(({ to, label, icon: Icon }) => (
+          {NAV.filter(({ to }) => !(isGuest && to === "/new-bet")).map(({ to, label, icon: Icon }) => (
             <Link
               key={to}
               to={to}

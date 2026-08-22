@@ -1104,6 +1104,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_guest_account: { Args: never; Returns: boolean }
       record_app_open: { Args: never; Returns: number }
       record_app_time: { Args: { _seconds: number }; Returns: undefined }
     }

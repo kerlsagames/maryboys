@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 
 import { supabase } from "@/integrations/supabase/client";
+import { GUEST_EMAIL } from "@/lib/members";
 
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
@@ -54,12 +55,16 @@ export function useAuth() {
     },
   });
 
+  const isGuest = (session?.user.email ?? "").toLowerCase() === GUEST_EMAIL;
+
   return {
     session,
     user: session?.user ?? null,
     userId,
     loading,
     profile: profile.data ?? null,
-    isAdmin: roles.data?.includes("admin") ?? false,
+    isAdmin: !isGuest && (roles.data?.includes("admin") ?? false),
+    /** Read-only visitor: can look around, can't bet, chat, react or upload. */
+    isGuest,
   };
 }
