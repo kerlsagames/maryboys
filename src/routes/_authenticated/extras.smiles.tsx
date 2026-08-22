@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { ExtrasPage } from "@/components/ExtrasPage";
 import { supabase } from "@/integrations/supabase/client";
-import { SMILE_BANK, nextSmile, type SmilePic } from "@/lib/smiles";
+import { SMILE_BANK, type SmilePic } from "@/lib/smiles";
 
 export const Route = createFileRoute("/_authenticated/extras/smiles")({
   head: () => ({
@@ -28,16 +28,42 @@ export const Route = createFileRoute("/_authenticated/extras/smiles")({
 
 const BUCKET = "smile-pics";
 
+function shuffle<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j]!, arr[i]!];
+  }
+  return arr;
+}
+
 function SmilesPage() {
   const [current, setCurrent] = useState<SmilePic | null>(null);
+  const [pool, setPool] = useState<SmilePic[]>([]);
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const stage = useRef<HTMLDivElement>(null);
 
-  /** Keep the pic in view — the shuffle button sits below the frame. */
+  /** Draw the next pic without repeating any until every pic has been shown. */
   function showNext() {
-    setCurrent(nextSmile(pics, current?.url));
-    stage.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setCurrent((prev) => {
+      const next = drawNext(prev ?? undefined);
+      stage.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return next;
+    });
+  }
+
+  function drawNext(prev?: SmilePic): SmilePic | null {
+    if (pics.length === 0) return null;
+    if (pics.length === 1) return pics[0]!;
+
+    let nextPool = pool.filter((p) => p.url !== prev?.url);
+    if (nextPool.length === 0) {
+      nextPool = shuffle(pics).filter((p) => p.url !== prev?.url);
+    }
+    const pick = nextPool[0]!;
+    setPool(nextPool.slice(1));
+    return pick;
   }
 
   // Member-uploaded pics live in storage; signed URLs keep the bucket private.
@@ -71,7 +97,11 @@ function SmilesPage() {
   const pics = [...SMILE_BANK, ...(uploads.data ?? [])];
 
   useEffect(() => {
-    if (!current && pics.length > 0) setCurrent(nextSmile(pics));
+    if (!current && pics.length > 0) {
+      const first = pics[Math.floor(Math.random() * pics.length)]!;
+      setCurrent(first);
+      setPool(shuffle(pics).filter((p) => p.url !== first.url));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pics.length]);
 
