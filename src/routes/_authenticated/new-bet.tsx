@@ -11,6 +11,7 @@ import { extractBetSlip, type ExtractedBet } from "@/lib/slips.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useClubSettings, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
 import { money, monthRange } from "@/lib/club";
+import { seasonDues } from "@/lib/dues";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -169,7 +170,7 @@ function NewBet() {
       return;
     }
     if (countsThisMonth && stake > left && !(isAdmin && overrideKitty)) {
-      toast.error(`That's over the monthly kitty — ${money(left)} left.`);
+      toast.error(`That's over the season kitty — ${money(left)} left.`);
       return;
     }
 
@@ -227,7 +228,10 @@ function NewBet() {
           Screenshot the confirmed bet slip — the app reads the details and works out when it settles.
           Big multi? Add as many screenshots as you need and they'll be read as the one bet.
         </p>
-        <p className="mt-2 text-sm text-muted-foreground">{money(left)} left in {onBehalf ? `${onBehalf.display_name}'s` : "your"} kitty this month</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {money(left)} left in {onBehalf ? `${onBehalf.display_name}'s` : "your"} kitty for the season
+          {" "}&mdash; {money(spentThisMonth)} of that has gone on this month. Unspent months roll over.
+        </p>
         <input
           ref={fileInput}
           type="file"
@@ -337,8 +341,8 @@ function NewBet() {
               />
               {placedOn && !countsThisMonth ? (
                 <p className="text-xs text-muted-foreground sm:col-span-2">
-                  Old slip — this stake goes against that month, not this month's $
-                  {Number(settings.data?.monthly_allowance ?? 40)} kitty.
+                  Old slip — this stake is dated to that month. It still comes out of the season kitty
+                  unless it's from a previous season.
                 </p>
               ) : (
                 <p className="text-xs text-muted-foreground sm:col-span-2">
