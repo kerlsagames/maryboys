@@ -4,6 +4,25 @@ import { Boxes, Brain, CloudRain, Dice5, Images, Palmtree, PartyPopper, ScrollTe
 
 import { ExtrasPage } from "@/components/ExtrasPage";
 import { SHIRT_SEASONS } from "@/lib/shirtAwards";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+/** Guests get a look at these; everything else in Extras is members only. */
+const GUEST_ALLOWED = new Set([
+  "/extras/fun-facts",
+  "/side-bets",
+  "/extras/penalty-roulette",
+  "/extras/figurines",
+  "/extras/gallery",
+]);
 
 export const Route = createFileRoute("/_authenticated/extras/")({
   head: () => ({
