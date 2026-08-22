@@ -3,7 +3,7 @@ import { SmilePlus } from "lucide-react";
 
 import { useBetReactions } from "@/hooks/useBetReactions";
 
-const EMOJIS = ["🔥", "😂", "💸", "😭", "🐐", "🤝", "🍺", "💀"] as const;
+const EMOJIS = ["🔥", "😂", "💸", "😭", "🐐", "🤝", "🍺", "💀", "💩", "🍆", "🤡"] as const;
 
 /** Emoji reactions for a single bet — tap the face to open the picker. */
 export function BetReactions({ betId }: { betId: string }) {
