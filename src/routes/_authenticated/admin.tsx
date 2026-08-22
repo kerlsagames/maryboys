@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useBets, useMemberMap, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
 import { useAppOpens, formatTimeSpent } from "@/hooks/useAppOpens";
 import { useSpendAdjustments, adjustmentFor } from "@/hooks/useSpendAdjustments";
+import { useSeasonTotals } from "@/hooks/useSeasonData";
 import { formatKickoff, money, odds } from "@/lib/club";
 import { settleNow, sendBudgetReminders } from "@/lib/admin.functions";
 import { pushBetWon } from "@/lib/push.functions";
