@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 });
 
 function Admin() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, userId: adminUserId } = useAuth();
   const queryClient = useQueryClient();
   const bets = useBets();
   const { map } = useMemberMap();
