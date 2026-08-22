@@ -53,18 +53,22 @@ export const extractBetSlip = createServerFn({ method: "POST" })
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) throw new Error("AI is not configured for this app yet.");
 
-    const images: string[] = [];
-    for (const slipPath of data.slipPaths) {
-      const download = await context.supabase.storage.from("bet-slips").download(slipPath);
-      if (download.error || !download.data) throw new Error("Could not open that screenshot.");
+    // Download every screenshot at once — one slip can be 6 images and doing these
+    // one after another was the slowest part of the scan.
+    const images: string[] = await Promise.all(
+      data.slipPaths.map(async (slipPath) => {
+        const download = await context.supabase.storage.from("bet-slips").download(slipPath);
+        if (download.error || !download.data) throw new Error("Could not open that screenshot.");
 
-      const bytes = new Uint8Array(await download.data.arrayBuffer());
-      let binary = "";
-      for (let i = 0; i < bytes.length; i += 8192) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-      }
-      images.push(`data:${download.data.type || "image/png"};base64,${btoa(binary)}`);
-    }
+        const bytes = new Uint8Array(await download.data.arrayBuffer());
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += 8192) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        }
+        return `data:${download.data.type || "image/png"};base64,${btoa(binary)}`;
+      }),
+    );
+
 
     /** Ask a model to read the slip and return the parsed JSON object, or null when unreadable. */
     async function readWith(model: string): Promise<Record<string, unknown> | null> {
