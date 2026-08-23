@@ -66,27 +66,18 @@ function NewBet() {
   const bonuses = useBonusCredits();
   const spendAdjustments = useSpendAdjustments(new Date().getFullYear());
   const monthly = Number(settings.data?.monthly_allowance ?? 40);
-  /**
-   * The kitty rolls over: a punter's budget is every month of the season so far,
-   * so anyone who's been under-betting can catch up later in the year.
-   */
+  /** This page is about the current month only — no season rollover. */
   const season = new Date().getFullYear();
-  const accrued = seasonDues(season, monthly) + bonusFor(bonuses.data, userId);
   const seasonStart = new Date(season, 0, 1).toISOString();
   const seasonEnd = new Date(season + 1, 0, 1).toISOString();
   const { start, end } = monthRange();
   const placedAtIso = placedOn ? new Date(`${placedOn}T12:00:00`).toISOString() : null;
-  /** A slip from a previous season can't eat this season's kitty. */
-  const countsThisMonth = !placedAtIso || (placedAtIso >= seasonStart && placedAtIso < seasonEnd);
+  /** A slip dated outside this month doesn't eat this month's allowance. */
+  const countsThisMonth = !placedAtIso || (placedAtIso >= start && placedAtIso < end);
   const spentThisMonth = (bets.data ?? [])
     .filter((bet) => bet.placed_at >= start && bet.placed_at < end)
     .reduce((sum, bet) => sum + Number(bet.stake), 0);
-  const spent =
-    (bets.data ?? [])
-      .filter((bet) => bet.placed_at >= seasonStart && bet.placed_at < seasonEnd)
-      .reduce((sum, bet) => sum + Number(bet.stake), 0) +
-    adjustmentFor(spendAdjustments.data ?? [], userId ?? undefined);
-  const left = Math.max(accrued - spent, 0);
+  const left = Math.max(monthly + bonusFor(bonuses.data, userId) - spentThisMonth, 0);
 
 
   const ladbrokes = settings.data?.ladbrokes_url ?? "https://www.ladbrokes.com.au/";
