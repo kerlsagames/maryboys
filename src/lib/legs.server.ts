@@ -234,15 +234,10 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
       leg.event_start &&
       new Date(leg.event_start).getTime() < Date.now() - 3 * 60 * 60 * 1000,
   );
-  if (stale.length) {
-    // Park them so later sweeps skip straight past instead of searching again.
-    await supabaseAdmin
-      .from("bet_legs")
-      .update({ settlement_note: MANUAL_NOTE })
-      .in(
-        "id",
-        stale.filter((leg) => leg.settlement_note !== MANUAL_NOTE).map((leg) => leg.id),
-      );
+  // Park them so later sweeps skip straight past instead of searching again.
+  const toPark = stale.filter((leg) => leg.settlement_note !== MANUAL_NOTE).map((leg) => leg.id);
+  if (toPark.length) {
+    await supabaseAdmin.from("bet_legs").update({ settlement_note: MANUAL_NOTE }).in("id", toPark);
   }
   if (stale.length && !bet.needs_admin) {
     await supabaseAdmin.from("bets").update({ needs_admin: true }).eq("id", bet.id);
