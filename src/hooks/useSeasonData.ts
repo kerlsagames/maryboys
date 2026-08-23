@@ -44,6 +44,21 @@ export function useMonthlyChampions(season = CURRENT_SEASON) {
   });
 }
 
+export function useAllMonthlyChampions() {
+  return useQuery({
+    queryKey: ["monthly-champions-all"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("monthly_champions")
+        .select("*")
+        .order("season_year", { ascending: false })
+        .order("month");
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
 export type SeasonWin = {
   id: string;
   member_key: string;
