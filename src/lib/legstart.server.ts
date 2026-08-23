@@ -21,12 +21,23 @@ export type LegStartInput = {
 export async function resolveLegStart(
   leg: LegStartInput,
   apiKey: string | undefined,
+  reference?: string | null,
 ): Promise<string | null> {
+  // AFL comes straight off the real draw.
+  if (/afl|australian rules|aussie rules/i.test(`${leg.sport ?? ""} ${leg.competition ?? ""}`)) {
+    const { aflTeamFromText, findAflGame } = await import("./afl-results.server");
+    const team = aflTeamFromText(leg.selection, leg.event_name, leg.home_team, leg.away_team);
+    if (team) {
+      const game = await findAflGame(team, reference ?? null);
+      if (game) return game.startIso;
+    }
+  }
   const fixture = await findFixtureStart(leg);
   if (fixture) return fixture.iso;
   if (!apiKey) return null;
   return lookupEventStart(apiKey, leg);
 }
+
 
 /**
  * Fill in per-leg start times. `shared` is the time the slip printed for the whole
