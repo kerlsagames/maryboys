@@ -45,6 +45,9 @@ export function combineLegs(entries: Record<string, unknown>[]): Record<string, 
     home_team: null,
     away_team: null,
     line: null,
+    // Keep the individual legs so each one can be ticked off as it lands.
+    legs: Array.isArray(legs[0]?.["legs"]) ? legs[0]["legs"] : legs,
     warnings: [...warnings, `Combined ${legs.length} legs read off the slip — check the stake and odds.`],
   };
 }
+
