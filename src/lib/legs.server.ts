@@ -211,37 +211,78 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
     if (graded.status === "lost") break;
   }
 
-  const all = [...statuses.values()];
-  const anyLost = all.includes("lost");
-  const allDone = all.every((status) => status === "won" || status === "void" || status === "lost");
-
-  if (anyLost || allDone) {
-    const status: "won" | "lost" = anyLost ? "lost" : "won";
-    const note = anyLost
-      ? `Multi down — ${legs.find((leg) => statuses.get(leg.id) === "lost")?.selection ?? "a leg"} lost`
-      : `All ${all.length} legs got up`;
-
-    await supabaseAdmin
-      .from("bets")
-      .update({
-        status,
-        actual_return: payoutFor(status, Number(bet.stake), Number(bet.odds)),
-        settled_at: new Date().toISOString(),
-        settlement_source: "auto-legs",
-        settlement_note: note,
-        needs_admin: false,
-      })
-      .eq("id", bet.id);
-
-    await supabaseAdmin.from("notifications").insert({
-      user_id: bet.user_id,
-      title: `Bet ${status}: ${bet.selection}`,
-      body: note,
-      kind: status === "won" ? "win" : "loss",
-    });
-
-    sweep.betStatus = status;
-  }
+  const settled = await settleParentFromLegs(bet.id);
+  if (settled) sweep.betStatus = settled;
 
   return sweep;
+}
+
+/**
+ * Settle the parent bet off its legs: any dead leg kills it, all legs home pays it.
+ * Returns the new bet status, or null when the multi is still live.
+ */
+export async function settleParentFromLegs(betId: string): Promise<"won" | "lost" | null> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const [{ data: bet }, { data: legs }] = await Promise.all([
+    supabaseAdmin.from("bets").select("*").eq("id", betId).maybeSingle(),
+    supabaseAdmin.from("bet_legs").select("id, status, selection").eq("bet_id", betId),
+  ]);
+  if (!bet || bet.status !== "pending" || !legs?.length) return null;
+
+  const all = legs.map((leg) => leg.status);
+  const anyLost = all.includes("lost");
+  const allDone = all.every((status) => status === "won" || status === "void" || status === "lost");
+  if (!anyLost && !allDone) return null;
+
+  const status: "won" | "lost" = anyLost ? "lost" : "won";
+  const note = anyLost
+    ? `Multi down — ${legs.find((leg) => leg.status === "lost")?.selection ?? "a leg"} lost`
+    : `All ${all.length} legs got up`;
+
+  await supabaseAdmin
+    .from("bets")
+    .update({
+      status,
+      actual_return: payoutFor(status, Number(bet.stake), Number(bet.odds)),
+      settled_at: new Date().toISOString(),
+      settlement_source: "auto-legs",
+      settlement_note: note,
+      needs_admin: false,
+    })
+    .eq("id", bet.id);
+
+  await supabaseAdmin.from("notifications").insert({
+    user_id: bet.user_id,
+    title: `Bet ${status}: ${bet.selection}`,
+    body: note,
+    kind: status === "won" ? "win" : "loss",
+  });
+
+  return status;
+}
+
+/** Admin override for legs a feed or the model can't grade (esports, props, racing). */
+export async function setLegStatusManually(
+  legId: string,
+  status: "won" | "lost" | "void" | "pending",
+  who: string,
+) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: leg } = await supabaseAdmin
+    .from("bet_legs")
+    .select("id, bet_id, selection")
+    .eq("id", legId)
+    .maybeSingle();
+  if (!leg) throw new Error("Leg not found");
+
+  await supabaseAdmin
+    .from("bet_legs")
+    .update({
+      status,
+      settlement_note: status === "pending" ? null : `Marked ${status} by ${who}`,
+    })
+    .eq("id", legId);
+
+  const betStatus = status === "pending" ? null : await settleParentFromLegs(leg.bet_id);
+  return { betId: leg.bet_id, betStatus };
 }
