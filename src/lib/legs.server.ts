@@ -39,8 +39,53 @@ export type LegSweep = {
   betStatus: "pending" | "won" | "lost" | "void";
 };
 
+/** Is this leg a plain "team to win" market? */
+function isHeadToHead(leg: LegRow) {
+  const text = `${leg.market_type} ${leg.selection}`.toLowerCase();
+  if (/\d+\+|fantasy|disposals|goals|points scored|anytime|first|player|margin|total|over|under|line/.test(text)) {
+    return false;
+  }
+  return /h2h|match betting|head to head|to win|match result|winner/.test(text) || leg.market_type === "h2h";
+}
+
 /** Grade one leg. Returns null when we still can't tell. */
-async function gradeLeg(leg: LegRow, apiKey: string | undefined) {
+async function gradeLeg(leg: LegRow, apiKey: string | undefined, placedAt?: string | null) {
+  // AFL off the real draw: the free sports feed is rate-limited and the model has
+  // no knowledge of this season, so club footy legs are graded from Squiggle.
+  const isAfl = /afl|australian rules|aussie rules|brownlow|coleman/i.test(
+    `${leg.sport ?? ""} ${leg.competition ?? ""} ${leg.event_name ?? ""} ${leg.selection}`,
+  );
+  if (isAfl && isHeadToHead(leg)) {
+    const { aflTeamFromText, findAflGame } = await import("./afl-results.server");
+    const team = aflTeamFromText(leg.selection, leg.event_name, leg.home_team, leg.away_team);
+    if (team) {
+      const game = await findAflGame(team, placedAt ?? leg.event_start ?? null);
+      if (game && game.complete >= 100 && game.homeScore !== null && game.awayScore !== null) {
+        const score = `${game.home} ${game.homeScore} v ${game.away} ${game.awayScore}`;
+        if (!game.winner) return { status: "void" as const, note: `Draw — ${score}` };
+        return game.winner === team
+          ? { status: "won" as const, note: `${team} won ${score}` }
+          : { status: "lost" as const, note: `${team} lost ${score}` };
+      }
+      // Known fixture, just not played yet — no point asking the model.
+      if (game && new Date(game.startIso).getTime() > Date.now()) return null;
+    }
+  }
+
+  // A leg from a slip rarely carries home/away teams, which blocks the fixture
+  // feed. Try to recover them from the real fixture before grading.
+  if (!leg.home_team && !leg.away_team) {
+    const { findFixtureStart } = await import("./fixtures.server");
+    const hit = await findFixtureStart(leg);
+    const sides = hit?.event.split(/\s+(?:vs?\.?|@|versus)\s+/i) ?? [];
+    if (sides.length === 2) {
+      leg.home_team = sides[0]!.trim();
+      leg.away_team = sides[1]!.trim();
+    }
+  }
+
+
+
   if (FEED_GRADABLE.has(leg.market_type) && leg.home_team && leg.away_team) {
     const result = await findMatchResult({
       homeTeam: leg.home_team,
@@ -74,6 +119,8 @@ async function gradeLeg(leg: LegRow, apiKey: string | undefined) {
     bet_type: "single",
     line: leg.line === null ? null : Number(leg.line),
     event_start: leg.event_start,
+    placed_at: placedAt ?? null,
+
   });
   if (resolution && resolution.status !== "unknown" && resolution.confidence === "high") {
     return { status: resolution.status as "won" | "lost" | "void", note: resolution.note };
@@ -113,6 +160,7 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
     legs.map((leg) => ({ ...leg, event_start: leg.event_start })),
     apiKey,
     bet.event_start as string | null,
+    bet.placed_at as string | null,
   );
   await Promise.all(
     starts.map(async (iso, index) => {
@@ -131,14 +179,18 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
   const cutoff = Date.now() - LEG_DELAY_MS;
   const statuses = new Map(legs.map((leg) => [leg.id, leg.status]));
 
-
   for (const leg of legs) {
     if (leg.status !== "pending") continue;
-    // Nothing to look up until the event has had time to finish.
-    if (leg.event_start && new Date(leg.event_start).getTime() > cutoff) continue;
+    // Start times on legs are only ever a best guess (slips print the one time for
+    // the whole bet), so a "future" time is not proof the game hasn't been played.
+    // Only skip when the guess is a long way off — otherwise ask, and let the
+    // result lookup say "unknown" if the event genuinely hasn't finished.
+    const startMs = leg.event_start ? new Date(leg.event_start).getTime() : NaN;
+    if (Number.isFinite(startMs) && startMs > cutoff + 14 * 24 * 60 * 60 * 1000) continue;
 
-    const graded = await gradeLeg(leg, apiKey);
+    const graded = await gradeLeg(leg, apiKey, bet.placed_at as string | null);
     if (!graded) continue;
+
 
     await supabaseAdmin
       .from("bet_legs")
@@ -161,37 +213,78 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
     if (graded.status === "lost") break;
   }
 
-  const all = [...statuses.values()];
-  const anyLost = all.includes("lost");
-  const allDone = all.every((status) => status === "won" || status === "void" || status === "lost");
-
-  if (anyLost || allDone) {
-    const status: "won" | "lost" = anyLost ? "lost" : "won";
-    const note = anyLost
-      ? `Multi down — ${legs.find((leg) => statuses.get(leg.id) === "lost")?.selection ?? "a leg"} lost`
-      : `All ${all.length} legs got up`;
-
-    await supabaseAdmin
-      .from("bets")
-      .update({
-        status,
-        actual_return: payoutFor(status, Number(bet.stake), Number(bet.odds)),
-        settled_at: new Date().toISOString(),
-        settlement_source: "auto-legs",
-        settlement_note: note,
-        needs_admin: false,
-      })
-      .eq("id", bet.id);
-
-    await supabaseAdmin.from("notifications").insert({
-      user_id: bet.user_id,
-      title: `Bet ${status}: ${bet.selection}`,
-      body: note,
-      kind: status === "won" ? "win" : "loss",
-    });
-
-    sweep.betStatus = status;
-  }
+  const settled = await settleParentFromLegs(bet.id);
+  if (settled) sweep.betStatus = settled;
 
   return sweep;
+}
+
+/**
+ * Settle the parent bet off its legs: any dead leg kills it, all legs home pays it.
+ * Returns the new bet status, or null when the multi is still live.
+ */
+export async function settleParentFromLegs(betId: string): Promise<"won" | "lost" | null> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const [{ data: bet }, { data: legs }] = await Promise.all([
+    supabaseAdmin.from("bets").select("*").eq("id", betId).maybeSingle(),
+    supabaseAdmin.from("bet_legs").select("id, status, selection").eq("bet_id", betId),
+  ]);
+  if (!bet || bet.status !== "pending" || !legs?.length) return null;
+
+  const all = legs.map((leg) => leg.status);
+  const anyLost = all.includes("lost");
+  const allDone = all.every((status) => status === "won" || status === "void" || status === "lost");
+  if (!anyLost && !allDone) return null;
+
+  const status: "won" | "lost" = anyLost ? "lost" : "won";
+  const note = anyLost
+    ? `Multi down — ${legs.find((leg) => leg.status === "lost")?.selection ?? "a leg"} lost`
+    : `All ${all.length} legs got up`;
+
+  await supabaseAdmin
+    .from("bets")
+    .update({
+      status,
+      actual_return: payoutFor(status, Number(bet.stake), Number(bet.odds)),
+      settled_at: new Date().toISOString(),
+      settlement_source: "auto-legs",
+      settlement_note: note,
+      needs_admin: false,
+    })
+    .eq("id", bet.id);
+
+  await supabaseAdmin.from("notifications").insert({
+    user_id: bet.user_id,
+    title: `Bet ${status}: ${bet.selection}`,
+    body: note,
+    kind: status === "won" ? "win" : "loss",
+  });
+
+  return status;
+}
+
+/** Admin override for legs a feed or the model can't grade (esports, props, racing). */
+export async function setLegStatusManually(
+  legId: string,
+  status: "won" | "lost" | "void" | "pending",
+  who: string,
+) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: leg } = await supabaseAdmin
+    .from("bet_legs")
+    .select("id, bet_id, selection")
+    .eq("id", legId)
+    .maybeSingle();
+  if (!leg) throw new Error("Leg not found");
+
+  await supabaseAdmin
+    .from("bet_legs")
+    .update({
+      status,
+      settlement_note: status === "pending" ? null : `Marked ${status} by ${who}`,
+    })
+    .eq("id", legId);
+
+  const betStatus = status === "pending" ? null : await settleParentFromLegs(leg.bet_id);
+  return { betId: leg.bet_id, betStatus };
 }

@@ -3,7 +3,7 @@ import { Check, Clock, Loader2, Minus, RefreshCw, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
-import { checkBetLegs } from "@/lib/legs.functions";
+import { checkBetLegs, markBetLeg } from "@/lib/legs.functions";
 import { formatKickoff } from "@/lib/club";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -34,7 +34,7 @@ const LOOK = {
 export function BetLegs({ betId }: { betId: string }) {
   const legs = useBetLegs(betId);
   const queryClient = useQueryClient();
-  const { isGuest } = useAuth();
+  const { isGuest, isAdmin } = useAuth();
 
   const check = useMutation({
     mutationFn: () => checkBetLegs({ data: { betId } }),
@@ -50,6 +50,24 @@ export function BetLegs({ betId }: { betId: string }) {
       }
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Could not check the legs."),
+  });
+
+  // Esports, table tennis, player props: no feed grades them, so the commish can.
+  const mark = useMutation({
+    mutationFn: (input: { legId: string; status: "won" | "lost" | "void" | "pending" }) =>
+      markBetLeg({ data: input }),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["bet-legs", betId] });
+      queryClient.invalidateQueries({ queryKey: ["bets"] });
+      toast.success(
+        result.betStatus === "won"
+          ? "The lot got up!"
+          : result.betStatus === "lost"
+            ? "That multi's gone."
+            : "Leg updated.",
+      );
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not update that leg."),
   });
 
   const rows = legs.data ?? [];
@@ -105,6 +123,23 @@ export function BetLegs({ betId }: { betId: string }) {
                 </p>
                 {leg.settlement_note ? (
                   <p className="truncate text-[11px] text-muted-foreground">{leg.settlement_note}</p>
+                ) : null}
+                {isAdmin ? (
+                  <div className="mt-1 flex items-center gap-1">
+                    {(["won", "lost", "void", "pending"] as const)
+                      .filter((status) => status !== leg.status)
+                      .map((status) => (
+                        <button
+                          key={status}
+                          type="button"
+                          disabled={mark.isPending}
+                          onClick={() => mark.mutate({ legId: leg.id, status })}
+                          className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground transition-colors hover:bg-muted disabled:opacity-60"
+                        >
+                          {status === "pending" ? "reset" : status}
+                        </button>
+                      ))}
+                  </div>
                 ) : null}
               </div>
             </li>

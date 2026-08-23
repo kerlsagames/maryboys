@@ -21,12 +21,27 @@ export type LegStartInput = {
 export async function resolveLegStart(
   leg: LegStartInput,
   apiKey: string | undefined,
+  reference?: string | null,
 ): Promise<string | null> {
+  // AFL comes straight off the real draw.
+  if (
+    /afl|australian rules|aussie rules/i.test(
+      `${leg.sport ?? ""} ${leg.competition ?? ""} ${leg.event_name ?? ""} ${leg.selection ?? ""}`,
+    )
+  ) {
+    const { aflTeamFromText, findAflGame } = await import("./afl-results.server");
+    const team = aflTeamFromText(leg.selection, leg.event_name, leg.home_team, leg.away_team);
+    if (team) {
+      const game = await findAflGame(team, reference ?? null);
+      if (game) return game.startIso;
+    }
+  }
   const fixture = await findFixtureStart(leg);
   if (fixture) return fixture.iso;
   if (!apiKey) return null;
   return lookupEventStart(apiKey, leg);
 }
+
 
 /**
  * Fill in per-leg start times. `shared` is the time the slip printed for the whole
@@ -37,6 +52,7 @@ export async function resolveLegStarts<T extends LegStartInput & { event_start: 
   legs: T[],
   apiKey: string | undefined,
   shared: string | null,
+  reference?: string | null,
 ): Promise<(string | null)[]> {
   const sharedMs = shared ? new Date(shared).getTime() : NaN;
   const sameAsShared = (iso: string | null) => {
@@ -51,9 +67,14 @@ export async function resolveLegStarts<T extends LegStartInput & { event_start: 
 
   return Promise.all(
     legs.map(async (leg) => {
-      const suspect = !leg.event_start || sameAsShared(leg.event_start) || allIdentical;
+      // AFL times come from the real draw, so always re-check those; other sports
+      // are only looked up when the printed time can't be trusted.
+      const isAfl = /afl|australian rules|aussie rules/i.test(
+        `${leg.sport ?? ""} ${leg.competition ?? ""} ${leg.event_name ?? ""} ${leg.selection ?? ""}`,
+      );
+      const suspect = isAfl || !leg.event_start || sameAsShared(leg.event_start) || allIdentical;
       if (!suspect) return leg.event_start;
-      const resolved = await resolveLegStart(leg, apiKey);
+      const resolved = await resolveLegStart(leg, apiKey, reference ?? shared);
       return resolved ?? leg.event_start ?? null;
     }),
   );
