@@ -4,8 +4,8 @@ import { Crown } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { MonthlyChamps } from "@/components/MonthlyChamps";
+import { MonthlyChampsHistory } from "@/components/MonthlyChampsHistory";
 import { SeasonWins } from "@/components/SeasonWins";
-import { WinningsGraph } from "@/components/WinningsGraph";
 import { useRoster, useSeasonTotals, CURRENT_SEASON } from "@/hooks/useSeasonData";
 import { useBets, useMembers } from "@/hooks/useClubData";
 import { money, teamStyle } from "@/lib/club";
