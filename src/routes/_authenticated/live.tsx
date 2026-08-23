@@ -5,7 +5,9 @@ import { ChevronDown, Radio, ThumbsDown, Trophy } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { BetActions } from "@/components/BetActions";
+import { BetLegs } from "@/components/BetLegs";
 import { BetReactions } from "@/components/BetReactions";
+
 import { EditBetDetails } from "@/components/EditBetDetails";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
