@@ -12,6 +12,7 @@ import { gradeBet, payoutFor } from "./grading";
 import { findMatchResult } from "./sports-results.server";
 import { resolveBetWithAI } from "./results.ai.server";
 import { gradeFromFreeFeed } from "./freeresults.server";
+import { isRacing, RACING_DELAY_MS } from "./racing";
 
 const FEED_GRADABLE = new Set(["h2h", "line", "total"]);
 /** Give a game time to finish before we go looking for a result. */
@@ -133,9 +134,12 @@ async function gradeLeg(leg: LegRow, apiKey: string | undefined, placedAt?: stri
   );
   if (free) return free;
 
-  // Paid lookup only once the event has had time to finish.
+  // Paid lookup only once the event has had time to finish. A race is done in
+  // minutes, so horses and greyhounds get looked up an hour after the jump.
+  const legRacing = isRacing(leg.sport, leg.competition, leg.event_name, leg.selection, leg.market_type);
+  const waitMs = legRacing ? RACING_DELAY_MS : AI_AFTER_MS;
   const startedMs = leg.event_start ? new Date(leg.event_start).getTime() : NaN;
-  if (Number.isFinite(startedMs) && startedMs > Date.now() - AI_AFTER_MS) return null;
+  if (Number.isFinite(startedMs) && startedMs > Date.now() - waitMs) return null;
 
   if (!apiKey) return null;
   const resolution = await resolveBetWithAI(apiKey, {
