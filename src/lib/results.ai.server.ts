@@ -26,23 +26,38 @@ export type AiResolution = {
   confidence: "high" | "medium" | "low";
 };
 
+/** Market wording that only confuses a search engine. */
+const MARKET_NOISE =
+  /\b(match betting|winner 2-?way|head to head|h2h|to win|money ?line|match result|2-?way|1x2|outright)\b/gi;
+
+/** Sport labels that carry no search value. */
+const USELESS_SPORT = /^(multi|multiple|other|sport|n\/?a|unknown)$/i;
+
 /** Search phrases that will surface the actual result of this bet. */
 function resultQueries(bet: ResolvableBet): string[] {
   const when = bet.event_start ?? bet.placed_at ?? null;
   const date = when
     ? new Date(when).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" })
     : "";
-  const sport = [bet.sport, bet.competition].filter(Boolean).join(" ");
+  const sport = [bet.sport, bet.competition]
+    .filter((part): part is string => Boolean(part) && !USELESS_SPORT.test(part!.trim()))
+    .join(" ");
   const match =
     bet.home_team && bet.away_team ? `${bet.home_team} vs ${bet.away_team}` : (bet.event_name ?? "");
+  // "Richard Krejci Match Betting" -> "Richard Krejci": the market wording buries
+  // the only searchable thing in the leg (the player/team name).
+  const subject = bet.selection.replace(MARKET_NOISE, " ").replace(/\s+/g, " ").trim();
 
   const queries = [
     match ? `${match} ${sport} ${date} result score`.replace(/\s+/g, " ").trim() : "",
-    `${bet.selection} ${sport} ${date} result`.replace(/\s+/g, " ").trim(),
+    `${subject} ${sport} ${date} result`.replace(/\s+/g, " ").trim(),
+    `${subject} ${date} final score`.replace(/\s+/g, " ").trim(),
+    `${subject} live score result today`.replace(/\s+/g, " ").trim(),
     match || bet.event_name ? `${match || bet.event_name} final score` : "",
   ];
   return [...new Set(queries.filter((query) => query.length > 6))];
 }
+
 
 const SYSTEM_PROMPT = `You settle sports bets for an Australian punters club. You are given one bet and must decide whether it WON, LOST or was VOIDED, based on the actual result of the event.
 
