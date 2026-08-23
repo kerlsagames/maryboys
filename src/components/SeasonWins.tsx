@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react";
 
 import { CURRENT_SEASON, useRoster, useSeasonTotals, useWinningBets } from "@/hooks/useSeasonData";
 import { money } from "@/lib/club";
+import { normalizeSport } from "@/lib/sportGroups";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 
@@ -75,7 +76,7 @@ export function SeasonWins() {
                       >
                         <div className="min-w-0">
                           <p className="flex items-center gap-1 truncate text-sm font-medium">
-                            {bet.sport ?? "Bet"}
+                            {normalizeSport(bet.sport, bet.description)}
                             <ChevronDown
                               className={`size-3.5 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
                               aria-hidden

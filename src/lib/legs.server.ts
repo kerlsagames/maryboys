@@ -15,6 +15,8 @@ import { resolveBetWithAI } from "./results.ai.server";
 const FEED_GRADABLE = new Set(["h2h", "line", "total"]);
 /** Give a game time to finish before we go looking for a result. */
 const LEG_DELAY_MS = 2 * 60 * 60 * 1000;
+/** Marker on a leg that has been parked for a manual tick — stops repeat lookups. */
+const MANUAL_NOTE = "Awaiting a manual tick from the commish";
 
 type LegRow = {
   id: string;
@@ -155,38 +157,48 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
 
   // Slips usually stamp the one time on every leg. Work out each leg's real start
   // time first, or an already-finished leg looks like it hasn't kicked off yet.
-  const { resolveLegStarts } = await import("./legstart.server");
-  const starts = await resolveLegStarts(
-    legs.map((leg) => ({ ...leg, event_start: leg.event_start })),
-    apiKey,
-    bet.event_start as string | null,
-    bet.placed_at as string | null,
-  );
-  await Promise.all(
-    starts.map(async (iso, index) => {
-      const leg = legs[index];
-      if (!leg || !iso || iso === leg.event_start) return;
-      leg.event_start = iso;
-      await supabaseAdmin.from("bet_legs").update({ event_start: iso }).eq("id", leg.id);
-    }),
-  );
-  legs.sort((a, b) => {
-    if (!a.event_start) return 1;
-    if (!b.event_start) return -1;
-    return a.event_start.localeCompare(b.event_start);
-  });
+  // Only worth doing once: if the legs already carry different times they've been
+  // resolved, and re-asking every hour just burns lookups.
+  const pendingLegs = legs.filter((leg) => leg.status === "pending");
+  const startsUnresolved =
+    pendingLegs.length > 1 &&
+    new Set(pendingLegs.map((leg) => leg.event_start ?? "none")).size === 1;
+  if (startsUnresolved) {
+    const { resolveLegStarts } = await import("./legstart.server");
+    const starts = await resolveLegStarts(
+      legs.map((leg) => ({ ...leg, event_start: leg.event_start })),
+      apiKey,
+      bet.event_start as string | null,
+      bet.placed_at as string | null,
+    );
+    await Promise.all(
+      starts.map(async (iso, index) => {
+        const leg = legs[index];
+        if (!leg || !iso || iso === leg.event_start) return;
+        leg.event_start = iso;
+        await supabaseAdmin.from("bet_legs").update({ event_start: iso }).eq("id", leg.id);
+      }),
+    );
+    legs.sort((a, b) => {
+      if (!a.event_start) return 1;
+      if (!b.event_start) return -1;
+      return a.event_start.localeCompare(b.event_start);
+    });
+  }
 
   const cutoff = Date.now() - LEG_DELAY_MS;
   const statuses = new Map(legs.map((leg) => [leg.id, leg.status]));
 
   for (const leg of legs) {
     if (leg.status !== "pending") continue;
+    // Already handed to the commish: the feeds and the model have had their go, so
+    // don't pay for the same dead-end search on every sweep.
+    if (leg.settlement_note === MANUAL_NOTE) continue;
     // Start times on legs are only ever a best guess (slips print the one time for
     // the whole bet), so a "future" time is not proof the game hasn't been played.
-    // Only skip when the guess is a long way off — otherwise ask, and let the
-    // result lookup say "unknown" if the event genuinely hasn't finished.
+    // Only skip when the guess is clearly still ahead of us.
     const startMs = leg.event_start ? new Date(leg.event_start).getTime() : NaN;
-    if (Number.isFinite(startMs) && startMs > cutoff + 14 * 24 * 60 * 60 * 1000) continue;
+    if (Number.isFinite(startMs) && startMs > Date.now() + 6 * 60 * 60 * 1000) continue;
 
     const graded = await gradeLeg(leg, apiKey, bet.placed_at as string | null);
     if (!graded) continue;
@@ -222,6 +234,11 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
       leg.event_start &&
       new Date(leg.event_start).getTime() < Date.now() - 3 * 60 * 60 * 1000,
   );
+  // Park them so later sweeps skip straight past instead of searching again.
+  const toPark = stale.filter((leg) => leg.settlement_note !== MANUAL_NOTE).map((leg) => leg.id);
+  if (toPark.length) {
+    await supabaseAdmin.from("bet_legs").update({ settlement_note: MANUAL_NOTE }).in("id", toPark);
+  }
   if (stale.length && !bet.needs_admin) {
     await supabaseAdmin.from("bets").update({ needs_admin: true }).eq("id", bet.id);
     const { data: admins } = await supabaseAdmin.from("user_roles").select("user_id").eq("role", "admin");
