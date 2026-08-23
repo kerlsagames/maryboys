@@ -106,8 +106,31 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
     return a.event_start.localeCompare(b.event_start);
   });
 
+  // Slips usually stamp the one time on every leg. Work out each leg's real start
+  // time first, or an already-finished leg looks like it hasn't kicked off yet.
+  const { resolveLegStarts } = await import("./legstart.server");
+  const starts = await resolveLegStarts(
+    legs.map((leg) => ({ ...leg, event_start: leg.event_start })),
+    apiKey,
+    bet.event_start as string | null,
+  );
+  await Promise.all(
+    starts.map(async (iso, index) => {
+      const leg = legs[index];
+      if (!leg || !iso || iso === leg.event_start) return;
+      leg.event_start = iso;
+      await supabaseAdmin.from("bet_legs").update({ event_start: iso }).eq("id", leg.id);
+    }),
+  );
+  legs.sort((a, b) => {
+    if (!a.event_start) return 1;
+    if (!b.event_start) return -1;
+    return a.event_start.localeCompare(b.event_start);
+  });
+
   const cutoff = Date.now() - LEG_DELAY_MS;
   const statuses = new Map(legs.map((leg) => [leg.id, leg.status]));
+
 
   for (const leg of legs) {
     if (leg.status !== "pending") continue;

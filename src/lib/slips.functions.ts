@@ -306,6 +306,16 @@ export const extractBetSlip = createServerFn({ method: "POST" })
       })
       .filter((leg) => leg.selection.length > 0);
 
+    // Each leg needs its own start time, otherwise nothing can be ticked off early.
+    if (legs.length > 1) {
+      const { resolveLegStarts } = await import("@/lib/legstart.server");
+      const starts = await resolveLegStarts(legs, apiKey, eventStart);
+      starts.forEach((iso, index) => {
+        if (legs[index]) legs[index]!.event_start = iso;
+      });
+    }
+
+
     return {
       ...base,
       market_type: ["h2h", "line", "total", "multi", "racing", "other"].includes(market) ? market : "other",
