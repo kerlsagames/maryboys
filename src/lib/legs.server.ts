@@ -213,11 +213,36 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
     if (graded.status === "lost") break;
   }
 
+  // Anything still pending three hours after it started is beyond the feeds and
+  // the model (obscure esports / table tennis micro-leagues). Put it in front of
+  // the commish so it gets ticked by hand instead of sitting there forever.
+  const stale = legs.filter(
+    (leg) =>
+      statuses.get(leg.id) === "pending" &&
+      leg.event_start &&
+      new Date(leg.event_start).getTime() < Date.now() - 3 * 60 * 60 * 1000,
+  );
+  if (stale.length && !bet.needs_admin) {
+    await supabaseAdmin.from("bets").update({ needs_admin: true }).eq("id", bet.id);
+    const { data: admins } = await supabaseAdmin.from("user_roles").select("user_id").eq("role", "admin");
+    if (admins?.length) {
+      await supabaseAdmin.from("notifications").insert(
+        admins.map((admin) => ({
+          user_id: admin.user_id,
+          title: "Leg needs a manual tick",
+          body: `Couldn't find a result for ${stale.map((leg) => leg.selection).join(", ")}`,
+          kind: "admin",
+        })),
+      );
+    }
+  }
+
   const settled = await settleParentFromLegs(bet.id);
   if (settled) sweep.betStatus = settled;
 
   return sweep;
 }
+
 
 /**
  * Settle the parent bet off its legs: any dead leg kills it, all legs home pays it.
