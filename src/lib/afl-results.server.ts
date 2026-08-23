@@ -86,9 +86,14 @@ const ALIAS_KEYS = Object.keys(ALIASES).sort((a, b) => b.length - a.length);
 
 /** Pull an AFL club out of free slip text, or null when there isn't one. */
 export function aflTeamFromText(...parts: (string | null | undefined)[]): string | null {
-  const text = parts.filter(Boolean).join(" ").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ");
-  for (const key of ALIAS_KEYS) {
-    if (new RegExp(`(^| )${key}( |$)`).test(text)) return ALIASES[key]!;
+  // Parts are checked in the order given so the selection wins over any fixture
+  // text that also names the opponent.
+  for (const part of parts) {
+    if (!part) continue;
+    const text = part.toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ");
+    for (const key of ALIAS_KEYS) {
+      if (new RegExp(`(^| )${key}( |$)`).test(text)) return ALIASES[key]!;
+    }
   }
   return null;
 }
