@@ -39,8 +39,37 @@ export type LegSweep = {
   betStatus: "pending" | "won" | "lost" | "void";
 };
 
+/** Is this leg a plain "team to win" market? */
+function isHeadToHead(leg: LegRow) {
+  const text = `${leg.market_type} ${leg.selection}`.toLowerCase();
+  if (/\d+\+|fantasy|disposals|goals|points scored|anytime|first|player|margin|total|over|under|line/.test(text)) {
+    return false;
+  }
+  return /h2h|match betting|head to head|to win|match result|winner/.test(text) || leg.market_type === "h2h";
+}
+
 /** Grade one leg. Returns null when we still can't tell. */
 async function gradeLeg(leg: LegRow, apiKey: string | undefined, placedAt?: string | null) {
+  // AFL off the real draw: the free sports feed is rate-limited and the model has
+  // no knowledge of this season, so club footy legs are graded from Squiggle.
+  const isAfl = /afl|australian rules|aussie rules/i.test(`${leg.sport ?? ""} ${leg.competition ?? ""}`);
+  if (isAfl && isHeadToHead(leg)) {
+    const { aflTeamFromText, findAflGame } = await import("./afl-results.server");
+    const team = aflTeamFromText(leg.selection, leg.event_name, leg.home_team, leg.away_team);
+    if (team) {
+      const game = await findAflGame(team, placedAt ?? leg.event_start ?? null);
+      if (game && game.complete >= 100 && game.homeScore !== null && game.awayScore !== null) {
+        const score = `${game.home} ${game.homeScore} v ${game.away} ${game.awayScore}`;
+        if (!game.winner) return { status: "void" as const, note: `Draw — ${score}` };
+        return game.winner === team
+          ? { status: "won" as const, note: `${team} won ${score}` }
+          : { status: "lost" as const, note: `${team} lost ${score}` };
+      }
+      // Known fixture, just not played yet — no point asking the model.
+      if (game && new Date(game.startIso).getTime() > Date.now()) return null;
+    }
+  }
+
   // A leg from a slip rarely carries home/away teams, which blocks the fixture
   // feed. Try to recover them from the real fixture before grading.
   if (!leg.home_team && !leg.away_team) {
@@ -52,6 +81,8 @@ async function gradeLeg(leg: LegRow, apiKey: string | undefined, placedAt?: stri
       leg.away_team = sides[1]!.trim();
     }
   }
+
+
 
   if (FEED_GRADABLE.has(leg.market_type) && leg.home_team && leg.away_team) {
     const result = await findMatchResult({
