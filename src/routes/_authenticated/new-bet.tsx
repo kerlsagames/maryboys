@@ -205,7 +205,7 @@ function NewBet() {
       return;
     }
     if (countsThisMonth && stake > left && !(isAdmin && overrideKitty)) {
-      toast.error(`That's over the season kitty — ${money(left)} left.`);
+      toast.error(`That's more than the ${money(left)} left to bet.`);
       return;
     }
 
@@ -278,10 +278,17 @@ function NewBet() {
           Screenshot the confirmed bet slip — the app reads the details and works out when it settles.
           Big multi? Add as many screenshots as you need and they'll be read as the one bet.
         </p>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {money(left)} left in {onBehalf ? `${onBehalf.display_name}'s` : "your"} kitty for the season
-          {" "}&mdash; {money(spentThisMonth)} of that has gone on this month. Unspent months roll over.
-        </p>
+        <div className="mt-3 rounded-xl border border-primary/30 bg-primary/10 p-4 text-center">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">
+            {onBehalf ? `${onBehalf.display_name} has` : "You have"} left to bet
+          </p>
+          <p className="text-4xl font-bold tabular-nums text-primary">{money(left)}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {money(spentThisMonth)} of {money(monthly)} used this month
+          </p>
+        </div>
+
+
         <input
           ref={fileInput}
           type="file"

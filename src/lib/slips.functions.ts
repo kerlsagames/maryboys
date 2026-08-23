@@ -216,8 +216,9 @@ export const extractBetSlip = createServerFn({ method: "POST" })
     const startLooksSound =
       Boolean(printedText) &&
       Number.isFinite(startedAt) &&
-      startedAt > Date.now() - 60 * 60 * 1000 &&
+      startedAt > Date.now() - 6 * 60 * 60 * 1000 &&
       startedAt < Date.now() + 400 * 24 * 3_600_000;
+
 
     const [verified, fixture] = await Promise.all([
       startLooksSound ? Promise.resolve(null) : verifyEventStart(apiKey, images, base, eventStart),
@@ -306,14 +307,10 @@ export const extractBetSlip = createServerFn({ method: "POST" })
       })
       .filter((leg) => leg.selection.length > 0);
 
-    // Each leg needs its own start time, otherwise nothing can be ticked off early.
-    if (legs.length > 1) {
-      const { resolveLegStarts } = await import("@/lib/legstart.server");
-      const starts = await resolveLegStarts(legs, apiKey, eventStart);
-      starts.forEach((iso, index) => {
-        if (legs[index]) legs[index]!.event_start = iso;
-      });
-    }
+    // Per-leg start times used to be worked out here, which added several AI calls
+    // to every scan. They're now resolved by the leg sweep in the background, so
+    // the punter isn't left staring at the scanner.
+
 
 
     return {

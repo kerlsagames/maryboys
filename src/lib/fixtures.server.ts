@@ -127,7 +127,11 @@ function sportHint(bet: FixtureInput): string | null {
 
 async function getJson(url: string): Promise<Record<string, unknown> | null> {
   try {
-    const response = await fetch(url, { headers: { Accept: "application/json" } });
+    const response = await fetch(url, {
+      headers: { Accept: "application/json" },
+      // The free feed is often rate-limited and can hang — never let a scan wait on it.
+      signal: AbortSignal.timeout(5000),
+    });
     if (!response.ok) return null;
     return (await response.json()) as Record<string, unknown>;
   } catch {
