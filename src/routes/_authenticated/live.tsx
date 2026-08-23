@@ -159,12 +159,10 @@ function LiveTracker() {
                         />
                       </div>
 
-                      {bet.bet_type === "multi" ? <BetLegs betId={bet.id} /> : null}
-
-
-
                       {expanded ? (
-                        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border/60 bg-muted/20 px-4 py-3 text-xs">
+                        <>
+                          {bet.bet_type === "multi" ? <BetLegs betId={bet.id} /> : null}
+                          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border/60 bg-muted/20 px-4 py-3 text-xs">
                           <Detail label="Maryboy" value={map.get(bet.user_id)?.display_name ?? "Member"} />
                           <Detail label="Bet type" value={bet.bet_type === "multi" ? "Multi" : "Single"} />
                           <Detail label="Selection" value={bet.selection} full />
