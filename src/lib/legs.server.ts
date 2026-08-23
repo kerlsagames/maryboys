@@ -11,15 +11,17 @@
 import { gradeBet, payoutFor } from "./grading";
 import { findMatchResult } from "./sports-results.server";
 import { resolveBetWithAI } from "./results.ai.server";
+import { gradeFromFreeFeed } from "./freeresults.server";
 
 const FEED_GRADABLE = new Set(["h2h", "line", "total"]);
 /** Give a game time to finish before we go looking for a result. */
 const LEG_DELAY_MS = 2 * 60 * 60 * 1000;
 /**
- * AI result lookups are off by design: the club settles anything the free feeds
- * can't grade by hand, which keeps credit spend at zero for settlement.
+ * AI is the last resort, not the first: every leg goes through the free feeds
+ * (AFL draw, TheSportsDB for darts/tennis/soccer/NRL/NBA/cricket and friends)
+ * and only an unresolved leg that has clearly finished gets one paid lookup.
  */
-const AI_SETTLEMENT = false;
+const AI_AFTER_MS = 2 * 60 * 60 * 1000;
 /** Marker on a leg that has been parked for a manual tick — stops repeat lookups. */
 const MANUAL_NOTE = "Awaiting a manual tick from the commish";
 
@@ -114,6 +116,27 @@ async function gradeLeg(leg: LegRow, apiKey: string | undefined, placedAt?: stri
     }
   }
 
+  // Free feed covers a lot more than team footy — darts, tennis, snooker,
+  // soccer, NRL/NBA/NFL, cricket, esports leagues. Always try it before paying.
+  const free = await gradeFromFreeFeed(
+    {
+      sport: leg.sport,
+      competition: leg.competition,
+      event_name: leg.event_name,
+      home_team: leg.home_team,
+      away_team: leg.away_team,
+      selection: leg.selection,
+      market_type: leg.market_type,
+      event_start: leg.event_start,
+    },
+    placedAt,
+  );
+  if (free) return free;
+
+  // Paid lookup only once the event has had time to finish.
+  const startedMs = leg.event_start ? new Date(leg.event_start).getTime() : NaN;
+  if (Number.isFinite(startedMs) && startedMs > Date.now() - AI_AFTER_MS) return null;
+
   if (!apiKey) return null;
   const resolution = await resolveBetWithAI(apiKey, {
     sport: leg.sport,
@@ -166,7 +189,7 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
   // resolved, and re-asking every hour just burns lookups.
   // Long random multis: we settle those ourselves. Free feeds (AFL draw, fixtures)
   // still run, but no AI lookups and no AI start-time resolution.
-  const manualOnly = !AI_SETTLEMENT;
+  const manualOnly = false;
   const legApiKey = manualOnly ? undefined : apiKey;
 
   const pendingLegs = legs.filter((leg) => leg.status === "pending");

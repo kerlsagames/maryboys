@@ -5,11 +5,11 @@ import { resolveBetWithAI } from "./results.ai.server";
 const FEED_GRADABLE = new Set(["h2h", "line", "total"]);
 const SETTLE_DELAY_MS = 3 * 60 * 60 * 1000; // give the game time to finish
 /**
- * Automatic AI result lookups are off: the club settles anything the free feeds
- * can't grade by hand, so the hourly sweep never spends credits. The manual
- * "check now" button still uses AI, because that's a deliberate one-off.
+ * Free feeds do the heavy lifting every sweep; a bet only gets paid AI lookups
+ * for its first few attempts, then it's handed to the commish instead of being
+ * searched forever.
  */
-const AI_SETTLEMENT = false;
+const AI_ATTEMPT_LIMIT = 3;
 const MAX_ATTEMPTS = 12; // sweeps run often, so give futures plenty of room
 
 export type SettleSummary = {
@@ -96,8 +96,31 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
     }
 
     // Nothing the feeds can't grade goes to the model — the club settles those.
-    // AI lookups are off: anything the free feeds can't grade is ticked by hand.
-    const manualOnly = !AI_SETTLEMENT;
+    // 1b. Free feed for straight win markets in any sport the open feed carries.
+    if (!status) {
+      const { gradeFromFreeFeed } = await import("./freeresults.server");
+      const free = await gradeFromFreeFeed(
+        {
+          sport: bet.sport,
+          competition: bet.competition,
+          event_name: bet.event_name,
+          home_team: bet.home_team,
+          away_team: bet.away_team,
+          selection: bet.selection,
+          market_type: bet.market_type,
+          event_start: bet.event_start,
+        },
+        bet.placed_at as string | null,
+      );
+      if (free) {
+        status = free.status;
+        note = free.note;
+        source = "auto-feed";
+      }
+    }
+
+    // Past its paid-lookup budget: stop searching and let the club settle it.
+    const manualOnly = attempts > AI_ATTEMPT_LIMIT;
 
     // 2. Anything the feed can't grade — multis, racing, props, awards — goes to AI.
     // Once a bet has been handed to the commish there is nothing left for the model
@@ -136,7 +159,7 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
           settlement_note:
             note ||
             (manualOnly
-              ? "No free result feed for this one — the club settles it by hand"
+              ? "Couldn't be verified automatically — the club settles this one by hand"
               : giveUp
                 ? "No result found automatically — admin to settle"
                 : null),
