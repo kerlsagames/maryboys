@@ -80,14 +80,14 @@ export function MonthlyChamps() {
               )
             ) : champ?.member_key ? (
               <>
-                <p className="mt-1 flex items-center gap-1 font-display text-xl tracking-wide text-primary-foreground">
+                <p className={`mt-1 flex items-center gap-1 font-display text-xl tracking-wide ${current ? "text-primary-foreground" : "text-foreground"}`}>
                   <Crown className="size-4" />
                   {nameFor.get(champ.member_key) ?? champ.member_key}
                 </p>
-                <p className="text-xs text-primary-foreground/80">{money(Number(champ.percentage ?? 0))} won</p>
+                <p className={`text-xs ${current ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{money(Number(champ.percentage ?? 0))} won</p>
               </>
             ) : (
-              <p className="mt-1 text-sm text-primary-foreground/80">Up for grabs</p>
+              <p className={`mt-1 text-sm ${current ? "text-primary-foreground/80" : "text-muted-foreground"}`}>Up for grabs</p>
             )}
           </div>
         );
