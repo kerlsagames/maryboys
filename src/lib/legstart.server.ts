@@ -48,6 +48,7 @@ export async function resolveLegStarts<T extends LegStartInput & { event_start: 
   legs: T[],
   apiKey: string | undefined,
   shared: string | null,
+  reference?: string | null,
 ): Promise<(string | null)[]> {
   const sharedMs = shared ? new Date(shared).getTime() : NaN;
   const sameAsShared = (iso: string | null) => {
@@ -64,7 +65,7 @@ export async function resolveLegStarts<T extends LegStartInput & { event_start: 
     legs.map(async (leg) => {
       const suspect = !leg.event_start || sameAsShared(leg.event_start) || allIdentical;
       if (!suspect) return leg.event_start;
-      const resolved = await resolveLegStart(leg, apiKey);
+      const resolved = await resolveLegStart(leg, apiKey, reference ?? shared);
       return resolved ?? leg.event_start ?? null;
     }),
   );

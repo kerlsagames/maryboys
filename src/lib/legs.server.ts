@@ -158,6 +158,7 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
     legs.map((leg) => ({ ...leg, event_start: leg.event_start })),
     apiKey,
     bet.event_start as string | null,
+    bet.placed_at as string | null,
   );
   await Promise.all(
     starts.map(async (iso, index) => {
