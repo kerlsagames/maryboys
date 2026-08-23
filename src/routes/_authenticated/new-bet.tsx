@@ -173,7 +173,7 @@ function NewBet() {
           bet_id: data.id,
           sport: leg.sport,
           competition: leg.competition,
-          event_name: leg.event_name ?? [leg.home_team, leg.away_team].filter(Boolean).join(" v ") || null,
+          event_name: leg.event_name ?? ([leg.home_team, leg.away_team].filter(Boolean).join(" v ") || null),
           home_team: leg.home_team,
           away_team: leg.away_team,
           selection: leg.selection,
