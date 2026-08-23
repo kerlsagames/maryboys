@@ -26,6 +26,16 @@ export async function lookupEventStart(apiKey: string, bet: LookupInput): Promis
 
   if (!details) return null;
 
+  // Ground the guess in a real search — the model's memory doesn't cover this season.
+  const { searchContext } = await import("./websearch.server");
+  const queries = [
+    [bet.home_team && bet.away_team ? `${bet.home_team} vs ${bet.away_team}` : bet.event_name, bet.sport, "start time date"]
+      .filter(Boolean)
+      .join(" "),
+    [bet.selection, bet.sport, bet.competition, "fixture schedule date"].filter(Boolean).join(" "),
+  ];
+  const web = await searchContext(queries, 4);
+
   try {
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -46,7 +56,9 @@ Rules:
           },
           {
             role: "user",
-            content: `Current date and time: ${new Date().toISOString()}\n\n${details}`,
+            content: `Current date and time: ${new Date().toISOString()}\n\n${details}\n\n${
+              web ? `Live web search results (trust these over memory):\n${web}` : "Live web search returned nothing useful."
+            }`,
           },
         ],
       }),

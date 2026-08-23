@@ -26,6 +26,24 @@ export type AiResolution = {
   confidence: "high" | "medium" | "low";
 };
 
+/** Search phrases that will surface the actual result of this bet. */
+function resultQueries(bet: ResolvableBet): string[] {
+  const when = bet.event_start ?? bet.placed_at ?? null;
+  const date = when
+    ? new Date(when).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" })
+    : "";
+  const sport = [bet.sport, bet.competition].filter(Boolean).join(" ");
+  const match =
+    bet.home_team && bet.away_team ? `${bet.home_team} vs ${bet.away_team}` : (bet.event_name ?? "");
+
+  const queries = [
+    match ? `${match} ${sport} ${date} result score`.replace(/\s+/g, " ").trim() : "",
+    `${bet.selection} ${sport} ${date} result`.replace(/\s+/g, " ").trim(),
+    match || bet.event_name ? `${match || bet.event_name} final score` : "",
+  ];
+  return [...new Set(queries.filter((query) => query.length > 6))];
+}
+
 const SYSTEM_PROMPT = `You settle sports bets for an Australian punters club. You are given one bet and must decide whether it WON, LOST or was VOIDED, based on the actual result of the event.
 
 Return ONLY a JSON object:
@@ -37,10 +55,13 @@ Rules:
 - Racing: a place bet needs the finishing position; a win bet needs the winner. A scratched runner is "void".
 - Line/handicap bets: apply the handicap to the final margin. Exactly on the line is "void" (push). Totals: exactly on the total is "void".
 - Season awards and futures (Brownlow, Coleman, premiership) are only settled once the award has actually been presented or the season decided; otherwise "unknown".
-- confidence "high" only when you are certain of the final result of every leg. If you're recalling something hazily, use "medium" or "low".
+- confidence "high" only when the web search results below clearly show the finished result of every leg (a final score, a winner, a finishing position). Your own memory is NOT enough for "high" — your training data does not include this season.
+- The search results are live and beat anything you remember. Read them carefully: they may cover a different round, date or event, in which case ignore them and answer "unknown".
+- Any sport counts — table tennis, esports (CS2, Dota 2, LoL, Valorant), darts, snooker, obscure leagues — grade them the same way from the search results.
+- Check the DATE: only use a search result whose match date is the same day (or within a day) of the bet's event date. A result from a different round, tournament or season is worthless — answer "unknown" instead. Say the date you matched in the note.
 - The note must be short (under 140 characters) and mention the deciding score, winner or finishing position.`;
 
-/** Ask the model for the result of a bet. Returns null when the call fails. */
+/** Ask the model for the result of a bet, grounded in live web search. Returns null when the call fails. */
 export async function resolveBetWithAI(apiKey: string, bet: ResolvableBet): Promise<AiResolution | null> {
   const details = [
     `Market type: ${bet.market_type}`,
@@ -59,21 +80,27 @@ export async function resolveBetWithAI(apiKey: string, bet: ResolvableBet): Prom
     .filter(Boolean)
     .join("\n");
 
+  const { searchContext } = await import("./websearch.server");
+  const web = await searchContext(resultQueries(bet), 5, 3);
+
   try {
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "google/gemini-2.5-pro",
+        model: "google/gemini-2.5-flash",
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
           {
             role: "user",
-            content: `Current date and time: ${new Date().toISOString()}\n\n${details}`,
+            content: `Current date and time: ${new Date().toISOString()}\n\n${details}\n\n${
+              web ? `Live web search results:\n${web}` : "Live web search returned nothing useful."
+            }`,
           },
         ],
       }),
     });
+
 
     if (!response.ok) {
       console.error("ai settlement call failed", response.status, await response.text());
