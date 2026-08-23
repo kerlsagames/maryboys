@@ -90,7 +90,9 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
     }
 
     // 2. Anything the feed can't grade — multis, racing, props, awards — goes to AI.
-    if (!status && apiKey) {
+    // Once a bet has been handed to the commish there is nothing left for the model
+    // to find, so stop paying for the same search every hour.
+    if (!status && apiKey && !bet.needs_admin) {
       const resolution = await resolveBetWithAI(apiKey, {
         sport: bet.sport,
         competition: bet.competition,
