@@ -36,11 +36,15 @@ function LiveTracker() {
       .on("postgres_changes", { event: "*", schema: "public", table: "bets" }, () => {
         queryClient.invalidateQueries({ queryKey: ["bets"] });
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "bet_legs" }, () => {
+        queryClient.invalidateQueries({ queryKey: ["bet-legs"] });
+      })
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
   }, [queryClient]);
+
 
   const { upcoming, futures } = useMemo(() => {
     const weekMs = 7 * 24 * 60 * 60 * 1000;
