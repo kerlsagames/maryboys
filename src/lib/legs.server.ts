@@ -15,6 +15,8 @@ import { resolveBetWithAI } from "./results.ai.server";
 const FEED_GRADABLE = new Set(["h2h", "line", "total"]);
 /** Give a game time to finish before we go looking for a result. */
 const LEG_DELAY_MS = 2 * 60 * 60 * 1000;
+/** Marker on a leg that has been parked for a manual tick — stops repeat lookups. */
+const MANUAL_NOTE = "Awaiting a manual tick from the commish";
 
 type LegRow = {
   id: string;
