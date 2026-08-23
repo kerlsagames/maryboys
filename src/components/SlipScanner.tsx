@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-/** 30 rotating sledges served up once the machine has read your slip. */
+/** General-purpose sledges served up once the machine has read your slip. */
 const QUIPS = [
   "Good luck. You'll need it.",
   "Hopefully you don't end up on the bottom with bets like that.",
@@ -32,7 +32,81 @@ const QUIPS = [
   "That's a brave use of forty bucks.",
   "The green light is for the scanner, not your chances.",
   "Slip read. Now go pretend you're calm.",
+  "That ticket just sighed.",
+  "The bookies sent a thank-you card.",
+  "Mate, even your phone is shaking its head.",
+  "Bold strategy. Let's see if it pays off.",
+  "Your season kitty just asked for a refund.",
+  "This bet has 'write-up material' written all over it.",
+  "Somewhere a ladder rung just snapped.",
+  "The machine recommends counselling.",
+  "Not all heroes wear capes. Some just donate.",
+  "That's a lot of faith for not a lot of form.",
+  "Your future self is already angry.",
+  "If this gets up, I'll eat my membership card.",
+  "The odds are longer than Richie's drought.",
+  "Bookmaker's kid is getting a new bike.",
+  "Scan complete. Common sense: not found.",
+  "That's one way to keep the kitty light.",
+  "The lads are going to roast this for weeks.",
+  "Hope you kept the receipt.",
+  "This slip is already in the hall of shame.",
+  "The green light means it scanned, not that it's good.",
+  "Your selection has less support than a three-legged stool.",
+  "Machine just whispered 'yikes'.",
+  "That's a brave way to say goodbye to money.",
+  "If confidence paid rent, you'd still be short.",
+  "The club treasurer is crying happy tears.",
+  "This one belongs in a museum. The bad one.",
+  "Even the scanner did a double-take.",
+  "Your tipster owes you an apology.",
+  "That's not a bet, it's a donation with extra steps.",
+  "The ladder hopes you're sitting down.",
+  "Good thing the season is long... for recovery.",
+  "Your kitty is now on a diet.",
+  "This selection was last seen in 2014.",
+  "The bookmaker didn't even flinch.",
+  "If underdogs could talk, they'd ask you to stop.",
+  "That's a paddlin'.",
+  "Your season summary just got a chapter.",
+  "The machine suggests a stiff drink.",
+  "Hope is not a strategy, but here we are.",
+  "This bet's got 'penalty' written all over it.",
+  "The club is taking donations, apparently.",
+  "Your selection just filed a restraining order.",
+  "Even the pixels look nervous.",
+  "That's a long way to fall if it misses.",
+  "The write-up committee is taking notes.",
+  "If this lands, the sun might not come up tomorrow.",
+  "Your kitty called. It wants a divorce.",
+  "The scanner beeped out the tune to 'Taps'.",
+  "That's one for the blooper reel.",
+  "The machine is legally required to say 'good luck'.",
 ];
+
+/** Extra-spicy sledges reserved for when the odds are over $10. */
+const BIG_ODDS_QUIPS = [
+  "Wow, big odds. Trying to buy a small country with that win?",
+  "Those odds are so long they need their own postcode.",
+  "If this gets up, you're buying the next three rounds. Minimum.",
+  "Big odds, big dreams, big disappointment.",
+  "That's not a bet, that's a moonshot with a stapler.",
+  "You're either a genius or about to be a cautionary tale.",
+  "The bookie already wrote the obituary for this one.",
+  "Those odds say 'lottery ticket' more than 'investment'.",
+  "If it lands, retire. If it doesn't, pretend it never happened.",
+  "Big odds mean big stories. Usually sad ones.",
+  "You're basically funding the bookmaker's holiday home.",
+  "Those odds are longer than the line at the bar on cup day.",
+  "One small step for man, one giant leap for your kitty.",
+  "If this wins, the ladder might need a ladder.",
+  "That's the kind of bet that starts legends. Or memes.",
+];
+
+function pickQuip(odds?: number | null) {
+  const pool = odds && odds > 10 ? BIG_ODDS_QUIPS : QUIPS;
+  return pool[Math.floor(Math.random() * pool.length)]!;
+}
 
 type Phase = "reading" | "done";
 
