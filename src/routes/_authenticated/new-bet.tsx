@@ -288,7 +288,7 @@ function NewBet() {
               ? "Start again with new screenshots"
               : "Choose screenshot(s)"}
         </Button>
-        {reading || slip ? <SlipScanner phase={reading ? "reading" : "done"} count={slipPaths.length} /> : null}
+        {reading || slip ? <SlipScanner phase={reading ? "reading" : "done"} count={slipPaths.length} odds={slip?.odds} /> : null}
         {previews.length ? (
 
           <>
