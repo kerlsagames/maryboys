@@ -16,6 +16,8 @@ export type ResolvableBet = {
   bet_type: string;
   line: number | null;
   event_start: string | null;
+  /** When the punter placed it — anchors which round/event the leg refers to. */
+  placed_at?: string | null;
 };
 
 export type AiResolution = {
@@ -51,7 +53,8 @@ export async function resolveBetWithAI(apiKey: string, bet: ResolvableBet): Prom
       : null,
     bet.line !== null ? `Line/total: ${bet.line}` : null,
     `Selection(s) backed: ${bet.selection}`,
-    bet.event_start ? `Event start: ${bet.event_start}` : null,
+    bet.event_start ? `Event start (best guess, may be wrong): ${bet.event_start}` : null,
+    bet.placed_at ? `Bet placed: ${bet.placed_at} (the event is the first one after this)` : null,
   ]
     .filter(Boolean)
     .join("\n");
