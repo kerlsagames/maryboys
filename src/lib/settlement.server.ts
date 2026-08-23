@@ -1,6 +1,7 @@
 import { gradeBet, payoutFor } from "./grading";
 import { findMatchResult } from "./sports-results.server";
 import { resolveBetWithAI } from "./results.ai.server";
+import { isRacing, RACING_DELAY_MS } from "./racing";
 
 const FEED_GRADABLE = new Set(["h2h", "line", "total"]);
 const SETTLE_DELAY_MS = 3 * 60 * 60 * 1000; // give the game time to finish
@@ -21,7 +22,9 @@ export type SettleSummary = {
 
 export async function runAutoSettlement(): Promise<SettleSummary> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const cutoff = new Date(Date.now() - SETTLE_DELAY_MS).toISOString();
+  // Pull racing in early (an hour after the jump) and hold everything else back
+  // to the usual three hours; the per-bet check below enforces the difference.
+  const cutoff = new Date(Date.now() - Math.min(SETTLE_DELAY_MS, RACING_DELAY_MS)).toISOString();
   const apiKey = process.env["LOVABLE_API_KEY"];
 
   const { data: bets, error } = await supabaseAdmin
@@ -63,6 +66,10 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
 
   for (const bet of bets ?? []) {
     if (settledByLegs.has(bet.id)) continue;
+    const racing = isRacing(bet.sport, bet.competition, bet.event_name, bet.selection, bet.market_type);
+    const startedMs = bet.event_start ? new Date(bet.event_start).getTime() : NaN;
+    const readyAfter = racing ? RACING_DELAY_MS : SETTLE_DELAY_MS;
+    if (Number.isFinite(startedMs) && startedMs > Date.now() - readyAfter) continue;
     const attempts = bet.auto_attempts + 1;
 
     let status: "won" | "lost" | "void" | null = null;
