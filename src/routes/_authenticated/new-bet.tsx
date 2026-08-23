@@ -14,8 +14,6 @@ import { pushBetPlaced } from "@/lib/push.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useClubSettings, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
 import { money, monthRange } from "@/lib/club";
-import { seasonDues } from "@/lib/dues";
-import { useSpendAdjustments, adjustmentFor } from "@/hooks/useSpendAdjustments";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -64,12 +62,8 @@ function NewBet() {
   const [overrideKitty, setOverrideKitty] = useState(false);
 
   const bonuses = useBonusCredits();
-  const spendAdjustments = useSpendAdjustments(new Date().getFullYear());
   const monthly = Number(settings.data?.monthly_allowance ?? 40);
   /** This page is about the current month only — no season rollover. */
-  const season = new Date().getFullYear();
-  const seasonStart = new Date(season, 0, 1).toISOString();
-  const seasonEnd = new Date(season + 1, 0, 1).toISOString();
   const { start, end } = monthRange();
   const placedAtIso = placedOn ? new Date(`${placedOn}T12:00:00`).toISOString() : null;
   /** A slip dated outside this month doesn't eat this month's allowance. */
@@ -391,8 +385,8 @@ function NewBet() {
               />
               {placedOn && !countsThisMonth ? (
                 <p className="text-xs text-muted-foreground sm:col-span-2">
-                  Old slip — this stake is dated to that month. It still comes out of the season kitty
-                  unless it's from a previous season.
+                  Old slip — this stake is dated to that month, so it doesn't come out of this
+                  month's allowance.
                 </p>
               ) : (
                 <p className="text-xs text-muted-foreground sm:col-span-2">
