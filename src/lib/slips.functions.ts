@@ -53,21 +53,37 @@ export const extractBetSlip = createServerFn({ method: "POST" })
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) throw new Error("AI is not configured for this app yet.");
 
-    // Download every screenshot at once — one slip can be 6 images and doing these
-    // one after another was the slowest part of the scan.
-    const images: string[] = await Promise.all(
-      data.slipPaths.map(async (slipPath) => {
-        const download = await context.supabase.storage.from("bet-slips").download(slipPath);
-        if (download.error || !download.data) throw new Error("Could not open that screenshot.");
+    /** Base64 data URLs — the slow path, only used if signed links don't work. */
+    async function loadDataUrls(): Promise<string[]> {
+      return Promise.all(
+        data.slipPaths.map(async (slipPath) => {
+          const download = await context.supabase.storage.from("bet-slips").download(slipPath);
+          if (download.error || !download.data) throw new Error("Could not open that screenshot.");
 
-        const bytes = new Uint8Array(await download.data.arrayBuffer());
-        let binary = "";
-        for (let i = 0; i < bytes.length; i += 8192) {
-          binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-        }
-        return `data:${download.data.type || "image/png"};base64,${btoa(binary)}`;
-      }),
-    );
+          const bytes = new Uint8Array(await download.data.arrayBuffer());
+          let binary = "";
+          for (let i = 0; i < bytes.length; i += 8192) {
+            binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+          }
+          return `data:${download.data.type || "image/png"};base64,${btoa(binary)}`;
+        }),
+      );
+    }
+
+    // Fast path: hand the model short-lived signed links so we never download the
+    // screenshots into this worker or inflate them ~33% as base64.
+    let usingLinks = true;
+    let images: string[] = [];
+    const signed = await context.supabase.storage.from("bet-slips").createSignedUrls(data.slipPaths, 900);
+    if (!signed.error && signed.data?.length === data.slipPaths.length) {
+      images = signed.data.map((row) => row.signedUrl ?? "").filter(Boolean);
+      if (images.length !== data.slipPaths.length) images = [];
+    }
+    if (!images.length) {
+      usingLinks = false;
+      images = await loadDataUrls();
+    }
+
 
 
     /** Ask a model to read the slip and return the parsed JSON object, or null when unreadable. */
@@ -135,11 +151,18 @@ export const extractBetSlip = createServerFn({ method: "POST" })
     };
 
     let parsed = await readWith("google/gemini-2.5-flash");
+    // If the signed links couldn't be fetched, retry once with the images inlined.
+    if (!parsed && usingLinks) {
+      usingLinks = false;
+      images = await loadDataUrls();
+      parsed = await readWith("google/gemini-2.5-flash");
+    }
     // Faded, cropped or photographed-off-a-screen slips often beat flash — fall back to the stronger model.
     if (!readable(parsed)) {
       const retry = await readWith("google/gemini-2.5-pro");
       if (readable(retry) || (!parsed && retry)) parsed = retry;
     }
+
     if (!parsed) {
       throw new Error("Could not read that screenshot — try a clearer, uncropped shot of the slip.");
     }
