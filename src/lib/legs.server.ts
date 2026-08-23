@@ -15,6 +15,8 @@ import { resolveBetWithAI } from "./results.ai.server";
 const FEED_GRADABLE = new Set(["h2h", "line", "total"]);
 /** Give a game time to finish before we go looking for a result. */
 const LEG_DELAY_MS = 2 * 60 * 60 * 1000;
+/** Multis this long are ticked by hand — no paid AI lookups, free feeds only. */
+const LONG_MULTI_LEGS = 5;
 /** Marker on a leg that has been parked for a manual tick — stops repeat lookups. */
 const MANUAL_NOTE = "Awaiting a manual tick from the commish";
 
@@ -159,8 +161,14 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
   // time first, or an already-finished leg looks like it hasn't kicked off yet.
   // Only worth doing once: if the legs already carry different times they've been
   // resolved, and re-asking every hour just burns lookups.
+  // Long random multis: we settle those ourselves. Free feeds (AFL draw, fixtures)
+  // still run, but no AI lookups and no AI start-time resolution.
+  const manualOnly = legs.length >= LONG_MULTI_LEGS;
+  const legApiKey = manualOnly ? undefined : apiKey;
+
   const pendingLegs = legs.filter((leg) => leg.status === "pending");
   const startsUnresolved =
+    !manualOnly &&
     pendingLegs.length > 1 &&
     new Set(pendingLegs.map((leg) => leg.event_start ?? "none")).size === 1;
   if (startsUnresolved) {
@@ -200,7 +208,7 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
     const startMs = leg.event_start ? new Date(leg.event_start).getTime() : NaN;
     if (Number.isFinite(startMs) && startMs > Date.now() + 6 * 60 * 60 * 1000) continue;
 
-    const graded = await gradeLeg(leg, apiKey, bet.placed_at as string | null);
+    const graded = await gradeLeg(leg, legApiKey, bet.placed_at as string | null);
     if (!graded) continue;
 
 
@@ -232,7 +240,8 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
     (leg) =>
       statuses.get(leg.id) === "pending" &&
       leg.event_start &&
-      new Date(leg.event_start).getTime() < Date.now() - 3 * 60 * 60 * 1000,
+      new Date(leg.event_start).getTime() <
+        Date.now() - (manualOnly ? LEG_DELAY_MS : 3 * 60 * 60 * 1000),
   );
   // Park them so later sweeps skip straight past instead of searching again.
   const toPark = stale.filter((leg) => leg.settlement_note !== MANUAL_NOTE).map((leg) => leg.id);
