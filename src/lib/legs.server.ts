@@ -189,12 +189,14 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
 
   for (const leg of legs) {
     if (leg.status !== "pending") continue;
+    // Already handed to the commish: the feeds and the model have had their go, so
+    // don't pay for the same dead-end search on every sweep.
+    if (leg.settlement_note === MANUAL_NOTE) continue;
     // Start times on legs are only ever a best guess (slips print the one time for
     // the whole bet), so a "future" time is not proof the game hasn't been played.
-    // Only skip when the guess is a long way off — otherwise ask, and let the
-    // result lookup say "unknown" if the event genuinely hasn't finished.
+    // Only skip when the guess is clearly still ahead of us.
     const startMs = leg.event_start ? new Date(leg.event_start).getTime() : NaN;
-    if (Number.isFinite(startMs) && startMs > cutoff + 14 * 24 * 60 * 60 * 1000) continue;
+    if (Number.isFinite(startMs) && startMs > Date.now() + 6 * 60 * 60 * 1000) continue;
 
     const graded = await gradeLeg(leg, apiKey, bet.placed_at as string | null);
     if (!graded) continue;
