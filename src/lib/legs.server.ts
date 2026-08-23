@@ -52,7 +52,9 @@ function isHeadToHead(leg: LegRow) {
 async function gradeLeg(leg: LegRow, apiKey: string | undefined, placedAt?: string | null) {
   // AFL off the real draw: the free sports feed is rate-limited and the model has
   // no knowledge of this season, so club footy legs are graded from Squiggle.
-  const isAfl = /afl|australian rules|aussie rules/i.test(`${leg.sport ?? ""} ${leg.competition ?? ""}`);
+  const isAfl = /afl|australian rules|aussie rules|brownlow|coleman/i.test(
+    `${leg.sport ?? ""} ${leg.competition ?? ""} ${leg.event_name ?? ""} ${leg.selection}`,
+  );
   if (isAfl && isHeadToHead(leg)) {
     const { aflTeamFromText, findAflGame } = await import("./afl-results.server");
     const team = aflTeamFromText(leg.selection, leg.event_name, leg.home_team, leg.away_team);

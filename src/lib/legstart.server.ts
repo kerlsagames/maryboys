@@ -24,7 +24,11 @@ export async function resolveLegStart(
   reference?: string | null,
 ): Promise<string | null> {
   // AFL comes straight off the real draw.
-  if (/afl|australian rules|aussie rules/i.test(`${leg.sport ?? ""} ${leg.competition ?? ""}`)) {
+  if (
+    /afl|australian rules|aussie rules/i.test(
+      `${leg.sport ?? ""} ${leg.competition ?? ""} ${leg.event_name ?? ""} ${leg.selection ?? ""}`,
+    )
+  ) {
     const { aflTeamFromText, findAflGame } = await import("./afl-results.server");
     const team = aflTeamFromText(leg.selection, leg.event_name, leg.home_team, leg.away_team);
     if (team) {
@@ -65,7 +69,9 @@ export async function resolveLegStarts<T extends LegStartInput & { event_start: 
     legs.map(async (leg) => {
       // AFL times come from the real draw, so always re-check those; other sports
       // are only looked up when the printed time can't be trusted.
-      const isAfl = /afl|australian rules|aussie rules/i.test(`${leg.sport ?? ""} ${leg.competition ?? ""}`);
+      const isAfl = /afl|australian rules|aussie rules/i.test(
+        `${leg.sport ?? ""} ${leg.competition ?? ""} ${leg.event_name ?? ""} ${leg.selection ?? ""}`,
+      );
       const suspect = isAfl || !leg.event_start || sameAsShared(leg.event_start) || allIdentical;
       if (!suspect) return leg.event_start;
       const resolved = await resolveLegStart(leg, apiKey, reference ?? shared);
