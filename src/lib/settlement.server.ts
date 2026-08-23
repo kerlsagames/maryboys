@@ -128,13 +128,19 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
 
     // Still no answer: leave it pending for the next sweep, or hand it to the commish.
     if (!status) {
-      const giveUp = attempts >= MAX_ATTEMPTS;
+      const giveUp = attempts >= MAX_ATTEMPTS || manualOnly;
       await supabaseAdmin
         .from("bets")
         .update({
           auto_attempts: attempts,
           needs_admin: giveUp || bet.needs_admin,
-          settlement_note: note || (giveUp ? "No result found automatically — admin to settle" : null),
+          settlement_note:
+            note ||
+            (manualOnly
+              ? "Long multi — the club settles this one by hand"
+              : giveUp
+                ? "No result found automatically — admin to settle"
+                : null),
         })
         .eq("id", bet.id);
       if (giveUp) summary.flagged += 1;
