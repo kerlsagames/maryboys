@@ -190,6 +190,7 @@ function LiveTracker() {
                           <Detail label="Placed" value={formatKickoff(bet.placed_at)} />
                           {bet.needs_admin ? <Detail label="Status" value="With the admin" /> : null}
                         </dl>
+                        </>
                       ) : null}
                     </div>
                   );
