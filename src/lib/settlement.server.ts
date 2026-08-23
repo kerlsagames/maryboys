@@ -4,6 +4,12 @@ import { resolveBetWithAI } from "./results.ai.server";
 
 const FEED_GRADABLE = new Set(["h2h", "line", "total"]);
 const SETTLE_DELAY_MS = 3 * 60 * 60 * 1000; // give the game time to finish
+/**
+ * Automatic AI result lookups are off: the club settles anything the free feeds
+ * can't grade by hand, so the hourly sweep never spends credits. The manual
+ * "check now" button still uses AI, because that's a deliberate one-off.
+ */
+const AI_SETTLEMENT = false;
 const MAX_ATTEMPTS = 12; // sweeps run often, so give futures plenty of room
 
 export type SettleSummary = {
@@ -89,16 +95,9 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
       }
     }
 
-    // Long random multis are ticked by hand, so don't pay the model to hunt for
-    // a result it will never find — flag it for the commish instead.
-    let manualOnly = false;
-    if (!status && bet.bet_type === "multi") {
-      const { count } = await supabaseAdmin
-        .from("bet_legs")
-        .select("id", { count: "exact", head: true })
-        .eq("bet_id", bet.id);
-      manualOnly = (count ?? 0) >= 5;
-    }
+    // Nothing the feeds can't grade goes to the model — the club settles those.
+    // AI lookups are off: anything the free feeds can't grade is ticked by hand.
+    const manualOnly = !AI_SETTLEMENT;
 
     // 2. Anything the feed can't grade — multis, racing, props, awards — goes to AI.
     // Once a bet has been handed to the commish there is nothing left for the model
@@ -137,7 +136,7 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
           settlement_note:
             note ||
             (manualOnly
-              ? "Long multi — the club settles this one by hand"
+              ? "No free result feed for this one — the club settles it by hand"
               : giveUp
                 ? "No result found automatically — admin to settle"
                 : null),
