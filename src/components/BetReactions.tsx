@@ -74,6 +74,15 @@ export function BetReactions({ betId }: { betId: string }) {
           ))}
         </div>
       ) : null}
+
+      {grouped.size ? (
+        <p className="w-full text-[11px] leading-4 text-muted-foreground">
+          {[...grouped.entries()]
+            .map(([emoji, { names }]) => `${emoji} ${names.join(", ")}`)
+            .join("  ·  ")}
+        </p>
+      ) : null}
     </div>
+
   );
 }
