@@ -58,36 +58,36 @@ export function MonthlyChamps() {
         return (
           <div
             key={label}
-            className={`rounded-xl border bg-card p-3 ${current ? "border-primary/50" : "border-border"}`}
+            className={`rounded-xl border p-3 ${current ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border"}`}
           >
-            <p className="text-xs uppercase tracking-wider text-muted-foreground">
+            <p className={`text-xs uppercase tracking-wider ${current ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
               {label}
-              {current ? <span className="ml-1 text-primary">· live</span> : null}
+              {current ? <span className="ml-1 font-semibold text-primary-foreground">· live</span> : null}
             </p>
             {current && !champ?.member_key ? (
               leader ? (
                 <>
-                  <p className="mt-1 flex items-center gap-1 font-display text-xl tracking-wide text-primary">
+                  <p className="mt-1 flex items-center gap-1 font-display text-xl tracking-wide text-primary-foreground">
                     <Flame className="size-4" />
                     {nameFor.get(leader.key) ?? leader.key}
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-primary-foreground/80">
                     Leading with {money(leader.amount)}
                   </p>
                 </>
               ) : (
-                <p className="mt-1 text-sm text-muted-foreground">No winners yet</p>
+                <p className="mt-1 text-sm text-primary-foreground/80">No winners yet</p>
               )
             ) : champ?.member_key ? (
               <>
-                <p className="mt-1 flex items-center gap-1 font-display text-xl tracking-wide text-primary">
+                <p className="mt-1 flex items-center gap-1 font-display text-xl tracking-wide text-primary-foreground">
                   <Crown className="size-4" />
                   {nameFor.get(champ.member_key) ?? champ.member_key}
                 </p>
-                <p className="text-xs text-muted-foreground">{money(Number(champ.percentage ?? 0))} won</p>
+                <p className="text-xs text-primary-foreground/80">{money(Number(champ.percentage ?? 0))} won</p>
               </>
             ) : (
-              <p className="mt-1 text-sm text-muted-foreground">Up for grabs</p>
+              <p className="mt-1 text-sm text-primary-foreground/80">Up for grabs</p>
             )}
           </div>
         );
