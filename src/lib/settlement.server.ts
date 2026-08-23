@@ -89,10 +89,21 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
       }
     }
 
+    // Long random multis are ticked by hand, so don't pay the model to hunt for
+    // a result it will never find — flag it for the commish instead.
+    let manualOnly = false;
+    if (!status && bet.bet_type === "multi") {
+      const { count } = await supabaseAdmin
+        .from("bet_legs")
+        .select("id", { count: "exact", head: true })
+        .eq("bet_id", bet.id);
+      manualOnly = (count ?? 0) >= 5;
+    }
+
     // 2. Anything the feed can't grade — multis, racing, props, awards — goes to AI.
     // Once a bet has been handed to the commish there is nothing left for the model
     // to find, so stop paying for the same search every hour.
-    if (!status && apiKey && !bet.needs_admin) {
+    if (!status && apiKey && !bet.needs_admin && !manualOnly) {
       const resolution = await resolveBetWithAI(apiKey, {
         sport: bet.sport,
         competition: bet.competition,
@@ -117,13 +128,19 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
 
     // Still no answer: leave it pending for the next sweep, or hand it to the commish.
     if (!status) {
-      const giveUp = attempts >= MAX_ATTEMPTS;
+      const giveUp = attempts >= MAX_ATTEMPTS || manualOnly;
       await supabaseAdmin
         .from("bets")
         .update({
           auto_attempts: attempts,
           needs_admin: giveUp || bet.needs_admin,
-          settlement_note: note || (giveUp ? "No result found automatically — admin to settle" : null),
+          settlement_note:
+            note ||
+            (manualOnly
+              ? "Long multi — the club settles this one by hand"
+              : giveUp
+                ? "No result found automatically — admin to settle"
+                : null),
         })
         .eq("id", bet.id);
       if (giveUp) summary.flagged += 1;
