@@ -4,8 +4,8 @@ import { Crown } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { MonthlyChamps } from "@/components/MonthlyChamps";
+import { MonthlyChampsHistory } from "@/components/MonthlyChampsHistory";
 import { SeasonWins } from "@/components/SeasonWins";
-import { WinningsGraph } from "@/components/WinningsGraph";
 import { useRoster, useSeasonTotals, CURRENT_SEASON } from "@/hooks/useSeasonData";
 import { useBets, useMembers } from "@/hooks/useClubData";
 import { money, teamStyle } from "@/lib/club";
@@ -216,12 +216,11 @@ function Leaderboard() {
           <SeasonWins />
         </TabsContent>
 
-        <TabsContent value="champs" className="mt-4">
+        <TabsContent value="champs" className="mt-4 space-y-6">
           <MonthlyChamps />
+          <MonthlyChampsHistory />
         </TabsContent>
       </Tabs>
-
-      <WinningsGraph />
 
       <p className="mt-6 text-center text-xs uppercase tracking-[0.18em] text-muted-foreground">
         Click a player to see individual statistics
