@@ -1,8 +1,9 @@
 import { useMemo } from "react";
-import { Crown } from "lucide-react";
+import { Crown, Flame } from "lucide-react";
 
 import { useMonthlyChampions, useRoster } from "@/hooks/useSeasonData";
-import { money } from "@/lib/club";
+import { useBets, useMemberMap } from "@/hooks/useClubData";
+import { money, monthRange } from "@/lib/club";
 
 const MONTHS = [
   "January",
