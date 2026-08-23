@@ -10,6 +10,7 @@ import { useRoster } from "@/hooks/useSeasonData";
 import { useMemberWinningBets } from "@/hooks/useHistoryData";
 import { useBets, useMemberMap } from "@/hooks/useClubData";
 import { formatKickoff, money } from "@/lib/club";
+import { normalizeSport } from "@/lib/sportGroups";
 
 export const Route = createFileRoute("/_authenticated/recent-wins")({
   head: () => ({
