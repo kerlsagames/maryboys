@@ -40,7 +40,19 @@ export type LegSweep = {
 };
 
 /** Grade one leg. Returns null when we still can't tell. */
-async function gradeLeg(leg: LegRow, apiKey: string | undefined) {
+async function gradeLeg(leg: LegRow, apiKey: string | undefined, placedAt?: string | null) {
+  // A leg from a slip rarely carries home/away teams, which blocks the fixture
+  // feed. Try to recover them from the real fixture before grading.
+  if (!leg.home_team && !leg.away_team) {
+    const { findFixtureStart } = await import("./fixtures.server");
+    const hit = await findFixtureStart(leg);
+    const sides = hit?.event.split(/\s+(?:vs?\.?|@|versus)\s+/i) ?? [];
+    if (sides.length === 2) {
+      leg.home_team = sides[0]!.trim();
+      leg.away_team = sides[1]!.trim();
+    }
+  }
+
   if (FEED_GRADABLE.has(leg.market_type) && leg.home_team && leg.away_team) {
     const result = await findMatchResult({
       homeTeam: leg.home_team,
