@@ -67,7 +67,7 @@ function RecentWins() {
         amount: Number(bet.amount),
         date: bet.bet_date as string,
         subtitle: `${bet.season_year} season`,
-        sport: bet.sport ?? "Bet",
+        sport: normalizeSport(bet.sport, bet.description),
       }));
 
     const live: WinRow[] = (bets.data ?? [])
@@ -83,7 +83,13 @@ function RecentWins() {
           amount: Number(bet.actual_return ?? 0),
           date: bet.settled_at ?? bet.placed_at,
           subtitle: [bet.event_name, bet.competition ?? bet.sport].filter(Boolean).join(" · ") || "Settled bet",
-          sport: bet.sport ?? bet.competition ?? (bet.bet_type === "multi" ? "Multi" : "Bet"),
+          sport: normalizeSport(
+            bet.sport,
+            bet.competition,
+            bet.event_name,
+            bet.selection,
+            bet.bet_type === "multi" ? "multi" : null,
+          ),
         };
       });
 
