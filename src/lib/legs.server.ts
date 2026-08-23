@@ -86,6 +86,8 @@ async function gradeLeg(leg: LegRow, apiKey: string | undefined, placedAt?: stri
     bet_type: "single",
     line: leg.line === null ? null : Number(leg.line),
     event_start: leg.event_start,
+    placed_at: placedAt ?? null,
+
   });
   if (resolution && resolution.status !== "unknown" && resolution.confidence === "high") {
     return { status: resolution.status as "won" | "lost" | "void", note: resolution.note };
