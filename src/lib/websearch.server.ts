@@ -33,12 +33,16 @@ export async function searchWeb(query: string, limit = 6): Promise<WebHit[]> {
 
   for (const endpoint of endpoints) {
     try {
+      // The reader proxy rejects browser-looking requests, search engines expect them.
+      const viaProxy = endpoint.startsWith("https://r.jina.ai");
       const response = await fetch(endpoint, {
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122 Safari/537.36",
-          "Accept-Language": "en-AU,en;q=0.9",
-        },
+        headers: viaProxy
+          ? { Accept: "text/plain" }
+          : {
+              "User-Agent":
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122 Safari/537.36",
+              "Accept-Language": "en-AU,en;q=0.9",
+            },
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (!response.ok) {
@@ -47,7 +51,7 @@ export async function searchWeb(query: string, limit = 6): Promise<WebHit[]> {
       }
       const html = await response.text();
       // The reader proxy hands back markdown, not HTML — pass it through as one hit.
-      if (endpoint.startsWith("https://r.jina.ai")) {
+      if (viaProxy) {
         const markdown = html
           .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
           .replace(/\(https:\/\/duckduckgo\.com\/l\/[^)]*\)/g, " ")
