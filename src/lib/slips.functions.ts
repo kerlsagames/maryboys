@@ -286,11 +286,31 @@ export const extractBetSlip = createServerFn({ method: "POST" })
     }
 
 
+    const rawLegs = Array.isArray(parsed["legs"]) ? (parsed["legs"] as unknown[]) : [];
+    const legs: ExtractedLeg[] = rawLegs
+      .filter((leg): leg is Record<string, unknown> => Boolean(leg) && typeof leg === "object")
+      .map((leg) => {
+        const legMarket = str(leg["market_type"]) ?? "other";
+        return {
+          sport: str(leg["sport"]) ?? base.sport,
+          competition: str(leg["competition"]) ?? base.competition,
+          event_name: str(leg["event_name"]),
+          home_team: str(leg["home_team"]),
+          away_team: str(leg["away_team"]),
+          selection: str(leg["selection"]) ?? "",
+          market_type: ["h2h", "line", "total", "racing", "other"].includes(legMarket) ? legMarket : "other",
+          line: num(leg["line"]),
+          odds: num(leg["odds"]),
+          event_start: str(leg["event_start"]),
+        };
+      })
+      .filter((leg) => leg.selection.length > 0);
+
     return {
       ...base,
       market_type: ["h2h", "line", "total", "multi", "racing", "other"].includes(market) ? market : "other",
       line: num(parsed["line"]),
-      bet_type: str(parsed["bet_type"]) === "multi" ? "multi" : "single",
+      bet_type: str(parsed["bet_type"]) === "multi" || legs.length > 1 ? "multi" : "single",
       stake: num(parsed["stake"]),
       odds: num(parsed["odds"]),
       event_start: eventStart,
@@ -298,6 +318,8 @@ export const extractBetSlip = createServerFn({ method: "POST" })
         ? (parsed["confidence"] as ExtractedBet["confidence"])
         : "low",
       warnings,
+      legs: legs.length > 1 ? legs : [],
     };
+
   });
 
