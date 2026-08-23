@@ -56,8 +56,11 @@ function NewBet() {
   const [saving, setSaving] = useState(false);
   const [flagging, setFlagging] = useState(false);
   const [issue, setIssue] = useState("");
-  /** Blank = bet went on today. Set it for an old slip so it hits the right month. */
-  const [placedOn, setPlacedOn] = useState("");
+  /** Defaults to today; change it for an old slip so it hits the right month. */
+  const [placedOn, setPlacedOn] = useState(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  });
   /** Admin escape hatch for slips that were legitimately on before the kitty was tracked. */
   const [overrideKitty, setOverrideKitty] = useState(false);
 
@@ -390,7 +393,7 @@ function NewBet() {
                 </p>
               ) : (
                 <p className="text-xs text-muted-foreground sm:col-span-2">
-                  Leave the date blank if the bet went on today.
+                  Set to today automatically — only change it for an old slip.
                 </p>
               )}
 
