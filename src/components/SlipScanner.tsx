@@ -110,9 +110,9 @@ function pickQuip(odds?: number | null) {
 
 type Phase = "reading" | "done";
 
-export function SlipScanner({ phase, count = 1 }: { phase: Phase; count?: number }) {
+export function SlipScanner({ phase, count = 1, odds }: { phase: Phase; count?: number; odds?: number | null }) {
   const [dots, setDots] = useState(1);
-  const [quip, setQuip] = useState(() => QUIPS[Math.floor(Math.random() * QUIPS.length)]!);
+  const [quip, setQuip] = useState(() => pickQuip(phase === "done" ? odds : undefined));
 
   useEffect(() => {
     if (phase !== "reading") return;
@@ -121,8 +121,8 @@ export function SlipScanner({ phase, count = 1 }: { phase: Phase; count?: number
   }, [phase]);
 
   useEffect(() => {
-    if (phase === "done") setQuip(QUIPS[Math.floor(Math.random() * QUIPS.length)]!);
-  }, [phase, count]);
+    if (phase === "done") setQuip(pickQuip(odds));
+  }, [phase, count, odds]);
 
   const bars = useMemo(
     () => Array.from({ length: 22 }, (_, i) => (i * 7919) % 5 > 2),
