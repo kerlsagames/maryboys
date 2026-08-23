@@ -41,6 +41,7 @@ import { Route as AuthenticatedPunterMemberRouteImport } from './routes/_authent
 import { Route as AuthenticatedSeasonSeasonRouteImport } from './routes/_authenticated/season.$season'
 import { Route as AuthenticatedExtrasShirtSeasonRouteImport } from './routes/_authenticated/extras.shirt.$season'
 import { Route as ApiPublicHooksBudgetRemindersRouteImport } from './routes/api/public/hooks/budget-reminders'
+import { Route as ApiPublicHooksDebugLegRouteImport } from './routes/api/public/hooks/debug-leg'
 import { Route as ApiPublicHooksSeedMembersRouteImport } from './routes/api/public/hooks/seed-members'
 import { Route as ApiPublicHooksSettleBetsRouteImport } from './routes/api/public/hooks/settle-bets'
 
@@ -217,6 +218,11 @@ const ApiPublicHooksBudgetRemindersRoute =
     path: '/api/public/hooks/budget-reminders',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksDebugLegRoute = ApiPublicHooksDebugLegRouteImport.update({
+  id: '/api/public/hooks/debug-leg',
+  path: '/api/public/hooks/debug-leg',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHooksSeedMembersRoute =
   ApiPublicHooksSeedMembersRouteImport.update({
     id: '/api/public/hooks/seed-members',
@@ -262,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/extras/': typeof AuthenticatedExtrasIndexRoute
   '/extras/shirt/$season': typeof AuthenticatedExtrasShirtSeasonRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
+  '/api/public/hooks/debug-leg': typeof ApiPublicHooksDebugLegRoute
   '/api/public/hooks/seed-members': typeof ApiPublicHooksSeedMembersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
 }
@@ -297,6 +304,7 @@ export interface FileRoutesByTo {
   '/extras': typeof AuthenticatedExtrasIndexRoute
   '/extras/shirt/$season': typeof AuthenticatedExtrasShirtSeasonRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
+  '/api/public/hooks/debug-leg': typeof ApiPublicHooksDebugLegRoute
   '/api/public/hooks/seed-members': typeof ApiPublicHooksSeedMembersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
 }
@@ -334,6 +342,7 @@ export interface FileRoutesById {
   '/_authenticated/extras/': typeof AuthenticatedExtrasIndexRoute
   '/_authenticated/extras/shirt/$season': typeof AuthenticatedExtrasShirtSeasonRoute
   '/api/public/hooks/budget-reminders': typeof ApiPublicHooksBudgetRemindersRoute
+  '/api/public/hooks/debug-leg': typeof ApiPublicHooksDebugLegRoute
   '/api/public/hooks/seed-members': typeof ApiPublicHooksSeedMembersRoute
   '/api/public/hooks/settle-bets': typeof ApiPublicHooksSettleBetsRoute
 }
@@ -371,6 +380,7 @@ export interface FileRouteTypes {
     | '/extras/'
     | '/extras/shirt/$season'
     | '/api/public/hooks/budget-reminders'
+    | '/api/public/hooks/debug-leg'
     | '/api/public/hooks/seed-members'
     | '/api/public/hooks/settle-bets'
   fileRoutesByTo: FileRoutesByTo
@@ -406,6 +416,7 @@ export interface FileRouteTypes {
     | '/extras'
     | '/extras/shirt/$season'
     | '/api/public/hooks/budget-reminders'
+    | '/api/public/hooks/debug-leg'
     | '/api/public/hooks/seed-members'
     | '/api/public/hooks/settle-bets'
   id:
@@ -442,6 +453,7 @@ export interface FileRouteTypes {
     | '/_authenticated/extras/'
     | '/_authenticated/extras/shirt/$season'
     | '/api/public/hooks/budget-reminders'
+    | '/api/public/hooks/debug-leg'
     | '/api/public/hooks/seed-members'
     | '/api/public/hooks/settle-bets'
   fileRoutesById: FileRoutesById
@@ -451,6 +463,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ApiPublicHooksBudgetRemindersRoute: typeof ApiPublicHooksBudgetRemindersRoute
+  ApiPublicHooksDebugLegRoute: typeof ApiPublicHooksDebugLegRoute
   ApiPublicHooksSeedMembersRoute: typeof ApiPublicHooksSeedMembersRoute
   ApiPublicHooksSettleBetsRoute: typeof ApiPublicHooksSettleBetsRoute
 }
@@ -681,6 +694,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksBudgetRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/debug-leg': {
+      id: '/api/public/hooks/debug-leg'
+      path: '/api/public/hooks/debug-leg'
+      fullPath: '/api/public/hooks/debug-leg'
+      preLoaderRoute: typeof ApiPublicHooksDebugLegRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/seed-members': {
       id: '/api/public/hooks/seed-members'
       path: '/api/public/hooks/seed-members'
@@ -769,6 +789,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ApiPublicHooksBudgetRemindersRoute: ApiPublicHooksBudgetRemindersRoute,
+  ApiPublicHooksDebugLegRoute: ApiPublicHooksDebugLegRoute,
   ApiPublicHooksSeedMembersRoute: ApiPublicHooksSeedMembersRoute,
   ApiPublicHooksSettleBetsRoute: ApiPublicHooksSettleBetsRoute,
 }

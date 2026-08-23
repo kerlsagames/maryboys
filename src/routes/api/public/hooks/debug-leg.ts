@@ -10,7 +10,7 @@ async function handle(request: Request) {
   const { data: leg } = await supabaseAdmin.from("bet_legs").select("*").eq("id", legId).maybeSingle();
   if (!leg) return new Response("no leg", { status: 404 });
   const { resolveBetWithAI } = await import("@/lib/results.ai.server");
-  const out = await resolveBetWithAI(process.env["LOVABLE_API_KEY"], {
+  const out = await resolveBetWithAI(process.env["LOVABLE_API_KEY"]!, {
     sport: leg.sport,
     competition: leg.competition,
     event_name: leg.event_name,
