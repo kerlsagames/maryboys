@@ -15,3 +15,34 @@ export const checkBetLegs = createServerFn({ method: "POST" })
     const { settleLegsForBet } = await import("./legs.server");
     return settleLegsForBet(data.betId);
   });
+
+/**
+ * Admin-only leg override, for the obscure stuff no feed or model can grade —
+ * esports, table tennis, player props, racing.
+ */
+export const markBetLeg = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) =>
+    z
+      .object({
+        legId: z.string().uuid(),
+        status: z.enum(["won", "lost", "void", "pending"]),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!isAdmin) throw new Error("Only the commish can settle legs by hand.");
+
+    const { data: profile } = await context.supabase
+      .from("profiles")
+      .select("display_name")
+      .eq("id", context.userId)
+      .maybeSingle();
+
+    const { setLegStatusManually } = await import("./legs.server");
+    return setLegStatusManually(data.legId, data.status, profile?.display_name ?? "the commish");
+  });
