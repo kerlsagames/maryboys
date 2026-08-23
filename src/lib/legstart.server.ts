@@ -63,7 +63,10 @@ export async function resolveLegStarts<T extends LegStartInput & { event_start: 
 
   return Promise.all(
     legs.map(async (leg) => {
-      const suspect = !leg.event_start || sameAsShared(leg.event_start) || allIdentical;
+      // AFL times come from the real draw, so always re-check those; other sports
+      // are only looked up when the printed time can't be trusted.
+      const isAfl = /afl|australian rules|aussie rules/i.test(`${leg.sport ?? ""} ${leg.competition ?? ""}`);
+      const suspect = isAfl || !leg.event_start || sameAsShared(leg.event_start) || allIdentical;
       if (!suspect) return leg.event_start;
       const resolved = await resolveLegStart(leg, apiKey, reference ?? shared);
       return resolved ?? leg.event_start ?? null;
