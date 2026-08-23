@@ -1,0 +1,174 @@
+/**
+ * Leg-by-leg settlement for multis.
+ *
+ * A multi is only decided at the end, but the punter wants to watch it come in.
+ * This walks the legs in chronological order, grades each one that has finished
+ * (fixture feed first, then AI) and writes the result back to `bet_legs` so the
+ * live tracker can show a green tick per leg. Once every leg is known — or any
+ * leg has lost — the parent bet is settled off the legs.
+ */
+
+import { gradeBet, payoutFor } from "./grading";
+import { findMatchResult } from "./sports-results.server";
+import { resolveBetWithAI } from "./results.ai.server";
+
+const FEED_GRADABLE = new Set(["h2h", "line", "total"]);
+/** Give a game time to finish before we go looking for a result. */
+const LEG_DELAY_MS = 2 * 60 * 60 * 1000;
+
+type LegRow = {
+  id: string;
+  bet_id: string;
+  sport: string | null;
+  competition: string | null;
+  event_name: string | null;
+  home_team: string | null;
+  away_team: string | null;
+  selection: string;
+  market_type: string;
+  line: number | string | null;
+  odds: number | string | null;
+  event_start: string | null;
+  status: string;
+  settlement_note: string | null;
+};
+
+export type LegSweep = {
+  graded: number;
+  legs: { id: string; status: string; note: string }[];
+  betStatus: "pending" | "won" | "lost" | "void";
+};
+
+/** Grade one leg. Returns null when we still can't tell. */
+async function gradeLeg(leg: LegRow, apiKey: string | undefined) {
+  if (FEED_GRADABLE.has(leg.market_type) && leg.home_team && leg.away_team) {
+    const result = await findMatchResult({
+      homeTeam: leg.home_team,
+      awayTeam: leg.away_team,
+      eventStart: leg.event_start,
+    });
+    if (result) {
+      const outcome = gradeBet(
+        {
+          market_type: leg.market_type,
+          selection: leg.selection,
+          line: leg.line === null ? null : Number(leg.line),
+          home_team: leg.home_team,
+          away_team: leg.away_team,
+        },
+        result,
+      );
+      if (outcome.status !== "pending") return { status: outcome.status, note: outcome.note };
+    }
+  }
+
+  if (!apiKey) return null;
+  const resolution = await resolveBetWithAI(apiKey, {
+    sport: leg.sport,
+    competition: leg.competition,
+    event_name: leg.event_name,
+    home_team: leg.home_team,
+    away_team: leg.away_team,
+    selection: leg.selection,
+    market_type: leg.market_type,
+    bet_type: "single",
+    line: leg.line === null ? null : Number(leg.line),
+    event_start: leg.event_start,
+  });
+  if (resolution && resolution.status !== "unknown" && resolution.confidence === "high") {
+    return { status: resolution.status as "won" | "lost" | "void", note: resolution.note };
+  }
+  return null;
+}
+
+/**
+ * Check every unfinished leg of one bet, oldest event first, and settle the bet
+ * when the legs decide it.
+ */
+export async function settleLegsForBet(betId: string): Promise<LegSweep> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const apiKey = process.env["LOVABLE_API_KEY"];
+
+  const [{ data: bet }, { data: legRows }] = await Promise.all([
+    supabaseAdmin.from("bets").select("*").eq("id", betId).maybeSingle(),
+    supabaseAdmin.from("bet_legs").select("*").eq("bet_id", betId),
+  ]);
+
+  const sweep: LegSweep = { graded: 0, legs: [], betStatus: "pending" };
+  if (!bet || !legRows?.length) return sweep;
+  sweep.betStatus = (bet.status as LegSweep["betStatus"]) ?? "pending";
+  if (bet.status !== "pending") return sweep;
+
+  // Chronological: the leg that started first is the one most likely decided.
+  const legs = ([...legRows] as LegRow[]).sort((a, b) => {
+    if (!a.event_start) return 1;
+    if (!b.event_start) return -1;
+    return a.event_start.localeCompare(b.event_start);
+  });
+
+  const cutoff = Date.now() - LEG_DELAY_MS;
+  const statuses = new Map(legs.map((leg) => [leg.id, leg.status]));
+
+  for (const leg of legs) {
+    if (leg.status !== "pending") continue;
+    // Nothing to look up until the event has had time to finish.
+    if (leg.event_start && new Date(leg.event_start).getTime() > cutoff) continue;
+
+    const graded = await gradeLeg(leg, apiKey);
+    if (!graded) continue;
+
+    await supabaseAdmin
+      .from("bet_legs")
+      .update({ status: graded.status, settlement_note: graded.note })
+      .eq("id", leg.id);
+    statuses.set(leg.id, graded.status);
+    sweep.graded += 1;
+    sweep.legs.push({ id: leg.id, status: graded.status, note: graded.note });
+
+    if (graded.status === "won") {
+      await supabaseAdmin.from("notifications").insert({
+        user_id: bet.user_id,
+        title: "Leg up!",
+        body: `${leg.selection} got there — ${graded.note}`,
+        kind: "leg_won",
+      });
+    }
+
+    // A dead leg kills the multi: no point checking the rest.
+    if (graded.status === "lost") break;
+  }
+
+  const all = [...statuses.values()];
+  const anyLost = all.includes("lost");
+  const allDone = all.every((status) => status === "won" || status === "void" || status === "lost");
+
+  if (anyLost || allDone) {
+    const status: "won" | "lost" = anyLost ? "lost" : "won";
+    const note = anyLost
+      ? `Multi down — ${legs.find((leg) => statuses.get(leg.id) === "lost")?.selection ?? "a leg"} lost`
+      : `All ${all.length} legs got up`;
+
+    await supabaseAdmin
+      .from("bets")
+      .update({
+        status,
+        actual_return: payoutFor(status, Number(bet.stake), Number(bet.odds)),
+        settled_at: new Date().toISOString(),
+        settlement_source: "auto-legs",
+        settlement_note: note,
+        needs_admin: false,
+      })
+      .eq("id", bet.id);
+
+    await supabaseAdmin.from("notifications").insert({
+      user_id: bet.user_id,
+      title: `Bet ${status}: ${bet.selection}`,
+      body: note,
+      kind: status === "won" ? "win" : "loss",
+    });
+
+    sweep.betStatus = status;
+  }
+
+  return sweep;
+}

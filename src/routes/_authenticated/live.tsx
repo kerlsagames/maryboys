@@ -5,7 +5,9 @@ import { ChevronDown, Radio, ThumbsDown, Trophy } from "lucide-react";
 
 import { AppShell } from "@/components/AppShell";
 import { BetActions } from "@/components/BetActions";
+import { BetLegs } from "@/components/BetLegs";
 import { BetReactions } from "@/components/BetReactions";
+
 import { EditBetDetails } from "@/components/EditBetDetails";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,11 +38,15 @@ function LiveTracker() {
       .on("postgres_changes", { event: "*", schema: "public", table: "bets" }, () => {
         queryClient.invalidateQueries({ queryKey: ["bets"] });
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "bet_legs" }, () => {
+        queryClient.invalidateQueries({ queryKey: ["bet-legs"] });
+      })
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
   }, [queryClient]);
+
 
   const { upcoming, futures } = useMemo(() => {
     const weekMs = 7 * 24 * 60 * 60 * 1000;
@@ -152,6 +158,10 @@ function LiveTracker() {
                           odds={Number(bet.odds)}
                         />
                       </div>
+
+                      {bet.bet_type === "multi" ? <BetLegs betId={bet.id} /> : null}
+
+
 
                       {expanded ? (
                         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-border/60 bg-muted/20 px-4 py-3 text-xs">

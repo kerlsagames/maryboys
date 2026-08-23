@@ -30,8 +30,35 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
 
   const summary: SettleSummary = { checked: bets?.length ?? 0, settled: 0, flagged: 0, results: [] };
 
+  // Leg-by-leg pass first: a multi's own event_start is its LAST leg, so the
+  // sweep above never sees it while the early legs are already decided. Ticking
+  // legs off as they land also settles the multi the moment a leg goes down.
+  const { settleLegsForBet } = await import("./legs.server");
+  const settledByLegs = new Set<string>();
+  const { data: multis } = await supabaseAdmin
+    .from("bets")
+    .select("id")
+    .eq("status", "pending")
+    .eq("bet_type", "multi")
+    .order("placed_at", { ascending: true })
+    .limit(40);
+  for (const multi of multis ?? []) {
+    try {
+      const sweep = await settleLegsForBet(multi.id);
+      if (sweep.betStatus !== "pending") {
+        settledByLegs.add(multi.id);
+        summary.settled += 1;
+        summary.results.push({ id: multi.id, status: sweep.betStatus, note: "Settled off its legs" });
+      }
+    } catch (legError) {
+      console.error("leg sweep failed", multi.id, legError);
+    }
+  }
+
   for (const bet of bets ?? []) {
+    if (settledByLegs.has(bet.id)) continue;
     const attempts = bet.auto_attempts + 1;
+
     let status: "won" | "lost" | "void" | null = null;
     let note = "";
     let source = "auto";
@@ -159,6 +186,29 @@ export async function checkSingleBet(betId: string, requesterId: string) {
   if (bet.status !== "pending") {
     return { settled: false, status: bet.status, note: "This bet is already settled." };
   }
+
+  // A multi is checked leg by leg first: any finished leg gets its own tick or
+  // cross, and if the legs decide the bet we're done here.
+  if (bet.bet_type === "multi") {
+    const { settleLegsForBet } = await import("./legs.server");
+    const sweep = await settleLegsForBet(betId);
+    if (sweep.betStatus !== "pending") {
+      return {
+        settled: true,
+        status: sweep.betStatus,
+        note: sweep.betStatus === "won" ? "Every leg got up." : "A leg went down.",
+      };
+    }
+    if (sweep.graded > 0) {
+      return {
+        settled: false,
+        status: "pending",
+        note: `${sweep.graded} leg${sweep.graded === 1 ? "" : "s"} updated — the rest are still to come.`,
+      };
+    }
+  }
+
+
 
   let status: "won" | "lost" | "void" | null = null;
   let note = "";
