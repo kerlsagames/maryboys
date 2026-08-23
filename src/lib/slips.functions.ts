@@ -151,11 +151,18 @@ export const extractBetSlip = createServerFn({ method: "POST" })
     };
 
     let parsed = await readWith("google/gemini-2.5-flash");
+    // If the signed links couldn't be fetched, retry once with the images inlined.
+    if (!parsed && usingLinks) {
+      usingLinks = false;
+      images = await loadDataUrls();
+      parsed = await readWith("google/gemini-2.5-flash");
+    }
     // Faded, cropped or photographed-off-a-screen slips often beat flash — fall back to the stronger model.
     if (!readable(parsed)) {
       const retry = await readWith("google/gemini-2.5-pro");
       if (readable(retry) || (!parsed && retry)) parsed = retry;
     }
+
     if (!parsed) {
       throw new Error("Could not read that screenshot — try a clearer, uncropped shot of the slip.");
     }
