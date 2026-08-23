@@ -15,8 +15,11 @@ import { resolveBetWithAI } from "./results.ai.server";
 const FEED_GRADABLE = new Set(["h2h", "line", "total"]);
 /** Give a game time to finish before we go looking for a result. */
 const LEG_DELAY_MS = 2 * 60 * 60 * 1000;
-/** Multis this long are ticked by hand — no paid AI lookups, free feeds only. */
-const LONG_MULTI_LEGS = 5;
+/**
+ * AI result lookups are off by design: the club settles anything the free feeds
+ * can't grade by hand, which keeps credit spend at zero for settlement.
+ */
+const AI_SETTLEMENT = false;
 /** Marker on a leg that has been parked for a manual tick — stops repeat lookups. */
 const MANUAL_NOTE = "Awaiting a manual tick from the commish";
 
@@ -163,7 +166,7 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
   // resolved, and re-asking every hour just burns lookups.
   // Long random multis: we settle those ourselves. Free feeds (AFL draw, fixtures)
   // still run, but no AI lookups and no AI start-time resolution.
-  const manualOnly = legs.length >= LONG_MULTI_LEGS;
+  const manualOnly = !AI_SETTLEMENT;
   const legApiKey = manualOnly ? undefined : apiKey;
 
   const pendingLegs = legs.filter((leg) => leg.status === "pending");
