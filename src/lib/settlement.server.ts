@@ -4,6 +4,12 @@ import { resolveBetWithAI } from "./results.ai.server";
 
 const FEED_GRADABLE = new Set(["h2h", "line", "total"]);
 const SETTLE_DELAY_MS = 3 * 60 * 60 * 1000; // give the game time to finish
+/**
+ * Automatic AI result lookups are off: the club settles anything the free feeds
+ * can't grade by hand, so the hourly sweep never spends credits. The manual
+ * "check now" button still uses AI, because that's a deliberate one-off.
+ */
+const AI_SETTLEMENT = false;
 const MAX_ATTEMPTS = 12; // sweeps run often, so give futures plenty of room
 
 export type SettleSummary = {
