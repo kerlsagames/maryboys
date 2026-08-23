@@ -166,7 +166,26 @@ function NewBet() {
       settlement_note: note,
     }).select("id").maybeSingle();
     if (error) throw error;
+    // Store each leg of a multi so the live tracker can tick them off one by one.
+    if (data?.id && slip.legs.length > 1) {
+      await supabase.from("bet_legs").insert(
+        slip.legs.map((leg) => ({
+          bet_id: data.id,
+          sport: leg.sport,
+          competition: leg.competition,
+          event_name: leg.event_name ?? [leg.home_team, leg.away_team].filter(Boolean).join(" v ") || null,
+          home_team: leg.home_team,
+          away_team: leg.away_team,
+          selection: leg.selection,
+          market_type: leg.market_type,
+          line: leg.line,
+          odds: leg.odds,
+          event_start: leg.event_start,
+        })),
+      );
+    }
     await queryClient.invalidateQueries({ queryKey: ["bets"] });
+
     // Buzz the rest of the club's phones, even with the app shut.
     if (data?.id && !needsAdmin) {
       try {
