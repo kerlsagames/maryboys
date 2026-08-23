@@ -5,6 +5,19 @@ import { lookupEventStart, verifyEventStart } from "@/lib/slips.lookup.server";
 import { findFixtureStart } from "@/lib/fixtures.server";
 
 
+export type ExtractedLeg = {
+  sport: string | null;
+  competition: string | null;
+  event_name: string | null;
+  home_team: string | null;
+  away_team: string | null;
+  selection: string;
+  market_type: string;
+  line: number | null;
+  odds: number | null;
+  event_start: string | null;
+};
+
 export type ExtractedBet = {
   sport: string | null;
   competition: string | null;
@@ -20,13 +33,17 @@ export type ExtractedBet = {
   event_start: string | null;
   confidence: "high" | "medium" | "low";
   warnings: string[];
+  /** Each leg of a multi, so the tracker can tick them off one by one. */
+  legs: ExtractedLeg[];
 };
 
 const SYSTEM_PROMPT = `You read Australian sportsbook bet slip screenshots (Ladbrokes, Sportsbet, TAB and similar) and return structured JSON.
 
 Rules:
 - Return ONLY ONE JSON object, no prose, no markdown fences, and NEVER a JSON array. A multi is still one object: summarise its legs in "selection" separated by " + ".
+- For a MULTI you must ALSO return a "legs" array with one object per leg, in the order shown on the slip, each with: sport, competition, event_name, home_team, away_team, selection, market_type, line, odds (that leg's own price), event_start (that leg's own ISO start time, worked out with the same rules as below). A mixed multi has DIFFERENT sports per leg — never stamp one sport across all legs. Leave "legs" out for a single.
 - market_type must be one of: "h2h" (match/team to win), "line" (handicap/line), "total" (over/under totals), "multi" (more than one leg), "racing" (horses/greyhounds), "other" (player props, anything else).
+
 - bet_type is "single" or "multi".
 - line: the handicap or total number as a signed number where relevant, otherwise null.
 - home_team / away_team: the two teams of the match, home team first when the slip shows "A v B". null for racing.
