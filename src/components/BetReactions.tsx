@@ -2,6 +2,7 @@ import { useState } from "react";
 import { SmilePlus } from "lucide-react";
 
 import { useBetReactions } from "@/hooks/useBetReactions";
+import { useMemberMap } from "@/hooks/useClubData";
 import { useAuth } from "@/hooks/useAuth";
 
 const EMOJIS = ["🔥", "😂", "💸", "😭", "🐐", "🤝", "🍺", "💀", "💩", "🍆", "🤡"] as const;
@@ -9,21 +10,25 @@ const EMOJIS = ["🔥", "😂", "💸", "😭", "🐐", "🤝", "🍺", "💀", 
 /** Emoji reactions for a single bet — tap the face to open the picker. */
 export function BetReactions({ betId }: { betId: string }) {
   const { reactions, toggle, userId } = useBetReactions();
+  const { map: memberMap } = useMemberMap();
   const { isGuest } = useAuth();
   const [open, setOpen] = useState(false);
 
-  const grouped = new Map<string, { count: number; mine: boolean }>();
+  const grouped = new Map<string, { count: number; mine: boolean; names: string[] }>();
   for (const row of reactions) {
     if (row.bet_id !== betId) continue;
-    const entry = grouped.get(row.emoji) ?? { count: 0, mine: false };
+    const entry = grouped.get(row.emoji) ?? { count: 0, mine: false, names: [] };
     entry.count += 1;
     if (row.user_id === userId) entry.mine = true;
+    entry.names.push(
+      row.user_id === userId ? "You" : (memberMap.get(row.user_id)?.display_name ?? "A Maryboy"),
+    );
     grouped.set(row.emoji, entry);
   }
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-      {[...grouped.entries()].map(([emoji, { count, mine }]) => (
+      {[...grouped.entries()].map(([emoji, { count, mine, names }]) => (
         <button
           key={emoji}
           type="button"
@@ -31,11 +36,13 @@ export function BetReactions({ betId }: { betId: string }) {
           className={`rounded-full border px-2 py-0.5 text-sm transition-colors ${
             mine ? "border-primary/60 bg-primary/20 text-primary" : "border-border bg-background"
           }`}
-          aria-label={`${emoji} ${count}`}
+          title={`${emoji} ${names.join(", ")}`}
+          aria-label={`${emoji} ${count}: ${names.join(", ")}`}
         >
           {emoji} <span className="text-xs tabular-nums">{count}</span>
         </button>
       ))}
+
 
       {isGuest ? null : (
       <button
