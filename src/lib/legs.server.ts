@@ -131,14 +131,18 @@ export async function settleLegsForBet(betId: string): Promise<LegSweep> {
   const cutoff = Date.now() - LEG_DELAY_MS;
   const statuses = new Map(legs.map((leg) => [leg.id, leg.status]));
 
-
   for (const leg of legs) {
     if (leg.status !== "pending") continue;
-    // Nothing to look up until the event has had time to finish.
-    if (leg.event_start && new Date(leg.event_start).getTime() > cutoff) continue;
+    // Start times on legs are only ever a best guess (slips print the one time for
+    // the whole bet), so a "future" time is not proof the game hasn't been played.
+    // Only skip when the guess is a long way off — otherwise ask, and let the
+    // result lookup say "unknown" if the event genuinely hasn't finished.
+    const startMs = leg.event_start ? new Date(leg.event_start).getTime() : NaN;
+    if (Number.isFinite(startMs) && startMs > cutoff + 14 * 24 * 60 * 60 * 1000) continue;
 
-    const graded = await gradeLeg(leg, apiKey);
+    const graded = await gradeLeg(leg, apiKey, bet.placed_at as string | null);
     if (!graded) continue;
+
 
     await supabaseAdmin
       .from("bet_legs")
