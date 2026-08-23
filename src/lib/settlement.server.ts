@@ -187,6 +187,29 @@ export async function checkSingleBet(betId: string, requesterId: string) {
     return { settled: false, status: bet.status, note: "This bet is already settled." };
   }
 
+  // A multi is checked leg by leg first: any finished leg gets its own tick or
+  // cross, and if the legs decide the bet we're done here.
+  if (bet.bet_type === "multi") {
+    const { settleLegsForBet } = await import("./legs.server");
+    const sweep = await settleLegsForBet(betId);
+    if (sweep.betStatus !== "pending") {
+      return {
+        settled: true,
+        status: sweep.betStatus,
+        note: sweep.betStatus === "won" ? "Every leg got up." : "A leg went down.",
+      };
+    }
+    if (sweep.graded > 0) {
+      return {
+        settled: false,
+        status: "pending",
+        note: `${sweep.graded} leg${sweep.graded === 1 ? "" : "s"} updated — the rest are still to come.`,
+      };
+    }
+  }
+
+
+
   let status: "won" | "lost" | "void" | null = null;
   let note = "";
   let source = "manual-check";
