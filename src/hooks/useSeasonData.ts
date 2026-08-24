@@ -158,3 +158,65 @@ export function useOverallTotals() {
     },
   });
 }
+
+export type MonthlyWin = { year: number; month: number; member_key: string; amount: number };
+
+/**
+ * Every monthly champion the club has ever had, worked out from the recorded
+ * winning bets (back to the 13/14 season) and merged with any month explicitly
+ * recorded in monthly_champions (which wins on conflict).
+ */
+export function useMonthlyWinsHistory() {
+  return useQuery({
+    queryKey: ["monthly-wins-history"],
+    queryFn: async (): Promise<MonthlyWin[]> => {
+      const [wins, recorded] = await Promise.all([
+        supabase
+          .from("winning_bets")
+          .select("member_key, bet_date, amount")
+          .not("bet_date", "is", null)
+          .order("bet_date")
+          .limit(5000),
+        supabase.from("monthly_champions").select("*"),
+      ]);
+      if (wins.error) throw wins.error;
+      if (recorded.error) throw recorded.error;
+
+      // month key -> member -> total won
+      const months = new Map<string, Map<string, number>>();
+      for (const row of wins.data ?? []) {
+        const date = String(row.bet_date);
+        const key = date.slice(0, 7);
+        const tally = months.get(key) ?? new Map<string, number>();
+        tally.set(row.member_key, (tally.get(row.member_key) ?? 0) + Number(row.amount ?? 0));
+        months.set(key, tally);
+      }
+
+      const derived = new Map<string, MonthlyWin>();
+      for (const [key, tally] of months) {
+        const best = [...tally.entries()].sort((a, b) => b[1] - a[1])[0];
+        if (!best) continue;
+        const [year, month] = key.split("-");
+        derived.set(key, {
+          year: Number(year),
+          month: Number(month),
+          member_key: best[0],
+          amount: best[1],
+        });
+      }
+
+      for (const row of recorded.data ?? []) {
+        if (!row.member_key) continue;
+        const key = `${row.season_year}-${String(row.month).padStart(2, "0")}`;
+        derived.set(key, {
+          year: row.season_year,
+          month: row.month,
+          member_key: row.member_key,
+          amount: Number(row.percentage ?? 0),
+        });
+      }
+
+      return [...derived.values()].sort((a, b) => b.year - a.year || b.month - a.month);
+    },
+  });
+}
