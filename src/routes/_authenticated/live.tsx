@@ -12,7 +12,7 @@ import { EditBetDetails } from "@/components/EditBetDetails";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useBets, useMemberMap } from "@/hooks/useClubData";
-import { formatKickoff, money } from "@/lib/club";
+import { collectOf, formatKickoff, money } from "@/lib/club";
 
 export const Route = createFileRoute("/_authenticated/live")({
   head: () => ({
@@ -128,13 +128,14 @@ function LiveTracker() {
                           </p>
                           <p className="mt-1 text-xs text-muted-foreground">
                             {money(Number(bet.stake))} @ {Number(bet.odds).toFixed(2)}
+                            {bet.is_bonus ? " · bonus" : ""}
                             {bet.bet_type !== "single" ? ` · ${bet.bet_type}` : ""}
                           </p>
                         </div>
                         <div className="flex items-start gap-1 text-right">
                           <div>
                             <p className="text-base font-semibold text-success">
-                              {money(Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)))}
+                              {money(collectOf(bet))}
                             </p>
                             <p className="mt-1 text-xs text-muted-foreground">
                               {bet.event_start ? formatKickoff(bet.event_start) : "Date TBC"}
@@ -156,6 +157,7 @@ function LiveTracker() {
                           ownerId={bet.user_id}
                           stake={Number(bet.stake)}
                           odds={Number(bet.odds)}
+                          bonus={bet.is_bonus}
                         />
                       </div>
 
@@ -181,7 +183,7 @@ function LiveTracker() {
                           <Detail label="Odds" value={Number(bet.odds).toFixed(2)} />
                           <Detail
                             label="To collect"
-                            value={money(Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)))}
+                            value={money(collectOf(bet))}
                           />
                           <Detail
                             label="Ends"

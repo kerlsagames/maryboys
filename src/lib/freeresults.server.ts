@@ -10,6 +10,8 @@
  * whether to spend an AI lookup or hand it to the commish.
  */
 
+import { isRacing } from "./racing";
+
 function apiKey() {
   return process.env["SPORTSDB_API_KEY"] ?? "3";
 }
@@ -126,6 +128,9 @@ function queries(bet: FreeInput): string[] {
  * covers, so darts/tennis/snooker legs settle without spending credits.
  */
 export async function gradeFromFreeFeed(bet: FreeInput, placedAt?: string | null): Promise<FreeGrade | null> {
+  // Horses have a finishing order, not a scoreline. Don't let a name collision
+  // with a team sport mark a race as a win.
+  if (isRacing(bet.sport, bet.competition, bet.event_name, bet.selection, bet.market_type)) return null;
   if (!isPlainWinMarket(bet)) return null;
 
   const selection = clean(bet.selection);

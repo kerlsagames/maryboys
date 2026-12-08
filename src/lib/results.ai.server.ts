@@ -5,6 +5,10 @@
  * bet is left pending for another sweep or for the commish.
  */
 
+import { isRacing } from "./racing";
+import { webConfirmsRunner } from "./racing-results.parse";
+import { cleanSelection, runnerName } from "./slipText";
+
 export type ResolvableBet = {
   sport: string | null;
   competition: string | null;
@@ -46,9 +50,12 @@ function resultQueries(bet: ResolvableBet): string[] {
     bet.home_team && bet.away_team ? `${bet.home_team} vs ${bet.away_team}` : (bet.event_name ?? "");
   // "Richard Krejci Match Betting" -> "Richard Krejci": the market wording buries
   // the only searchable thing in the leg (the player/team name).
-  const subject = bet.selection.replace(MARKET_NOISE, " ").replace(/\s+/g, " ").trim();
+  const cleaned = cleanSelection(bet.selection);
+  const subject = runnerName(cleaned).replace(MARKET_NOISE, " ").replace(/\s+/g, " ").trim();
 
+  const racing = isRacing(bet.sport, bet.competition, bet.event_name, cleaned, bet.market_type);
   const queries = [
+    racing ? `${subject} ${bet.event_name ?? ""} ${date} horse racing result winner`.replace(/\s+/g, " ").trim() : "",
     match ? `${match} ${sport} ${date} result score`.replace(/\s+/g, " ").trim() : "",
     `${subject} ${sport} ${date} result`.replace(/\s+/g, " ").trim(),
     `${subject} ${date} final score`.replace(/\s+/g, " ").trim(),
@@ -67,7 +74,7 @@ Return ONLY a JSON object:
 Rules:
 - "unknown" whenever the event has not finished, you don't know the result, or you'd be guessing. Never invent a scoreline.
 - A MULTI only wins if EVERY leg won. If any leg lost, the multi lost. If a leg was voided/scratched but the rest won, treat the multi as won at reduced odds and say so in the note (status "won").
-- Racing: a place bet needs the finishing position; a win bet needs the winner. A scratched runner is "void".
+- Racing: a place bet needs the finishing position; a win bet needs the winner. A scratched runner is "void". "won" only when the search results name that exact horse as the winner (1st). A different winner means "lost". If those results are not in the search text, answer "unknown" — do not guess a horse race from memory.
 - Line/handicap bets: apply the handicap to the final margin. Exactly on the line is "void" (push). Totals: exactly on the total is "void".
 - Season awards and futures (Brownlow, Coleman, premiership) are only settled once the award has actually been presented or the season decided; otherwise "unknown".
 - confidence "high" only when the web search results below clearly show the finished result of every leg (a final score, a winner, a finishing position). Your own memory is NOT enough for "high" — your training data does not include this season.
@@ -127,9 +134,22 @@ export async function resolveBetWithAI(apiKey: string, bet: ResolvableBet): Prom
     const slice = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
     const value = JSON.parse(slice) as Record<string, unknown>;
 
-    const status = String(value["status"] ?? "unknown").toLowerCase();
-    const confidence = String(value["confidence"] ?? "low").toLowerCase();
+    let status = String(value["status"] ?? "unknown").toLowerCase();
+    let confidence = String(value["confidence"] ?? "low").toLowerCase();
     const note = typeof value["note"] === "string" ? value["note"].trim().slice(0, 200) : "";
+
+    // A horse is only paid, or called a loser, when the search text shows the
+    // finishing order. The model's own note is not evidence.
+    if (isRacing(bet.sport, bet.competition, bet.event_name, bet.selection, bet.market_type)) {
+      if ((status === "won" || status === "lost") && !webConfirmsRunner(bet.selection, web, status)) {
+        status = "unknown";
+        confidence = "low";
+      }
+      if (status === "void" && !/scratch/i.test(web)) {
+        status = "unknown";
+        confidence = "low";
+      }
+    }
 
     return {
       status: (["won", "lost", "void"] as const).includes(status as "won") ? (status as "won") : "unknown",

@@ -12,7 +12,8 @@ import { useBets, useMemberMap, useMembers, useBonusCredits, bonusFor } from "@/
 import { useAppOpens, formatTimeSpent } from "@/hooks/useAppOpens";
 import { useSpendAdjustments, adjustmentFor } from "@/hooks/useSpendAdjustments";
 import { useSeasonTotals } from "@/hooks/useSeasonData";
-import { formatKickoff, money, odds } from "@/lib/club";
+import { formatKickoff, money, odds, spendOf } from "@/lib/club";
+import { payoutFor } from "@/lib/grading";
 import { settleNow, sendBudgetReminders } from "@/lib/admin.functions";
 import { pushBetWon } from "@/lib/push.functions";
 import { Button } from "@/components/ui/button";
@@ -85,6 +86,7 @@ function Admin() {
       bet_type?: string;
       needs_admin?: boolean;
       settlement_note?: string | null;
+      is_bonus?: boolean;
     },
   ) {
     setBusy(`edit-${betId}`);
@@ -101,10 +103,16 @@ function Admin() {
   }
 
 
-  async function settle(betId: string, status: "won" | "lost" | "void", stake: number, price: number) {
+  async function settle(
+    betId: string,
+    status: "won" | "lost" | "void",
+    stake: number,
+    price: number,
+    bonus: boolean,
+  ) {
     setBusy(betId + status);
     try {
-      const actual = status === "won" ? Number((stake * price).toFixed(2)) : status === "void" ? stake : 0;
+      const actual = payoutFor(status, stake, price, bonus);
       const { error } = await supabase
         .from("bets")
         .update({
@@ -255,6 +263,7 @@ function Admin() {
               <p className="mt-0.5 font-medium">{bet.selection}</p>
               <p className="text-xs text-muted-foreground">
                 {money(Number(bet.stake))} @ {odds(Number(bet.odds))}
+                {bet.is_bonus ? " · bonus, not counted in spend" : ""}
                 {" · "}
                 {[bet.sport, bet.competition, bet.event_name].filter(Boolean).join(" · ") || "no sport or event"}
               </p>
@@ -275,7 +284,7 @@ function Admin() {
                   size="sm"
                   className="flex-1"
                   disabled={busy === bet.id + "won"}
-                  onClick={() => settle(bet.id, "won", Number(bet.stake), Number(bet.odds))}
+                  onClick={() => settle(bet.id, "won", Number(bet.stake), Number(bet.odds), bet.is_bonus)}
                 >
                   Won
                 </Button>
@@ -284,7 +293,7 @@ function Admin() {
                   variant="destructive"
                   className="flex-1"
                   disabled={busy === bet.id + "lost"}
-                  onClick={() => settle(bet.id, "lost", Number(bet.stake), Number(bet.odds))}
+                  onClick={() => settle(bet.id, "lost", Number(bet.stake), Number(bet.odds), bet.is_bonus)}
                 >
                   Lost
                 </Button>
@@ -293,7 +302,7 @@ function Admin() {
                   variant="outline"
                   className="flex-1"
                   disabled={busy === bet.id + "void"}
-                  onClick={() => settle(bet.id, "void", Number(bet.stake), Number(bet.odds))}
+                  onClick={() => settle(bet.id, "void", Number(bet.stake), Number(bet.odds), bet.is_bonus)}
                 >
                   Void
                 </Button>
@@ -387,7 +396,7 @@ function Admin() {
             );
             const appBetTotal = seasonBets
               .filter((bet) => bet.user_id === profile.id)
-              .reduce((sum, bet) => sum + Number(bet.stake), 0);
+              .reduce((sum, bet) => sum + spendOf(bet), 0);
             const total = tallied
               ? Number(tallied.total_staked)
               : appBetTotal + adjustmentFor(adjustments.data ?? [], profile.id);
@@ -489,6 +498,7 @@ type BetChanges = {
   event_start?: string | null;
   needs_admin?: boolean;
   settlement_note?: string | null;
+  is_bonus?: boolean;
 };
 
 /** Admin editor for a pending bet — fills in whatever the slip reader missed. */
@@ -511,6 +521,7 @@ function BetFixer({
     stake: str("stake"),
     odds: str("odds"),
     event_start: toLocalInput(bet["event_start"] as string | null),
+    is_bonus: bet["is_bonus"] === true,
   });
 
   if (!open) {
@@ -522,7 +533,7 @@ function BetFixer({
     );
   }
 
-  function set(key: keyof typeof form, value: string) {
+  function set(key: Exclude<keyof typeof form, "is_bonus">, value: string) {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
@@ -536,7 +547,8 @@ function BetFixer({
       event_name: form.event_name.trim() || null,
       ...(stake > 0 ? { stake } : {}),
       ...(odds > 0 ? { odds } : {}),
-      ...(stake > 0 && odds > 0 ? { potential_return: Number((stake * odds).toFixed(2)) } : {}),
+      ...(stake > 0 && odds > 0 ? { potential_return: payoutFor("won", stake, odds, form.is_bonus) } : {}),
+      is_bonus: form.is_bonus,
       event_start: form.event_start ? new Date(form.event_start).toISOString() : null,
       needs_admin: false,
       settlement_note: null,
@@ -558,6 +570,15 @@ function BetFixer({
         <AdminField label="Event" value={form.event_name} onChange={(v) => set("event_name", v)} />
         <AdminField label="Stake ($)" type="number" value={form.stake} onChange={(v) => set("stake", v)} />
         <AdminField label="Odds" type="number" value={form.odds} onChange={(v) => set("odds", v)} />
+        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+          <input
+            type="checkbox"
+            checked={form.is_bonus}
+            onChange={(event) => setForm((current) => ({ ...current, is_bonus: event.target.checked }))}
+            className="size-4 accent-current"
+          />
+          Bonus bet — doesn't count towards spend
+        </label>
         <AdminField
           label="Settles"
           type="datetime-local"

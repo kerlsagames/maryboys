@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useClubSettings, useMemberMap, useBonusCredits, bonusFor } from "@/hooks/useClubData";
 import { useRoster, useSeasonTotals } from "@/hooks/useSeasonData";
-import { money, monthLabel, monthRange } from "@/lib/club";
+import { collectOf, money, monthLabel, monthRange, spendOf } from "@/lib/club";
 
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -60,24 +60,20 @@ function MyMonth() {
     const allowance = Number(settings.data?.monthly_allowance ?? 40) + bonus;
     const { start, end } = monthRange();
     const thisMonth = mine.filter((bet) => bet.placed_at >= start && bet.placed_at < end);
-    const spent = thisMonth.reduce((sum, bet) => sum + Number(bet.stake), 0);
-    return { allowance, spent, left: Math.max(allowance - spent, 0), count: thisMonth.length };
+    const spent = thisMonth.reduce((sum, bet) => sum + spendOf(bet), 0);
+    const bonusStaked = thisMonth.some((bet) => bet.is_bonus);
+    return { allowance, spent, left: Math.max(allowance - spent, 0), count: thisMonth.length, bonusStaked };
   }, [mine, settings.data, bonus]);
 
-  const toCollect = myLive.reduce(
-    (sum, bet) => sum + Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)),
-    0,
-  );
+  const toCollect = myLive.reduce((sum, bet) => sum + collectOf(bet), 0);
 
   /** How the month is going: returned vs staked on bets placed this month. */
   const monthForm = useMemo(() => {
     const { start, end } = monthRange();
     const thisMonth = mine.filter((bet) => bet.placed_at >= start && bet.placed_at < end);
-    const staked = thisMonth.reduce((sum, bet) => sum + Number(bet.stake), 0);
+    const staked = thisMonth.reduce((sum, bet) => sum + spendOf(bet), 0);
     const returned = thisMonth.reduce((sum, bet) => sum + Number(bet.actual_return ?? 0), 0);
-    const riding = thisMonth
-      .filter((bet) => bet.status === "pending")
-      .reduce((sum, bet) => sum + Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)), 0);
+    const riding = thisMonth.filter((bet) => bet.status === "pending").reduce((sum, bet) => sum + collectOf(bet), 0);
     return {
       staked,
       returned,
@@ -125,6 +121,9 @@ function MyMonth() {
         <p className="mt-2 text-sm text-muted-foreground">
           {money(budget.spent)} of {money(budget.allowance)} used this month
         </p>
+        {budget.bonusStaked ? (
+          <p className="mt-1 text-xs text-muted-foreground">Bonus bets aren't counted in that.</p>
+        ) : null}
         {bonus > 0 ? (
           <p className="mt-2 rounded-lg border border-primary/40 bg-primary/10 p-2 text-xs text-primary">
             Includes {money(bonus)} bonus from the admin — use it before it expires.

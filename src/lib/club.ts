@@ -1,4 +1,5 @@
 import type { Tables } from "@/integrations/supabase/types";
+import { payoutFor } from "@/lib/grading";
 
 export type Bet = Tables<"bets">;
 export type BetLeg = Tables<"bet_legs">;
@@ -60,6 +61,28 @@ export function teamStyle(team: string | null | undefined) {
   return (team && TEAM_STYLES[team]) || FALLBACK_TEAM_STYLE;
 }
 
+/** Stake that comes out of a punter's own kitty. A bookmaker bonus bet doesn't. */
+export function spendOf(bet: { stake: number; is_bonus?: boolean | null }) {
+  return bet.is_bonus ? 0 : Number(bet.stake);
+}
+
+/** Cash still to come if a pending bet wins. Bonus bets return the profit only. */
+export function collectOf(bet: {
+  stake: number;
+  odds: number;
+  is_bonus?: boolean | null;
+  potential_return?: number | null;
+}) {
+  if (bet.is_bonus) return payoutFor("won", Number(bet.stake), Number(bet.odds), true);
+  if (bet.potential_return != null && Number(bet.potential_return) > 0) return Number(bet.potential_return);
+  return payoutFor("won", Number(bet.stake), Number(bet.odds), false);
+}
+
+/** Profit against the punter's own money. A lost bonus bet didn't cost them the stake. */
+export function profitOf(bet: { stake: number; is_bonus?: boolean | null; actual_return: number | null }) {
+  return Number(bet.actual_return ?? 0) - spendOf(bet);
+}
+
 export function money(value: number | null | undefined) {
   const n = Number(value ?? 0);
   return n.toLocaleString("en-AU", { style: "currency", currency: "AUD", minimumFractionDigits: 2 });
@@ -100,7 +123,7 @@ export type BetTotals = {
 };
 
 export function totalsFor(bets: Bet[]): BetTotals {
-  const staked = bets.reduce((sum, bet) => sum + Number(bet.stake), 0);
+  const staked = bets.reduce((sum, bet) => sum + spendOf(bet), 0);
   const returned = bets.reduce((sum, bet) => sum + Number(bet.actual_return ?? 0), 0);
   const settled = bets.filter((bet) => bet.status !== "pending" && bet.status !== "void").length;
   const won = bets.filter((bet) => bet.status === "won").length;

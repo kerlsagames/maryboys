@@ -3,7 +3,7 @@ import { Image as ImageIcon } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import type { Bet, Profile } from "@/lib/club";
-import { formatKickoff, money, odds, statusTone, timeAgo } from "@/lib/club";
+import { collectOf, formatKickoff, money, odds, profitOf, statusTone, timeAgo } from "@/lib/club";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -19,14 +19,21 @@ export function BetCard({ bet, member }: { bet: Bet; member: Profile | null }) {
     setOpen(true);
   }
 
-  const profit = Number(bet.actual_return ?? 0) - Number(bet.stake);
+  const profit = profitOf(bet);
 
   return (
     <article className="rounded-xl border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-accent">{member?.display_name ?? "Member"}</p>
-          <h3 className="mt-0.5 text-base font-semibold leading-snug">{bet.selection}</h3>
+          <h3 className="mt-0.5 text-base font-semibold leading-snug">
+            {bet.selection}
+            {bet.is_bonus ? (
+              <Badge variant="outline" className="ml-2 align-middle">
+                Bonus
+              </Badge>
+            ) : null}
+          </h3>
           <p className="text-sm text-muted-foreground">
             {bet.event_name ?? ([bet.home_team, bet.away_team].filter(Boolean).join(" v ") || "Event TBC")}
           </p>
@@ -40,6 +47,7 @@ export function BetCard({ bet, member }: { bet: Bet; member: Profile | null }) {
         <span>
           <span className="text-muted-foreground">Stake </span>
           {money(bet.stake)}
+          {bet.is_bonus ? <span className="text-muted-foreground"> (not counted)</span> : null}
         </span>
         <span>
           <span className="text-muted-foreground">Odds </span>${odds(bet.odds)}
@@ -48,13 +56,17 @@ export function BetCard({ bet, member }: { bet: Bet; member: Profile | null }) {
           <span className="text-muted-foreground">
             {bet.status === "pending" ? "To collect " : "Returned "}
           </span>
-          {money(bet.status === "pending" ? Number(bet.stake) * Number(bet.odds) : bet.actual_return)}
+          {money(bet.status === "pending" ? collectOf(bet) : bet.actual_return)}
         </span>
         {bet.status !== "pending" ? (
-          <span className={profit >= 0 ? "text-success" : "text-destructive"}>
-            {profit >= 0 ? "+" : "-"}
-            {money(Math.abs(profit))}
-          </span>
+          bet.is_bonus && bet.status === "lost" ? (
+            <span className="text-muted-foreground">Bonus · nothing spent</span>
+          ) : (
+            <span className={profit >= 0 ? "text-success" : "text-destructive"}>
+              {profit >= 0 ? "+" : "-"}
+              {money(Math.abs(profit))}
+            </span>
+          )
         ) : null}
       </div>
 

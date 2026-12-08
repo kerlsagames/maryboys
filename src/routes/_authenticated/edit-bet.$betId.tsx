@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { payoutFor } from "@/lib/grading";
 
 export const Route = createFileRoute("/_authenticated/edit-bet/$betId")({
   head: () => ({
@@ -34,6 +35,7 @@ type Form = {
   event_start: string;
   status: string;
   actual_return: string;
+  is_bonus: boolean;
 };
 
 const EMPTY: Form = {
@@ -46,6 +48,7 @@ const EMPTY: Form = {
   event_start: "",
   status: "pending",
   actual_return: "",
+  is_bonus: false,
 };
 
 function EditBet() {
@@ -63,7 +66,7 @@ function EditBet() {
     (async () => {
       const { data, error } = await supabase
         .from("bets")
-        .select("selection, sport, competition, event_name, stake, odds, event_start, status, actual_return")
+        .select("selection, sport, competition, event_name, stake, odds, event_start, status, actual_return, is_bonus")
         .eq("id", betId)
         .maybeSingle();
       if (!active) return;
@@ -82,6 +85,7 @@ function EditBet() {
         event_start: toLocalInput(data.event_start),
         status: data.status ?? "pending",
         actual_return: data.actual_return == null ? "" : String(data.actual_return),
+        is_bonus: data.is_bonus,
       });
       setLoading(false);
     })();
@@ -90,7 +94,7 @@ function EditBet() {
     };
   }, [betId]);
 
-  function set(key: keyof Form, value: string) {
+  function set(key: Exclude<keyof Form, "is_bonus">, value: string) {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
@@ -109,7 +113,10 @@ function EditBet() {
           event_name: form.event_name.trim() || null,
           ...(stake > 0 ? { stake } : {}),
           ...(odds > 0 ? { odds } : {}),
-          ...(stake > 0 && odds > 0 ? { potential_return: Number((stake * odds).toFixed(2)) } : {}),
+          ...(stake > 0 && odds > 0
+            ? { potential_return: payoutFor("won", stake, odds, form.is_bonus) }
+            : {}),
+          is_bonus: form.is_bonus,
           event_start: form.event_start ? new Date(form.event_start).toISOString() : null,
           status: form.status,
           actual_return: form.status === "pending" ? null : Number(payout.toFixed(2)),
@@ -176,6 +183,35 @@ function EditBet() {
                 <option value="won">Won</option>
                 <option value="lost">Lost</option>
               </select>
+            </label>
+            <label className="flex items-start gap-2 text-sm sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={form.is_bonus}
+                onChange={(event) => {
+                  const bonus = event.target.checked;
+                  setForm((current) => {
+                    const stake = Number(current.stake);
+                    const odds = Number(current.odds);
+                    const gross = Number((stake * odds).toFixed(2));
+                    const profit = payoutFor("won", stake, odds, true);
+                    let actual = current.actual_return;
+                    if (current.status === "won" && stake > 0 && odds > 0) {
+                      const currentValue = Number(current.actual_return);
+                      if (bonus && Math.abs(currentValue - gross) < 0.05) actual = String(profit);
+                      if (!bonus && Math.abs(currentValue - profit) < 0.05) actual = String(gross);
+                    }
+                    return { ...current, is_bonus: bonus, actual_return: actual };
+                  });
+                }}
+                className="mt-0.5 size-4 accent-current"
+              />
+              <span>
+                Bonus bet — doesn't count towards spend
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  A win pays the profit only. The stake stays out of the season total.
+                </span>
+              </span>
             </label>
             {form.status === "won" ? (
               <Field

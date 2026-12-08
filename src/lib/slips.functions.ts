@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { combineLegs } from "@/lib/slips.parse";
+import { cleanLabel, cleanSelection, looksLikeBonus, selectionNoise } from "@/lib/slipText";
 import { lookupEventStart, verifyEventStart } from "@/lib/slips.lookup.server";
 import { findFixtureStart } from "@/lib/fixtures.server";
 
@@ -31,6 +32,8 @@ export type ExtractedBet = {
   stake: number | null;
   odds: number | null;
   event_start: string | null;
+  /** Bookmaker bonus / free bet. The stake is not the punter's own money. */
+  is_bonus: boolean;
   confidence: "high" | "medium" | "low";
   warnings: string[];
   /** Each leg of a multi, so the tracker can tick them off one by one. */
@@ -48,12 +51,16 @@ Rules:
 - line: the handicap or total number as a signed number where relevant, otherwise null.
 - home_team / away_team: the two teams of the match, home team first when the slip shows "A v B". null for racing.
 - sport, competition and event_name must NEVER be null when you can work them out. Read the market/heading text on the slip, and otherwise infer from the selection using your own knowledge: an AFL player named in a Brownlow/Coleman/Rising Star market is sport "AFL" with competition and event_name like "AFL Brownlow 2026"; an NRL market is "NRL"; a soccer market names its league. Only leave them null if the slip is truly unreadable, and then add a warning.
-- selection: exactly what was backed, e.g. "Richmond Tigers", "Under 42.5", "Nick Daicos 25+ disposals".
-- stake and odds as plain numbers (odds in decimal form).
+- selection: the name that was backed and nothing else. Copy the letters you can actually read. Do not invent characters, and do not include icons, badges, percent signs, brackets, barrier numbers or the market name.
+  - A head-to-head leg is just the team, e.g. "Houston Rockets". Never "% Houston Rockets" and never "Houston Rockets head to head".
+  - A horse or greyhound is exactly one saddlecloth and the runner, e.g. "5. Presser" or "8. On A Journey". The race number goes in event_name ("Randwick R7"), not in the selection. If the slip shows a barrier as well as a saddlecloth, keep only the saddlecloth — the number printed as "N." immediately before the name. Never write two numbers.
+  - Use normal title case ("On A Journey", "Houston Rockets"). Other markets stay as printed, e.g. "Under 42.5", "Nick Daicos 25+ disposals".
+- is_bonus: true only when the slip is a bookmaker bonus bet, free bet, bet return or bonus cash — the stake is not cash the punter paid. A "BONUS BET" banner or a stake line that says bonus counts. false for a normal cash bet.
+- stake and odds as plain numbers (odds in decimal form). The stake is still the token amount on a bonus bet.
 - event_start: the ISO 8601 time (with timezone) when the event STARTS — never a finish time, settlement time, cash-out time, or the timestamp of when the bet was placed. Work it out in this order: (1) a printed date/time on the slip, read the am/pm exactly as shown (assume Australia/Melbourne when a time has no zone; if a bare time has no am/pm, choose the half of the day that matches how that sport is normally scheduled and warn that it was inferred); (2) a countdown or relative timer on the slip such as "9m", "1h 20m", "Starts in 45m", "Live" or a clock icon with minutes next to it — add that offset to the current time given below (treat "Live"/"In play" as the current time); (3) your own knowledge of the event — for a season-long award or futures market (e.g. Brownlow Medal, Rising Star, premiership, Grand Final) use the known presentation/decision date for that year, and for a scheduled fixture, esports match or tournament use the known date of that match. Only return null when none of these work, and add a warning saying so.
 - event_start_text: copy the exact date/time or countdown text you read off the slip (e.g. "Sat 22 Aug 7:54am" or "9m"), or null if there wasn't one.
 - Esports slips (CS2, Dota 2, League of Legends, Valorant, Rocket League, EA FC) almost always show a countdown rather than a date — use the countdown rule above rather than returning null.
-- Racing slips (horses, greyhounds, harness): always capture the track/venue and race number in event_name, e.g. "Flemington R7" or "Randwick R4 + Sandown R2" for a multi, and put the runner names (with saddlecloth numbers if shown) in selection. competition is the code, e.g. "Thoroughbred racing", "Greyhounds". Race meetings run to a published schedule, so if the slip shows no time, work out when the next meeting at that track is from the venue name and add a warning that it was inferred.
+- Racing slips (horses, greyhounds, harness): always capture the track/venue and race number in event_name, e.g. "Flemington R7" or "Randwick R4 + Sandown R2" for a multi, and put each runner in selection as one saddlecloth and the name, e.g. "5. Presser". competition is the code, e.g. "Thoroughbred racing", "Greyhounds". Race meetings run to a published schedule, so if the slip shows no time, work out when the next meeting at that track is from the venue name and add a warning that it was inferred.
 - When you infer rather than read the date, add a warning like "Event start estimated from the 9m countdown on the slip".
 - warnings: short strings for anything unreadable or guessed.
 - confidence: "high" only when stake, odds and selection are all clearly legible.
@@ -159,6 +166,20 @@ export const extractBetSlip = createServerFn({ method: "POST" })
 
     }
 
+    const parsedNoise = (candidate: Record<string, unknown> | null) => {
+      if (!candidate) return 0;
+      const bits = [candidate["selection"]];
+      if (Array.isArray(candidate["legs"])) {
+        for (const leg of candidate["legs"]) {
+          if (leg && typeof leg === "object") bits.push((leg as Record<string, unknown>)["selection"]);
+        }
+      }
+      return bits.reduce<number>(
+        (sum, bit) => sum + selectionNoise(typeof bit === "string" ? bit : ""),
+        0,
+      );
+    };
+
     const readable = (candidate: Record<string, unknown> | null) => {
       if (!candidate) return false;
       const stake = Number(String(candidate["stake"] ?? "").replace(/[^0-9.\-]/g, ""));
@@ -167,6 +188,7 @@ export const extractBetSlip = createServerFn({ method: "POST" })
       return Boolean(stake && odds && selection);
     };
 
+    let usedPro = false;
     let parsed = await readWith("google/gemini-2.5-flash");
     // If the signed links couldn't be fetched, retry once with the images inlined.
     if (!parsed && usingLinks) {
@@ -176,8 +198,15 @@ export const extractBetSlip = createServerFn({ method: "POST" })
     }
     // Faded, cropped or photographed-off-a-screen slips often beat flash — fall back to the stronger model.
     if (!readable(parsed)) {
+      usedPro = true;
       const retry = await readWith("google/gemini-2.5-pro");
       if (readable(retry) || (!parsed && retry)) parsed = retry;
+    }
+    // A complete read can still be full of slip chrome (a "%", a ")", two cloth
+    // numbers). Ask the stronger model once and keep the cleaner transcription.
+    if (!usedPro && readable(parsed) && parsedNoise(parsed) > 0) {
+      const retry = await readWith("google/gemini-2.5-pro");
+      if (readable(retry) && parsedNoise(retry) < parsedNoise(parsed)) parsed = retry;
     }
 
     if (!parsed) {
@@ -193,18 +222,28 @@ export const extractBetSlip = createServerFn({ method: "POST" })
 
     const market = str(parsed["market_type"]) ?? "other";
 
+    const labelled = (value: unknown) => {
+      const text = str(value);
+      return text ? cleanLabel(text) || null : null;
+    };
+    const rawSelection = str(parsed["selection"]);
+    const selection = rawSelection ? cleanSelection(rawSelection) || null : null;
+
     const base = {
-      sport: str(parsed["sport"]),
-      competition: str(parsed["competition"]),
-      event_name: str(parsed["event_name"]),
-      home_team: str(parsed["home_team"]),
-      away_team: str(parsed["away_team"]),
-      selection: str(parsed["selection"]),
+      sport: labelled(parsed["sport"]),
+      competition: labelled(parsed["competition"]),
+      event_name: labelled(parsed["event_name"]),
+      home_team: labelled(parsed["home_team"]),
+      away_team: labelled(parsed["away_team"]),
+      selection,
     };
 
     const warnings = Array.isArray(parsed["warnings"])
       ? (parsed["warnings"] as unknown[]).filter((item): item is string => typeof item === "string")
       : [];
+    if (rawSelection && selection && selection !== rawSelection) {
+      warnings.push("Tidied stray characters out of the selection — check the name.");
+    }
 
     let eventStart = str(parsed["event_start"]);
 
@@ -298,7 +337,7 @@ export const extractBetSlip = createServerFn({ method: "POST" })
           event_name: str(leg["event_name"]),
           home_team: str(leg["home_team"]),
           away_team: str(leg["away_team"]),
-          selection: str(leg["selection"]) ?? "",
+          selection: cleanSelection(str(leg["selection"]) ?? ""),
           market_type: ["h2h", "line", "total", "racing", "other"].includes(legMarket) ? legMarket : "other",
           line: num(leg["line"]),
           odds: num(leg["odds"]),
@@ -306,6 +345,22 @@ export const extractBetSlip = createServerFn({ method: "POST" })
         };
       })
       .filter((leg) => leg.selection.length > 0);
+
+    const legChanged = rawLegs.some((leg) => {
+      if (!leg || typeof leg !== "object") return false;
+      const original = str((leg as Record<string, unknown>)["selection"]);
+      return Boolean(original && cleanSelection(original) !== original);
+    });
+    if (legChanged && !warnings.some((warning) => warning.startsWith("Tidied stray"))) {
+      warnings.push("Tidied stray characters out of a leg — check the name.");
+    }
+
+    const isBonus =
+      parsed["is_bonus"] === true ||
+      looksLikeBonus(rawSelection, base.event_name, base.competition, base.sport, ...warnings);
+    if (isBonus) {
+      warnings.push("Bonus bet — it won't count towards spend, and a win pays the profit only.");
+    }
 
     // Per-leg start times used to be worked out here, which added several AI calls
     // to every scan. They're now resolved by the leg sweep in the background, so
@@ -320,6 +375,7 @@ export const extractBetSlip = createServerFn({ method: "POST" })
       bet_type: str(parsed["bet_type"]) === "multi" || legs.length > 1 ? "multi" : "single",
       stake: num(parsed["stake"]),
       odds: num(parsed["odds"]),
+      is_bonus: isBonus,
       event_start: eventStart,
       confidence: (["high", "medium", "low"] as const).includes(parsed["confidence"] as "high")
         ? (parsed["confidence"] as ExtractedBet["confidence"])

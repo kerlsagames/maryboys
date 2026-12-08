@@ -8,7 +8,7 @@ import { MonthlyChampsHistory } from "@/components/MonthlyChampsHistory";
 import { SeasonWins } from "@/components/SeasonWins";
 import { useRoster, useSeasonTotals, CURRENT_SEASON } from "@/hooks/useSeasonData";
 import { useBets, useMembers } from "@/hooks/useClubData";
-import { money, teamStyle } from "@/lib/club";
+import { collectOf, money, teamStyle } from "@/lib/club";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 
@@ -43,7 +43,7 @@ function Leaderboard() {
       if (bet.status !== "pending") continue;
       const key = keyByUser.get(bet.user_id);
       if (!key) continue;
-      const potential = Number(bet.potential_return ?? Number(bet.stake) * Number(bet.odds)) || 0;
+      const potential = collectOf(bet) || 0;
       map.set(key, (map.get(key) ?? 0) + potential);
     }
     return map;

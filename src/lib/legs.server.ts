@@ -12,6 +12,7 @@ import { gradeBet, payoutFor } from "./grading";
 import { findMatchResult } from "./sports-results.server";
 import { resolveBetWithAI } from "./results.ai.server";
 import { gradeFromFreeFeed } from "./freeresults.server";
+import { gradeThoroughbred } from "./racing-results.server";
 import { isRacing, RACING_DELAY_MS } from "./racing";
 
 const FEED_GRADABLE = new Set(["h2h", "line", "total"]);
@@ -134,9 +135,22 @@ async function gradeLeg(leg: LegRow, apiKey: string | undefined, placedAt?: stri
   );
   if (free) return free;
 
+  const legRacing = isRacing(leg.sport, leg.competition, leg.event_name, leg.selection, leg.market_type);
+  if (legRacing) {
+    const race = await gradeThoroughbred({
+      sport: leg.sport,
+      competition: leg.competition,
+      event_name: leg.event_name,
+      selection: leg.selection,
+      market_type: leg.market_type,
+      event_start: leg.event_start,
+      placed_at: placedAt ?? null,
+    });
+    if (race) return race;
+  }
+
   // Paid lookup only once the event has had time to finish. A race is done in
   // minutes, so horses and greyhounds get looked up an hour after the jump.
-  const legRacing = isRacing(leg.sport, leg.competition, leg.event_name, leg.selection, leg.market_type);
   const waitMs = legRacing ? RACING_DELAY_MS : AI_AFTER_MS;
   const startedMs = leg.event_start ? new Date(leg.event_start).getTime() : NaN;
   if (Number.isFinite(startedMs) && startedMs > Date.now() - waitMs) return null;
@@ -326,7 +340,7 @@ export async function settleParentFromLegs(betId: string): Promise<"won" | "lost
     .from("bets")
     .update({
       status,
-      actual_return: payoutFor(status, Number(bet.stake), Number(bet.odds)),
+      actual_return: payoutFor(status, Number(bet.stake), Number(bet.odds), bet.is_bonus),
       settled_at: new Date().toISOString(),
       settlement_source: "auto-legs",
       settlement_note: note,

@@ -1,6 +1,7 @@
 import { gradeBet, payoutFor } from "./grading";
 import { findMatchResult } from "./sports-results.server";
 import { resolveBetWithAI } from "./results.ai.server";
+import { gradeThoroughbred } from "./racing-results.server";
 import { isRacing, RACING_DELAY_MS } from "./racing";
 
 const FEED_GRADABLE = new Set(["h2h", "line", "total"]);
@@ -102,7 +103,6 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
       }
     }
 
-    // Nothing the feeds can't grade goes to the model — the club settles those.
     // 1b. Free feed for straight win markets in any sport the open feed carries.
     if (!status) {
       const { gradeFromFreeFeed } = await import("./freeresults.server");
@@ -123,6 +123,24 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
         status = free.status;
         note = free.note;
         source = "auto-feed";
+      }
+    }
+
+    // 1c. Thoroughbreds off the published finishing order, before any model guess.
+    if (!status && racing) {
+      const race = await gradeThoroughbred({
+        sport: bet.sport,
+        competition: bet.competition,
+        event_name: bet.event_name,
+        selection: bet.selection,
+        market_type: bet.market_type,
+        event_start: bet.event_start,
+        placed_at: bet.placed_at,
+      });
+      if (race) {
+        status = race.status;
+        note = race.note;
+        source = "auto-racing";
       }
     }
 
@@ -180,7 +198,7 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
       .from("bets")
       .update({
         status,
-        actual_return: payoutFor(status, Number(bet.stake), Number(bet.odds)),
+        actual_return: payoutFor(status, Number(bet.stake), Number(bet.odds), bet.is_bonus),
         settled_at: new Date().toISOString(),
         settlement_source: source,
         settlement_note: note,
@@ -205,7 +223,7 @@ export async function runAutoSettlement(): Promise<SettleSummary> {
         .maybeSingle();
       await pushToUsers(await clubAudience("bet_won", null), {
         title: `${punter?.display_name ?? "A Maryboy"} got up!`,
-        body: `${bet.selection} paid $${payoutFor(status, Number(bet.stake), Number(bet.odds)).toFixed(2)}`,
+        body: `${bet.selection} paid $${payoutFor(status, Number(bet.stake), Number(bet.odds), bet.is_bonus).toFixed(2)}`,
         url: "/feed",
         tag: `won-${bet.id}`,
       });
@@ -287,6 +305,23 @@ export async function checkSingleBet(betId: string, requesterId: string) {
     }
   }
 
+  if (!status && isRacing(bet.sport, bet.competition, bet.event_name, bet.selection, bet.market_type)) {
+    const race = await gradeThoroughbred({
+      sport: bet.sport,
+      competition: bet.competition,
+      event_name: bet.event_name,
+      selection: bet.selection,
+      market_type: bet.market_type,
+      event_start: bet.event_start,
+      placed_at: bet.placed_at,
+    });
+    if (race) {
+      status = race.status;
+      note = race.note;
+      source = "check-racing";
+    }
+  }
+
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!status && apiKey) {
     const resolution = await resolveBetWithAI(apiKey, {
@@ -353,7 +388,7 @@ export async function checkSingleBet(betId: string, requesterId: string) {
     .from("bets")
     .update({
       status,
-      actual_return: payoutFor(status, Number(bet.stake), Number(bet.odds)),
+      actual_return: payoutFor(status, Number(bet.stake), Number(bet.odds), bet.is_bonus),
       settled_at: new Date().toISOString(),
       settlement_source: source,
       settlement_note: note,
@@ -401,13 +436,14 @@ export async function runBudgetReminders() {
   const [{ data: settings }, { data: profiles }, { data: bets }, { data: preferences }] = await Promise.all([
     supabaseAdmin.from("club_settings").select("monthly_allowance").maybeSingle(),
     supabaseAdmin.from("profiles").select("id, display_name"),
-    supabaseAdmin.from("bets").select("user_id, stake").gte("placed_at", start).lt("placed_at", end),
+    supabaseAdmin.from("bets").select("user_id, stake, is_bonus").gte("placed_at", start).lt("placed_at", end),
     supabaseAdmin.from("notification_preferences").select("user_id, monthly_reminders"),
   ]);
 
   const allowance = Number(settings?.monthly_allowance ?? 40);
   const spent = new Map<string, number>();
   for (const bet of bets ?? []) {
+    if (bet.is_bonus) continue;
     spent.set(bet.user_id, (spent.get(bet.user_id) ?? 0) + Number(bet.stake));
   }
   const optedOut = new Set((preferences ?? []).filter((row) => !row.monthly_reminders).map((row) => row.user_id));

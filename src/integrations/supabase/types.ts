@@ -138,6 +138,39 @@ export type Database = {
           },
         ]
       }
+      bet_beggar_tasks: {
+        Row: {
+          challenge: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          photo_path: string | null
+          revealed_at: string | null
+          submitted_at: string | null
+          user_id: string
+        }
+        Insert: {
+          challenge?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          photo_path?: string | null
+          revealed_at?: string | null
+          submitted_at?: string | null
+          user_id: string
+        }
+        Update: {
+          challenge?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          photo_path?: string | null
+          revealed_at?: string | null
+          submitted_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       bets: {
         Row: {
           actual_return: number | null
@@ -150,6 +183,7 @@ export type Database = {
           event_start: string | null
           home_team: string | null
           id: string
+          is_bonus: boolean
           line: number | null
           market_type: string
           needs_admin: boolean
@@ -179,6 +213,7 @@ export type Database = {
           event_start?: string | null
           home_team?: string | null
           id?: string
+          is_bonus?: boolean
           line?: number | null
           market_type?: string
           needs_admin?: boolean
@@ -208,6 +243,7 @@ export type Database = {
           event_start?: string | null
           home_team?: string | null
           id?: string
+          is_bonus?: boolean
           line?: number | null
           market_type?: string
           needs_admin?: boolean

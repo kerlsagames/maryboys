@@ -1,4 +1,4 @@
-import type { Bet } from "@/lib/club";
+import { spendOf, type Bet } from "@/lib/club";
 
 /**
  * Win/loss record worked out from the live bets table. Every slip logged in the
@@ -36,7 +36,7 @@ export function buildRecord(bets: Bet[]): BetRecord {
   const losses = settledBets.filter((bet) => bet.status === "lost");
   const staked = bets
     .filter((bet) => bet.status !== "void")
-    .reduce((sum, bet) => sum + Number(bet.stake), 0);
+    .reduce((sum, bet) => sum + spendOf(bet), 0);
   const returned = bets.reduce((sum, bet) => sum + Number(bet.actual_return ?? 0), 0);
 
   let longestWinStreak = 0;
@@ -59,7 +59,8 @@ export function buildRecord(bets: Bet[]): BetRecord {
       !best || Number(bet.actual_return ?? 0) > Number(best.actual_return ?? 0) ? bet : best,
     null,
   );
-  const biggestLoss = losses.reduce<Bet | null>(
+  const cashLosses = losses.filter((bet) => !bet.is_bonus);
+  const biggestLoss = cashLosses.reduce<Bet | null>(
     (worst, bet) => (!worst || Number(bet.stake) > Number(worst.stake) ? bet : worst),
     null,
   );

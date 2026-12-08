@@ -13,7 +13,8 @@ import { extractBetSlip, type ExtractedBet } from "@/lib/slips.functions";
 import { pushBetPlaced } from "@/lib/push.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { useBets, useClubSettings, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
-import { money, monthRange } from "@/lib/club";
+import { money, monthRange, spendOf } from "@/lib/club";
+import { payoutFor } from "@/lib/grading";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -71,9 +72,9 @@ function NewBet() {
   const placedAtIso = placedOn ? new Date(`${placedOn}T12:00:00`).toISOString() : null;
   /** A slip dated outside this month doesn't eat this month's allowance. */
   const countsThisMonth = !placedAtIso || (placedAtIso >= start && placedAtIso < end);
-  const spentThisMonth = (bets.data ?? [])
-    .filter((bet) => bet.placed_at >= start && bet.placed_at < end)
-    .reduce((sum, bet) => sum + Number(bet.stake), 0);
+  const thisMonthBets = (bets.data ?? []).filter((bet) => bet.placed_at >= start && bet.placed_at < end);
+  const spentThisMonth = thisMonthBets.reduce((sum, bet) => sum + spendOf(bet), 0);
+  const bonusStaked = thisMonthBets.some((bet) => bet.is_bonus);
   const left = Math.max(monthly + bonusFor(bonuses.data, userId) - spentThisMonth, 0);
 
 
@@ -146,7 +147,8 @@ function NewBet() {
       bet_type: slip.bet_type,
       stake,
       odds,
-      potential_return: Number((stake * odds).toFixed(2)),
+      is_bonus: slip.is_bonus,
+      potential_return: payoutFor("won", stake, odds, slip.is_bonus),
       event_start: slip.event_start,
       ...(placedAtIso ? { placed_at: placedAtIso } : {}),
       slip_path: slipPaths[0] ?? null,
@@ -192,7 +194,7 @@ function NewBet() {
       toast.error("The slip is missing the stake, odds or selection — send it to the admin instead.");
       return;
     }
-    if (countsThisMonth && stake > left && !(isAdmin && overrideKitty)) {
+    if (countsThisMonth && !slip.is_bonus && stake > left && !(isAdmin && overrideKitty)) {
       toast.error(`That's more than the ${money(left)} left to bet.`);
       return;
     }
@@ -274,6 +276,9 @@ function NewBet() {
           <p className="mt-1 text-xs text-muted-foreground">
             {money(spentThisMonth)} of {money(monthly)} used this month
           </p>
+          {bonusStaked ? (
+            <p className="mt-1 text-xs text-muted-foreground">Bonus bets aren't counted in that.</p>
+          ) : null}
         </div>
 
 
@@ -409,9 +414,26 @@ function NewBet() {
                   <option value="multi">Multi</option>
                 </select>
               </div>
+              <label className="flex items-start gap-2 rounded-lg border border-border p-3 text-sm sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={slip.is_bonus}
+                  onChange={(event) => patch({ is_bonus: event.target.checked })}
+                  className="mt-0.5 size-4 accent-current"
+                />
+                <span>
+                  <span className="font-medium">Bonus bet</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    The bookie's money. It doesn't come out of the kitty, and a win pays the profit only.
+                  </span>
+                </span>
+              </label>
               <p className="text-xs text-muted-foreground sm:col-span-2">
                 Potential return{" "}
-                {slip.stake && slip.odds ? money(Number(slip.stake) * Number(slip.odds)) : "—"}
+                {slip.stake && slip.odds
+                  ? money(payoutFor("won", Number(slip.stake), Number(slip.odds), slip.is_bonus))
+                  : "—"}
+                {slip.is_bonus ? " (profit only)" : ""}
               </p>
           </div>
 

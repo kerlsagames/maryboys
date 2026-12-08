@@ -82,8 +82,16 @@ export function gradeBet(bet: GradableBet, result: MatchResult): GradeOutcome {
   return { status: "pending", note: "Market needs a manual result" };
 }
 
-export function payoutFor(status: string, stake: number, oddsValue: number) {
-  if (status === "won") return Number((stake * oddsValue).toFixed(2));
-  if (status === "void") return Number(stake.toFixed(2));
+/**
+ * Cash that comes back. A bookmaker bonus bet returns the profit only — the
+ * token stake is not paid out — and a voided token comes back as a token,
+ * not as cash.
+ */
+export function payoutFor(status: string, stake: number, oddsValue: number, bonus = false) {
+  if (status === "won") {
+    const gross = stake * oddsValue;
+    return Number((bonus ? Math.max(gross - stake, 0) : gross).toFixed(2));
+  }
+  if (status === "void") return bonus ? 0 : Number(stake.toFixed(2));
   return 0;
 }

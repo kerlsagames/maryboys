@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Check, Loader2, Search, X } from "lucide-react";
 
 import { useAuth } from "@/hooks/useAuth";
+import { payoutFor } from "@/lib/grading";
 import { supabase } from "@/integrations/supabase/client";
 import { pushBetWon } from "@/lib/push.functions";
 import { checkBetResult } from "@/lib/bets.functions";
@@ -25,13 +26,14 @@ type Props = {
   ownerId: string;
   stake: number;
   odds: number;
+  bonus?: boolean;
 };
 
 /**
  * Controls on a running bet for the punter who placed it (or a commissioner):
  * search for the result, or push it through as a win or a loss.
  */
-export function BetActions({ betId, ownerId, stake, odds }: Props) {
+export function BetActions({ betId, ownerId, stake, odds, bonus = false }: Props) {
   const { userId, isAdmin } = useAuth();
   const queryClient = useQueryClient();
   const runCheck = useServerFn(checkBetResult);
@@ -74,7 +76,7 @@ export function BetActions({ betId, ownerId, stake, odds }: Props) {
         .from("bets")
         .update({
           status,
-          actual_return: status === "won" ? Number((stake * odds).toFixed(2)) : 0,
+          actual_return: payoutFor(status, stake, odds, bonus),
           settled_at: new Date().toISOString(),
           settlement_source: userId === ownerId && !isAdmin ? "punter" : "admin",
           settlement_note: "Pushed through manually",

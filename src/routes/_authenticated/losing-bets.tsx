@@ -75,7 +75,9 @@ function LosingBets() {
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-base font-semibold text-destructive">-{money(Number(bet.stake))}</p>
+                <p className="text-base font-semibold text-destructive">
+                  {bet.is_bonus ? "Bonus" : `-${money(Number(bet.stake))}`}
+                </p>
                 <p className="mt-1 text-xs text-muted-foreground">{formatKickoff(bet.placed_at)}</p>
               </div>
             </div>
