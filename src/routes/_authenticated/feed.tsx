@@ -13,7 +13,7 @@ import {
   useBonusCredits,
   bonusFor,
 } from "@/hooks/useClubData";
-import { useBetBeggarLocks } from "@/hooks/useBetBeggar";
+import { useBetBeggarTasks } from "@/hooks/useBetBeggar";
 import { useRoster, useSeasonTotals } from "@/hooks/useSeasonData";
 import { collectOf, money, monthLabel, monthRange, spendOf } from "@/lib/club";
 
@@ -38,10 +38,11 @@ export const Route = createFileRoute("/_authenticated/feed")({
 
 function MyMonth() {
   const { userId, isGuest } = useAuth();
-  const beggarLocks = useBetBeggarLocks(Boolean(userId) && !isGuest);
-  const lockedMoney = (beggarLocks.data ?? []).find(
-    (lock) => lock.user_id === userId && lock.released_at == null,
+  const beggarTasks = useBetBeggarTasks(Boolean(userId) && !isGuest);
+  const openBeggar = (beggarTasks.data ?? []).filter(
+    (task) => task.user_id === userId && task.submitted_at == null,
   );
+  const lockedTotal = openBeggar.reduce((sum, task) => sum + Number(task.unlock_amount ?? 0), 0);
   const bets = useBets();
   const { map } = useMemberMap();
   const settings = useClubSettings();
@@ -142,18 +143,19 @@ function MyMonth() {
         {budget.bonusStaked ? (
           <p className="mt-1 text-xs text-muted-foreground">Bonus bets aren't counted in that.</p>
         ) : null}
-        {lockedMoney ? (
+        {openBeggar.length > 0 ? (
           <p className="mt-2 rounded-lg border border-primary/40 bg-primary/10 p-2 text-xs text-primary">
-            {money(Number(lockedMoney.amount))} from the months you didn't bet is locked.{" "}
+            {lockedTotal > 0
+              ? `${money(lockedTotal)} is locked across the months you didn't bet. Each photo unlocks that month. `
+              : "You've got a bet beggar photo to do. "}
             <Link to="/bet-beggar" className="font-semibold underline underline-offset-2">
               Complete your bet beggar photo
-            </Link>{" "}
-            to unlock it.
+            </Link>
           </p>
         ) : null}
         {bonus > 0 ? (
           <p className="mt-2 rounded-lg border border-primary/40 bg-primary/10 p-2 text-xs text-primary">
-            Includes {money(bonus)} bonus from the admin — use it before it expires.
+            Includes {money(bonus)} extra in the kitty — use it before it expires.
           </p>
         ) : null}
         <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 text-center">

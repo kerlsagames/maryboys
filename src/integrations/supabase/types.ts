@@ -164,30 +164,36 @@ export type Database = {
           challenge: string | null
           created_at: string
           created_by: string | null
+          for_month: string | null
           id: string
           photo_path: string | null
           revealed_at: string | null
           submitted_at: string | null
+          unlock_amount: number | null
           user_id: string
         }
         Insert: {
           challenge?: string | null
           created_at?: string
           created_by?: string | null
+          for_month?: string | null
           id?: string
           photo_path?: string | null
           revealed_at?: string | null
           submitted_at?: string | null
+          unlock_amount?: number | null
           user_id: string
         }
         Update: {
           challenge?: string | null
           created_at?: string
           created_by?: string | null
+          for_month?: string | null
           id?: string
           photo_path?: string | null
           revealed_at?: string | null
           submitted_at?: string | null
+          unlock_amount?: number | null
           user_id?: string
         }
         Relationships: []

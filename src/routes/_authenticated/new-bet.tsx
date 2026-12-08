@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { extractBetSlip, type ExtractedBet } from "@/lib/slips.functions";
 import { pushBetPlaced } from "@/lib/push.functions";
 import { useAuth } from "@/hooks/useAuth";
-import { useBetBeggarLocks } from "@/hooks/useBetBeggar";
+import { useBetBeggarTasks } from "@/hooks/useBetBeggar";
 import {
   useBets,
   useClubSettings,
@@ -79,10 +79,11 @@ function NewBet() {
   /** Admin escape hatch for slips that were legitimately on before the kitty was tracked. */
   const [overrideKitty, setOverrideKitty] = useState(false);
 
-  const beggarLocks = useBetBeggarLocks(Boolean(userId) && !isGuest);
-  const lockedMoney = (beggarLocks.data ?? []).find(
-    (lock) => lock.user_id === userId && lock.released_at == null,
+  const beggarTasks = useBetBeggarTasks(Boolean(userId) && !isGuest);
+  const openBeggar = (beggarTasks.data ?? []).filter(
+    (task) => task.user_id === userId && task.submitted_at == null,
   );
+  const lockedTotal = openBeggar.reduce((sum, task) => sum + Number(task.unlock_amount ?? 0), 0);
   const bonuses = useBonusCredits();
   const monthly = Number(settings.data?.monthly_allowance ?? 40);
   /** This page is about the current month only — no season rollover. */
@@ -271,10 +272,11 @@ function NewBet() {
 
   return (
     <AppShell title={onBehalf ? `Add a bet for ${onBehalf.display_name}` : "Add a bet"}>
-      {lockedMoney ? (
+      {openBeggar.length > 0 ? (
         <div className="mb-4 rounded-xl border border-primary/40 bg-primary/10 p-3 text-sm">
-          {money(Number(lockedMoney.amount))} from the months you didn't bet is locked until the
-          photos are in.{" "}
+          {lockedTotal > 0
+            ? `${money(lockedTotal)} from the months you didn't bet is locked. Each photo unlocks that month. This month's kitty still works. `
+            : "You've got a bet beggar photo to do. This month's kitty still works. "}
           <Link to="/bet-beggar" className="font-semibold underline underline-offset-2">
             Complete your bet beggar photo
           </Link>

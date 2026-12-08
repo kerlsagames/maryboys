@@ -10,12 +10,11 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   BET_BEGGAR_LOCKS_KEY,
   BET_BEGGAR_QUERY_KEY,
-  useBetBeggarLocks,
   useBetBeggarTasks,
 } from "@/hooks/useBetBeggar";
 import { useMembers } from "@/hooks/useClubData";
 import { supabase } from "@/integrations/supabase/client";
-import { drawChallenge } from "@/lib/betBeggar";
+import { drawChallenge, monthLabel } from "@/lib/betBeggar";
 import { money } from "@/lib/club";
 
 const BUCKET = "bet-beggar";
@@ -99,7 +98,6 @@ function BetBeggarBoard({
   isAdmin: boolean;
 }) {
   const members = useMembers();
-  const locks = useBetBeggarLocks(true);
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
   const [showJob, setShowJob] = useState(false);
@@ -109,13 +107,16 @@ function BetBeggarBoard({
   const nameOf = (id: string) =>
     members.data?.find((member) => member.id === id)?.display_name ?? "Someone";
 
-  const mineOpen = tasks.filter((task) => task.user_id === userId && task.submitted_at == null);
+  const byMonth = (left: Task, right: Task) =>
+    (left.for_month ?? "9999").localeCompare(right.for_month ?? "9999");
+  const mineOpen = tasks
+    .filter((task) => task.user_id === userId && task.submitted_at == null)
+    .sort(byMonth);
   const mineDone = tasks.filter((task) => task.user_id === userId && task.submitted_at != null);
   const mine = mineOpen[0] ?? null;
-  const myLock = (locks.data ?? []).find((lock) => lock.user_id === userId) ?? null;
-  const lockedAmount = myLock && myLock.released_at == null ? Number(myLock.amount) : 0;
-  const openTasks = tasks.filter((task) => task.submitted_at == null);
+  const openTasks = tasks.filter((task) => task.submitted_at == null).sort(byMonth);
   const doneTasks = tasks.filter((task) => task.submitted_at != null);
+  const unlockedTotal = mineDone.reduce((sum, task) => sum + Number(task.unlock_amount ?? 0), 0);
   const jobOpen = Boolean(mine && (showJob || mine.revealed_at));
   const photosLeft = mineOpen.length;
   const photoLabel = photosLeft === 1 ? "1 photo" : `${photosLeft} photos`;
@@ -171,10 +172,14 @@ function BetBeggarBoard({
         .eq("id", mine.id);
       if (error) throw error;
       const remaining = mineOpen.length - 1;
+      const opened = Number(mine.unlock_amount ?? 0);
+      const month = monthLabel(mine.for_month);
       toast.success(
-        remaining > 0
-          ? `Photo's in. ${remaining} to go before the ${money(lockedAmount)} opens.`
-          : `Photo's in. ${money(lockedAmount)} is back in the kitty.`,
+        opened > 0
+          ? remaining > 0
+            ? `Photo's in. ${month ?? "That month"}'s ${money(opened)} is back. ${remaining} still to go.`
+            : `Photo's in. ${month ?? "That month"}'s ${money(opened)} is back in the kitty.`
+          : "Photo's in.",
       );
       await queryClient.invalidateQueries({ queryKey: BET_BEGGAR_QUERY_KEY });
       await queryClient.invalidateQueries({ queryKey: BET_BEGGAR_LOCKS_KEY });
@@ -200,10 +205,29 @@ function BetBeggarBoard({
             >
               {receiving ? "Getting your challenge…" : "Complete your bet beggar photo"}
             </button>
+            <ul className="space-y-1">
+              {mineOpen.map((task) => {
+                const month = monthLabel(task.for_month);
+                const amount = Number(task.unlock_amount ?? 0);
+                const current = task.id === mine?.id;
+                return (
+                  <li
+                    key={task.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2 text-sm"
+                  >
+                    <span className={current ? "font-semibold" : "text-muted-foreground"}>
+                      {month ?? "Extra photo"}
+                      {current ? " · this one" : ""}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {amount > 0 ? `${money(amount)} locked` : "No money on this one"}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
             <p className="text-center text-sm text-muted-foreground">
-              {lockedAmount > 0
-                ? `${money(lockedAmount)} from the months you didn't bet is locked. ${photoLabel} to unlock it.`
-                : `Hit that. ${photoLabel} still to send.`}
+              Each photo unlocks that month. {photoLabel} still to send.
             </p>
             {jobOpen ? (
               <div
@@ -211,12 +235,17 @@ function BetBeggarBoard({
                 className="scroll-mt-24 space-y-4 rounded-2xl border border-border bg-card p-4"
               >
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  Your challenge
+                  {monthLabel(mine.for_month) ?? "Your challenge"}
+                  {Number(mine.unlock_amount ?? 0) > 0
+                    ? ` · this photo unlocks ${money(Number(mine.unlock_amount))}`
+                    : ""}
                 </p>
-                <p className="font-display text-3xl leading-tight tracking-wide">
-                  {mine.challenge ??
-                    (receiving ? "Drawing it now…" : "Hit the button again and it'll come up.")}
-                </p>
+                <ChallengeCopy
+                  challenge={
+                    mine.challenge ??
+                    (receiving ? "Drawing it now…" : "Hit the button again and it'll come up.")
+                  }
+                />
                 <input
                   ref={fileInput}
                   type="file"
@@ -241,8 +270,8 @@ function BetBeggarBoard({
                 </Button>
                 <p className="text-xs text-muted-foreground">
                   {photosLeft > 1
-                    ? `Photo 1 of ${photosLeft}. The ${money(lockedAmount)} stays locked until they're all in.`
-                    : `That's the last one. The ${money(lockedAmount)} opens when this photo is in.`}
+                    ? `Photo 1 of ${photosLeft}. The other months stay locked until their own photos are in.`
+                    : "That's the last one."}
                 </p>
               </div>
             ) : null}
@@ -251,8 +280,8 @@ function BetBeggarBoard({
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
             <h2 className="font-display text-3xl tracking-wide">Photos are in.</h2>
             <p className="text-sm text-muted-foreground">
-              {myLock?.released_at
-                ? `${money(Number(myLock.amount))} is back in the kitty.`
+              {unlockedTotal > 0
+                ? `${money(unlockedTotal)} is back in the kitty.`
                 : "The money's unlocked."}
             </p>
           </section>
@@ -268,7 +297,6 @@ function BetBeggarBoard({
             members={(members.data ?? []).filter(
               (member) => member.member_key?.toUpperCase() !== "GUEST",
             )}
-            openUserIds={new Set(openTasks.map((task) => task.user_id))}
             userId={userId}
           />
         ) : null}
@@ -279,20 +307,18 @@ function BetBeggarBoard({
             <p className="text-sm text-muted-foreground">Nobody's holding a job right now.</p>
           ) : (
             <ul className="space-y-1.5">
-              {[...new Set(openTasks.map((task) => task.user_id))].map((id) => {
-                const count = openTasks.filter((task) => task.user_id === id).length;
-                const lock = (locks.data ?? []).find(
-                  (row) => row.user_id === id && row.released_at == null,
-                );
+              {openTasks.map((task) => {
+                const amount = Number(task.unlock_amount ?? 0);
+                const month = monthLabel(task.for_month);
                 return (
                   <li
-                    key={id}
+                    key={task.id}
                     className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2"
                   >
-                    <span className="text-sm font-semibold">{nameOf(id)}</span>
+                    <span className="text-sm font-semibold">{nameOf(task.user_id)}</span>
                     <span className="text-xs text-muted-foreground">
-                      {count === 1 ? "1 photo" : `${count} photos`}
-                      {lock ? ` · ${money(Number(lock.amount))} locked` : ""}
+                      {month ?? "Extra photo"}
+                      {amount > 0 ? ` · ${money(amount)}` : ""}
                     </span>
                   </li>
                 );
@@ -310,7 +336,13 @@ function BetBeggarBoard({
                   key={task.id}
                   className="space-y-2 rounded-2xl border border-border bg-card p-3"
                 >
-                  <p className="text-sm font-semibold">{nameOf(task.user_id)}</p>
+                  <p className="text-sm font-semibold">
+                    {nameOf(task.user_id)}
+                    {monthLabel(task.for_month) ? ` · ${monthLabel(task.for_month)}` : ""}
+                    {Number(task.unlock_amount ?? 0) > 0
+                      ? ` · ${money(Number(task.unlock_amount))} unlocked`
+                      : ""}
+                  </p>
                   {task.challenge ? (
                     <p className="text-sm text-muted-foreground">{task.challenge}</p>
                   ) : null}
@@ -327,18 +359,16 @@ function BetBeggarBoard({
 
 function HandOut({
   members,
-  openUserIds,
   userId,
 }: {
   members: { id: string; display_name: string }[];
-  openUserIds: Set<string>;
   userId: string | null;
 }) {
   const queryClient = useQueryClient();
   const tasks = useBetBeggarTasks(true);
   const [who, setWho] = useState("");
   const [giving, setGiving] = useState(false);
-  const available = members.filter((member) => !openUserIds.has(member.id));
+  const available = members;
   const openTasks = (tasks.data ?? []).filter((task) => task.submitted_at == null);
 
   async function give() {
@@ -356,7 +386,7 @@ function HandOut({
       });
       if (error) throw error;
       setWho("");
-      toast.success("Drawn. Their spending stays shut until the photo's in.");
+      toast.success("Drawn. They'll get it next time they open the app.");
       await queryClient.invalidateQueries({ queryKey: BET_BEGGAR_QUERY_KEY });
     } catch (error) {
       const message = errorText(error, "Couldn't hand that out.");
@@ -382,8 +412,8 @@ function HandOut({
     <section className="space-y-3 rounded-2xl border border-dashed border-border p-4">
       <h2 className="font-display text-2xl tracking-wide">Draw another</h2>
       <p className="text-sm text-muted-foreground">
-        Pulls a job they haven't been given from the bank of 200. Spending stays shut until the
-        photo's in.
+        Pulls one they haven't been given from the bank of 200. A missed month unlocks only that
+        month.
       </p>
       <select
         value={who}
@@ -423,6 +453,18 @@ function HandOut({
         </ul>
       ) : null}
     </section>
+  );
+}
+
+function ChallengeCopy({ challenge }: { challenge: string }) {
+  const split = challenge.indexOf(". ");
+  const title = split > 0 ? challenge.slice(0, split) : challenge;
+  const body = split > 0 ? challenge.slice(split + 2) : null;
+  return (
+    <div className="space-y-2">
+      <p className="font-display text-3xl leading-tight tracking-wide">{title}</p>
+      {body ? <p className="text-sm leading-relaxed text-muted-foreground">{body}</p> : null}
+    </div>
   );
 }
 
