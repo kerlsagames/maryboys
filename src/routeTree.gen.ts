@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedBetBeggarRouteImport } from './routes/_authenticated/bet-beggar'
 import { Route as AuthenticatedChampionsRouteImport } from './routes/_authenticated/champions'
 import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
 import { Route as AuthenticatedFeedRouteImport } from './routes/_authenticated/feed'
@@ -61,6 +62,11 @@ const AuthRoute = AuthRouteImport.update({
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBetBeggarRoute = AuthenticatedBetBeggarRouteImport.update({
+  id: '/bet-beggar',
+  path: '/bet-beggar',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedChampionsRoute = AuthenticatedChampionsRouteImport.update({
@@ -234,6 +240,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/bet-beggar': typeof AuthenticatedBetBeggarRoute
   '/champions': typeof AuthenticatedChampionsRoute
   '/chat': typeof AuthenticatedChatRoute
   '/feed': typeof AuthenticatedFeedRoute
@@ -269,6 +276,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/bet-beggar': typeof AuthenticatedBetBeggarRoute
   '/champions': typeof AuthenticatedChampionsRoute
   '/chat': typeof AuthenticatedChatRoute
   '/feed': typeof AuthenticatedFeedRoute
@@ -306,6 +314,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/bet-beggar': typeof AuthenticatedBetBeggarRoute
   '/_authenticated/champions': typeof AuthenticatedChampionsRoute
   '/_authenticated/chat': typeof AuthenticatedChatRoute
   '/_authenticated/feed': typeof AuthenticatedFeedRoute
@@ -343,6 +352,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/admin'
+    | '/bet-beggar'
     | '/champions'
     | '/chat'
     | '/feed'
@@ -378,6 +388,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/admin'
+    | '/bet-beggar'
     | '/champions'
     | '/chat'
     | '/feed'
@@ -414,6 +425,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/admin'
+    | '/_authenticated/bet-beggar'
     | '/_authenticated/champions'
     | '/_authenticated/chat'
     | '/_authenticated/feed'
@@ -483,6 +495,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/bet-beggar': {
+      id: '/_authenticated/bet-beggar'
+      path: '/bet-beggar'
+      fullPath: '/bet-beggar'
+      preLoaderRoute: typeof AuthenticatedBetBeggarRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/champions': {
@@ -700,6 +719,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedBetBeggarRoute: typeof AuthenticatedBetBeggarRoute
   AuthenticatedChampionsRoute: typeof AuthenticatedChampionsRoute
   AuthenticatedChatRoute: typeof AuthenticatedChatRoute
   AuthenticatedFeedRoute: typeof AuthenticatedFeedRoute
@@ -731,6 +751,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedBetBeggarRoute: AuthenticatedBetBeggarRoute,
   AuthenticatedChampionsRoute: AuthenticatedChampionsRoute,
   AuthenticatedChatRoute: AuthenticatedChatRoute,
   AuthenticatedFeedRoute: AuthenticatedFeedRoute,

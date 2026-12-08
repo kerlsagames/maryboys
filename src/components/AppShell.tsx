@@ -13,7 +13,7 @@ import {
   TriangleAlert,
   Newspaper,
   PartyPopper,
-
+  Camera,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -22,6 +22,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useRecordAppOpen } from "@/hooks/useAppOpens";
 import { useClubNotifications } from "@/hooks/useClubNotifications";
 import { NotificationBell } from "@/components/NotificationBell";
+import { BetBeggarGate } from "@/components/BetBeggarGate";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import logo from "@/assets/maryboys-logo.png.asset.json";
@@ -38,6 +39,7 @@ const MENU = [
   { to: "/chat", label: "Chat", icon: MessageSquare, hint: "Club chat, gifs and reactions" },
   { to: "/feed", label: "My month", icon: Wallet, hint: "Your kitty and your live bets" },
   { to: "/penalties", label: "Penalties", icon: TriangleAlert, hint: "Who missed their $40" },
+  { to: "/bet-beggar", label: "Bet beggar", icon: Camera, hint: "Your photo job, if you've got one" },
   { to: "/writeups", label: "Weekly write-ups", icon: Newspaper, hint: "The week that was" },
   { to: "/extras", label: "Extras", icon: PartyPopper, hint: "Shirt awards, trips and nonsense" },
 ] as const;
@@ -130,6 +132,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
       </header>
 
       <main className="mx-auto max-w-3xl px-4 py-5">{children}</main>
+      <BetBeggarGate />
 
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl">
