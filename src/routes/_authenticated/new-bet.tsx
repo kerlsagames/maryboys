@@ -1,4 +1,4 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -12,7 +12,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { extractBetSlip, type ExtractedBet } from "@/lib/slips.functions";
 import { pushBetPlaced } from "@/lib/push.functions";
 import { useAuth } from "@/hooks/useAuth";
-import { useBets, useClubSettings, useMembers, useBonusCredits, bonusFor } from "@/hooks/useClubData";
+import { useBetBeggarTasks } from "@/hooks/useBetBeggar";
+import {
+  useBets,
+  useClubSettings,
+  useMembers,
+  useBonusCredits,
+  bonusFor,
+} from "@/hooks/useClubData";
 import { money, monthRange, spendOf } from "@/lib/club";
 import { payoutFor } from "@/lib/grading";
 import { Button } from "@/components/ui/button";
@@ -26,9 +33,16 @@ export const Route = createFileRoute("/_authenticated/new-bet")({
   head: () => ({
     meta: [
       { title: "Add a bet — Maryboys Punters Club" },
-      { name: "description", content: "Place a bet with Ladbrokes then upload the slip screenshot to log it in your name." },
+      {
+        name: "description",
+        content:
+          "Place a bet with Ladbrokes then upload the slip screenshot to log it in your name.",
+      },
       { property: "og:title", content: "Add a bet — Maryboys Punters Club" },
-      { property: "og:description", content: "Upload your bet slip and the club app logs the bet for you." },
+      {
+        property: "og:description",
+        content: "Upload your bet slip and the club app logs the bet for you.",
+      },
     ],
   }),
   component: NewBet,
@@ -65,6 +79,10 @@ function NewBet() {
   /** Admin escape hatch for slips that were legitimately on before the kitty was tracked. */
   const [overrideKitty, setOverrideKitty] = useState(false);
 
+  const beggarTasks = useBetBeggarTasks(Boolean(userId) && !isGuest);
+  const spendingLocked = (beggarTasks.data ?? []).some(
+    (task) => task.user_id === userId && task.submitted_at == null,
+  );
   const bonuses = useBonusCredits();
   const monthly = Number(settings.data?.monthly_allowance ?? 40);
   /** This page is about the current month only — no season rollover. */
@@ -72,11 +90,12 @@ function NewBet() {
   const placedAtIso = placedOn ? new Date(`${placedOn}T12:00:00`).toISOString() : null;
   /** A slip dated outside this month doesn't eat this month's allowance. */
   const countsThisMonth = !placedAtIso || (placedAtIso >= start && placedAtIso < end);
-  const thisMonthBets = (bets.data ?? []).filter((bet) => bet.placed_at >= start && bet.placed_at < end);
+  const thisMonthBets = (bets.data ?? []).filter(
+    (bet) => bet.placed_at >= start && bet.placed_at < end,
+  );
   const spentThisMonth = thisMonthBets.reduce((sum, bet) => sum + spendOf(bet), 0);
   const bonusStaked = thisMonthBets.some((bet) => bet.is_bonus);
   const left = Math.max(monthly + bonusFor(bonuses.data, userId) - spentThisMonth, 0);
-
 
   const ladbrokes = settings.data?.ladbrokes_url ?? "https://www.ladbrokes.com.au/";
 
@@ -132,29 +151,33 @@ function NewBet() {
     if (!userId || !slip) return;
     const stake = Number(slip.stake ?? 0);
     const odds = Number(slip.odds ?? 0);
-    const { data, error } = await supabase.from("bets").insert({
-      user_id: userId,
-      sport: slip.sport,
-      competition: slip.competition,
-      event_name:
-        slip.event_name ??
-        (slip.home_team && slip.away_team ? `${slip.home_team} v ${slip.away_team}` : null),
-      home_team: slip.home_team,
-      away_team: slip.away_team,
-      selection: slip.selection ?? "Bet slip",
-      market_type: slip.market_type,
-      line: slip.line,
-      bet_type: slip.bet_type,
-      stake,
-      odds,
-      is_bonus: slip.is_bonus,
-      potential_return: payoutFor("won", stake, odds, slip.is_bonus),
-      event_start: slip.event_start,
-      ...(placedAtIso ? { placed_at: placedAtIso } : {}),
-      slip_path: slipPaths[0] ?? null,
-      needs_admin: needsAdmin,
-      settlement_note: note,
-    }).select("id").maybeSingle();
+    const { data, error } = await supabase
+      .from("bets")
+      .insert({
+        user_id: userId,
+        sport: slip.sport,
+        competition: slip.competition,
+        event_name:
+          slip.event_name ??
+          (slip.home_team && slip.away_team ? `${slip.home_team} v ${slip.away_team}` : null),
+        home_team: slip.home_team,
+        away_team: slip.away_team,
+        selection: slip.selection ?? "Bet slip",
+        market_type: slip.market_type,
+        line: slip.line,
+        bet_type: slip.bet_type,
+        stake,
+        odds,
+        is_bonus: slip.is_bonus,
+        potential_return: payoutFor("won", stake, odds, slip.is_bonus),
+        event_start: slip.event_start,
+        ...(placedAtIso ? { placed_at: placedAtIso } : {}),
+        slip_path: slipPaths[0] ?? null,
+        needs_admin: needsAdmin,
+        settlement_note: note,
+      })
+      .select("id")
+      .maybeSingle();
     if (error) throw error;
     // Store each leg of a multi so the live tracker can tick them off one by one.
     if (data?.id && slip.legs.length > 1) {
@@ -163,7 +186,8 @@ function NewBet() {
           bet_id: data.id,
           sport: leg.sport,
           competition: leg.competition,
-          event_name: leg.event_name ?? ([leg.home_team, leg.away_team].filter(Boolean).join(" v ") || null),
+          event_name:
+            leg.event_name ?? ([leg.home_team, leg.away_team].filter(Boolean).join(" v ") || null),
           home_team: leg.home_team,
           away_team: leg.away_team,
           selection: leg.selection,
@@ -188,10 +212,16 @@ function NewBet() {
 
   async function confirm() {
     if (!slip) return;
+    if (spendingLocked) {
+      toast.error("Spending's locked until the bet beggar photo is in.");
+      return;
+    }
     const stake = Number(slip.stake ?? 0);
     const odds = Number(slip.odds ?? 0);
     if (!stake || !odds || !slip.selection) {
-      toast.error("The slip is missing the stake, odds or selection — send it to the admin instead.");
+      toast.error(
+        "The slip is missing the stake, odds or selection — send it to the admin instead.",
+      );
       return;
     }
     if (countsThisMonth && !slip.is_bonus && stake > left && !(isAdmin && overrideKitty)) {
@@ -235,21 +265,39 @@ function NewBet() {
         <div className="rounded-xl border border-border bg-card p-5">
           <h1 className="font-display text-2xl tracking-wide">Guests can't bet</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            You're signed in as a guest, so betting and uploads are switched off. Have a look
-            around the ladder, history and extras instead.
+            You're signed in as a guest, so betting and uploads are switched off. Have a look around
+            the ladder, history and extras instead.
           </p>
         </div>
       </AppShell>
     );
   }
 
+  if (spendingLocked) {
+    const who = onBehalf ? onBehalf.display_name : "You";
+    return (
+      <AppShell title="Add a bet">
+        <div className="rounded-xl border border-border bg-card p-5">
+          <h1 className="font-display text-3xl tracking-wide">Spending's locked</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {who} {onBehalf ? "has" : "have"} a bet beggar photo to do first. That's what opens the
+            kitty back up.
+          </p>
+          <Button asChild className="mt-4 h-12 w-full text-base font-bold">
+            <Link to="/bet-beggar">Complete your bet beggar photo</Link>
+          </Button>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell title={onBehalf ? `Add a bet for ${onBehalf.display_name}` : "Add a bet"}>
       {onBehalf ? (
         <div className="mb-4 rounded-xl border border-primary/40 bg-primary/10 p-3 text-sm">
           Admin mode — this bet will be logged as{" "}
-          <span className="font-semibold">{onBehalf.display_name}</span>'s and counts against their kitty.
+          <span className="font-semibold">{onBehalf.display_name}</span>'s and counts against their
+          kitty.
         </div>
       ) : null}
       <section className="rounded-xl border border-border bg-card p-5">
@@ -265,8 +313,9 @@ function NewBet() {
           </a>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          Screenshot the confirmed bet slip — the app reads the details and works out when it settles.
-          Big multi? Add as many screenshots as you need and they'll be read as the one bet.
+          Screenshot the confirmed bet slip — the app reads the details and works out when it
+          settles. Big multi? Add as many screenshots as you need and they'll be read as the one
+          bet.
         </p>
         <div className="mt-3 rounded-xl border border-primary/30 bg-primary/10 p-4 text-center">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">
@@ -280,7 +329,6 @@ function NewBet() {
             <p className="mt-1 text-xs text-muted-foreground">Bonus bets aren't counted in that.</p>
           ) : null}
         </div>
-
 
         <input
           ref={fileInput}
@@ -300,16 +348,25 @@ function NewBet() {
           disabled={reading}
           onClick={() => fileInput.current?.click()}
         >
-          {reading ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Upload className="mr-2 size-4" />}
+          {reading ? (
+            <Loader2 className="mr-2 size-4 animate-spin" />
+          ) : (
+            <Upload className="mr-2 size-4" />
+          )}
           {reading
             ? "Reading slip…"
             : previews.length
               ? "Start again with new screenshots"
               : "Choose screenshot(s)"}
         </Button>
-        {reading || slip ? <SlipScanner phase={reading ? "reading" : "done"} count={slipPaths.length} odds={slip?.odds ?? null} /> : null}
+        {reading || slip ? (
+          <SlipScanner
+            phase={reading ? "reading" : "done"}
+            count={slipPaths.length}
+            odds={slip?.odds ?? null}
+          />
+        ) : null}
         {previews.length ? (
-
           <>
             <div className="mt-4 flex gap-2 overflow-x-auto">
               {previews.map((src, index) => (
@@ -344,7 +401,6 @@ function NewBet() {
         ) : null}
       </section>
 
-
       {slip ? (
         <section className="mt-5 rounded-xl border border-border bg-card p-5">
           <h2 className="font-display text-2xl tracking-wide">Confirm the bet</h2>
@@ -353,88 +409,100 @@ function NewBet() {
           </p>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <Field label="Selection" value={slip.selection ?? ""} onChange={(v) => patch({ selection: v || null })} />
-              <Field label="Sport" value={slip.sport ?? ""} placeholder="AFL" onChange={(v) => patch({ sport: v || null })} />
-              <Field
-                label="Competition"
-                value={slip.competition ?? ""}
-                onChange={(v) => patch({ competition: v || null })}
-              />
+            <Field
+              label="Selection"
+              value={slip.selection ?? ""}
+              onChange={(v) => patch({ selection: v || null })}
+            />
+            <Field
+              label="Sport"
+              value={slip.sport ?? ""}
+              placeholder="AFL"
+              onChange={(v) => patch({ sport: v || null })}
+            />
+            <Field
+              label="Competition"
+              value={slip.competition ?? ""}
+              onChange={(v) => patch({ competition: v || null })}
+            />
 
-              <Field
-                label="Event"
-                value={slip.event_name ?? ""}
-                placeholder="Tigers v Eagles"
-                onChange={(v) => patch({ event_name: v || null })}
-              />
-              <Field
-                label="Stake ($)"
-                type="number"
-                value={slip.stake === null ? "" : String(slip.stake)}
-                onChange={(v) => patch({ stake: v === "" ? null : Number(v) })}
-              />
-              <Field
-                label="Odds"
-                type="number"
-                value={slip.odds === null ? "" : String(slip.odds)}
-                onChange={(v) => patch({ odds: v === "" ? null : Number(v) })}
-              />
-              <Field
-                label="Settles (date & time)"
-                type="datetime-local"
-                value={toLocalInput(slip.event_start)}
-                onChange={(v) => patch({ event_start: v ? new Date(v).toISOString() : null })}
-              />
-              <Field
-                label="Date the bet went on"
-                type="date"
-                value={placedOn}
-                onChange={setPlacedOn}
-              />
-              {placedOn && !countsThisMonth ? (
-                <p className="text-xs text-muted-foreground sm:col-span-2">
-                  Old slip — this stake is dated to that month, so it doesn't come out of this
-                  month's allowance.
-                </p>
-              ) : (
-                <p className="text-xs text-muted-foreground sm:col-span-2">
-                  Set to today automatically — only change it for an old slip.
-                </p>
-              )}
-
-              <div className="space-y-1.5">
-                <Label htmlFor="bet-type">Bet type</Label>
-                <select
-                  id="bet-type"
-                  value={slip.bet_type}
-                  onChange={(event) => patch({ bet_type: event.target.value as ExtractedBet["bet_type"] })}
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                >
-                  <option value="single">Single</option>
-                  <option value="multi">Multi</option>
-                </select>
-              </div>
-              <label className="flex items-start gap-2 rounded-lg border border-border p-3 text-sm sm:col-span-2">
-                <input
-                  type="checkbox"
-                  checked={slip.is_bonus}
-                  onChange={(event) => patch({ is_bonus: event.target.checked })}
-                  className="mt-0.5 size-4 accent-current"
-                />
-                <span>
-                  <span className="font-medium">Bonus bet</span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground">
-                    The bookie's money. It doesn't come out of the kitty, and a win pays the profit only.
-                  </span>
-                </span>
-              </label>
+            <Field
+              label="Event"
+              value={slip.event_name ?? ""}
+              placeholder="Tigers v Eagles"
+              onChange={(v) => patch({ event_name: v || null })}
+            />
+            <Field
+              label="Stake ($)"
+              type="number"
+              value={slip.stake === null ? "" : String(slip.stake)}
+              onChange={(v) => patch({ stake: v === "" ? null : Number(v) })}
+            />
+            <Field
+              label="Odds"
+              type="number"
+              value={slip.odds === null ? "" : String(slip.odds)}
+              onChange={(v) => patch({ odds: v === "" ? null : Number(v) })}
+            />
+            <Field
+              label="Settles (date & time)"
+              type="datetime-local"
+              value={toLocalInput(slip.event_start)}
+              onChange={(v) => patch({ event_start: v ? new Date(v).toISOString() : null })}
+            />
+            <Field
+              label="Date the bet went on"
+              type="date"
+              value={placedOn}
+              onChange={setPlacedOn}
+            />
+            {placedOn && !countsThisMonth ? (
               <p className="text-xs text-muted-foreground sm:col-span-2">
-                Potential return{" "}
-                {slip.stake && slip.odds
-                  ? money(payoutFor("won", Number(slip.stake), Number(slip.odds), slip.is_bonus))
-                  : "—"}
-                {slip.is_bonus ? " (profit only)" : ""}
+                Old slip — this stake is dated to that month, so it doesn't come out of this month's
+                allowance.
               </p>
+            ) : (
+              <p className="text-xs text-muted-foreground sm:col-span-2">
+                Set to today automatically — only change it for an old slip.
+              </p>
+            )}
+
+            <div className="space-y-1.5">
+              <Label htmlFor="bet-type">Bet type</Label>
+              <select
+                id="bet-type"
+                value={slip.bet_type}
+                onChange={(event) =>
+                  patch({ bet_type: event.target.value as ExtractedBet["bet_type"] })
+                }
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="single">Single</option>
+                <option value="multi">Multi</option>
+              </select>
+            </div>
+            <label className="flex items-start gap-2 rounded-lg border border-border p-3 text-sm sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={slip.is_bonus}
+                onChange={(event) => patch({ is_bonus: event.target.checked })}
+                className="mt-0.5 size-4 accent-current"
+              />
+              <span>
+                <span className="font-medium">Bonus bet</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  The bookie's money. It doesn't come out of the kitty, and a win pays the profit
+                  only.
+                </span>
+              </span>
+            </label>
+            <p className="text-xs text-muted-foreground sm:col-span-2">
+              Potential return{" "}
+              {slip.stake && slip.odds
+                ? money(payoutFor("won", Number(slip.stake), Number(slip.odds), slip.is_bonus))
+                : "—"}
+              {slip.is_bonus ? " (profit only)" : ""}
+            </p>
           </div>
 
           {slip.warnings.length ? (
@@ -498,7 +566,6 @@ function NewBet() {
     </AppShell>
   );
 }
-
 
 function Field({
   label,

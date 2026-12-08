@@ -6,7 +6,6 @@ import { toast } from "sonner";
 
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/hooks/useAuth";
 import { BET_BEGGAR_QUERY_KEY, useBetBeggarTasks } from "@/hooks/useBetBeggar";
 import { useMembers } from "@/hooks/useClubData";
@@ -185,7 +184,7 @@ function BetBeggarBoard({
               {receiving ? "Getting your challenge…" : "Complete your bet beggar photo"}
             </button>
             <p className="text-center text-sm text-muted-foreground">
-              Hit that. You'll get your challenge, then you upload the photo.
+              Hit that. Your job's already been drawn. Do the photo and your spending opens back up.
             </p>
             {jobOpen ? (
               <div
@@ -222,14 +221,15 @@ function BetBeggarBoard({
                   Upload the photo
                 </Button>
                 <p className="text-xs text-muted-foreground">
-                  That's the proof. Once it's in, the popup leaves you alone.
+                  That's the proof. Once it's in, spending opens back up and the popup leaves you
+                  alone.
                 </p>
               </div>
             ) : null}
           </section>
         ) : mineDone ? (
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
-            <h2 className="font-display text-3xl tracking-wide">Photo's in. You're done.</h2>
+            <h2 className="font-display text-3xl tracking-wide">Photo's in. Spending's open.</h2>
             <p className="text-sm text-muted-foreground">{mineDone.challenge}</p>
             {mineDone.photo_path ? <BeggarPhoto path={mineDone.photo_path} /> : null}
           </section>
@@ -307,7 +307,6 @@ function HandOut({
   const queryClient = useQueryClient();
   const tasks = useBetBeggarTasks(true);
   const [who, setWho] = useState("");
-  const [challenge, setChallenge] = useState("");
   const [giving, setGiving] = useState(false);
   const available = members.filter((member) => !openUserIds.has(member.id));
   const openTasks = (tasks.data ?? []).filter((task) => task.submitted_at == null);
@@ -319,15 +318,15 @@ function HandOut({
     }
     setGiving(true);
     try {
+      const challenge = drawChallenge((tasks.data ?? []).map((task) => task.challenge));
       const { error } = await supabase.from("bet_beggar_tasks").insert({
         user_id: who,
-        challenge: challenge.trim() || null,
+        challenge,
         created_by: userId,
       });
       if (error) throw error;
-      setChallenge("");
       setWho("");
-      toast.success("Handed out. They'll get the popup next time they open the app.");
+      toast.success("Drawn. Their spending stays shut until the photo's in.");
       await queryClient.invalidateQueries({ queryKey: BET_BEGGAR_QUERY_KEY });
     } catch (error) {
       const message = errorText(error, "Couldn't hand that out.");
@@ -351,10 +350,10 @@ function HandOut({
 
   return (
     <section className="space-y-3 rounded-2xl border border-dashed border-border p-4">
-      <h2 className="font-display text-2xl tracking-wide">Hand one out</h2>
+      <h2 className="font-display text-2xl tracking-wide">Draw another</h2>
       <p className="text-sm text-muted-foreground">
-        Pick a bloke and write what he's got to photograph. Leave the challenge blank and he draws
-        one when he hits the button.
+        Pulls a job they haven't been given from the bank of 200. Spending stays shut until the
+        photo's in.
       </p>
       <select
         value={who}
@@ -369,16 +368,9 @@ function HandOut({
           </option>
         ))}
       </select>
-      <Textarea
-        value={challenge}
-        onChange={(event) => setChallenge(event.target.value)}
-        aria-label="Their challenge"
-        placeholder="Their challenge. Leave it blank and they draw one."
-        rows={3}
-      />
       <Button type="button" onClick={() => void give()} disabled={giving || available.length === 0}>
         {giving ? <Loader2 className="size-4 animate-spin" /> : null}
-        Give them a bet beggar
+        Draw them a job
       </Button>
       {openTasks.length > 0 ? (
         <ul className="space-y-1.5 pt-2">
