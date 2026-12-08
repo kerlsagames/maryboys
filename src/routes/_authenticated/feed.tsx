@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -6,7 +6,14 @@ import { AppShell } from "@/components/AppShell";
 import { BetCard } from "@/components/BetCard";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { useBets, useClubSettings, useMemberMap, useBonusCredits, bonusFor } from "@/hooks/useClubData";
+import {
+  useBets,
+  useClubSettings,
+  useMemberMap,
+  useBonusCredits,
+  bonusFor,
+} from "@/hooks/useClubData";
+import { useBetBeggarLocks } from "@/hooks/useBetBeggar";
 import { useRoster, useSeasonTotals } from "@/hooks/useSeasonData";
 import { collectOf, money, monthLabel, monthRange, spendOf } from "@/lib/club";
 
@@ -19,7 +26,8 @@ export const Route = createFileRoute("/_authenticated/feed")({
       { title: "My month — Maryboys Punters Club" },
       {
         name: "description",
-        content: "Your monthly kitty in the Maryboys club: how much you've bet, how much is left and every bet you have running.",
+        content:
+          "Your monthly kitty in the Maryboys club: how much you've bet, how much is left and every bet you have running.",
       },
       { property: "og:title", content: "My month — Maryboys Punters Club" },
       { property: "og:description", content: "Your kitty, your spend and your live bets." },
@@ -29,7 +37,11 @@ export const Route = createFileRoute("/_authenticated/feed")({
 });
 
 function MyMonth() {
-  const { userId } = useAuth();
+  const { userId, isGuest } = useAuth();
+  const beggarLocks = useBetBeggarLocks(Boolean(userId) && !isGuest);
+  const lockedMoney = (beggarLocks.data ?? []).find(
+    (lock) => lock.user_id === userId && lock.released_at == null,
+  );
   const bets = useBets();
   const { map } = useMemberMap();
   const settings = useClubSettings();
@@ -62,7 +74,13 @@ function MyMonth() {
     const thisMonth = mine.filter((bet) => bet.placed_at >= start && bet.placed_at < end);
     const spent = thisMonth.reduce((sum, bet) => sum + spendOf(bet), 0);
     const bonusStaked = thisMonth.some((bet) => bet.is_bonus);
-    return { allowance, spent, left: Math.max(allowance - spent, 0), count: thisMonth.length, bonusStaked };
+    return {
+      allowance,
+      spent,
+      left: Math.max(allowance - spent, 0),
+      count: thisMonth.length,
+      bonusStaked,
+    };
   }, [mine, settings.data, bonus]);
 
   const toCollect = myLive.reduce((sum, bet) => sum + collectOf(bet), 0);
@@ -73,7 +91,9 @@ function MyMonth() {
     const thisMonth = mine.filter((bet) => bet.placed_at >= start && bet.placed_at < end);
     const staked = thisMonth.reduce((sum, bet) => sum + spendOf(bet), 0);
     const returned = thisMonth.reduce((sum, bet) => sum + Number(bet.actual_return ?? 0), 0);
-    const riding = thisMonth.filter((bet) => bet.status === "pending").reduce((sum, bet) => sum + collectOf(bet), 0);
+    const riding = thisMonth
+      .filter((bet) => bet.status === "pending")
+      .reduce((sum, bet) => sum + collectOf(bet), 0);
     return {
       staked,
       returned,
@@ -89,7 +109,9 @@ function MyMonth() {
     const wonByKey = new Map(
       (totals.data ?? []).map((row) => [row.member_key, Number(row.total_won)] as const),
     );
-    const nameByKey = new Map((roster.data ?? []).map((row) => [row.member_key, row.display_name] as const));
+    const nameByKey = new Map(
+      (roster.data ?? []).map((row) => [row.member_key, row.display_name] as const),
+    );
     const ladder = (roster.data ?? [])
       .map((row) => ({ key: row.member_key, won: wonByKey.get(row.member_key) ?? 0 }))
       .sort((a, b) => b.won - a.won);
@@ -105,15 +127,11 @@ function MyMonth() {
     };
   }, [map, userId, totals.data, roster.data]);
 
-
-
   return (
     <AppShell title="My month">
       <section className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-2xl tracking-wide">
-            Your {monthLabel()} kitty
-          </h2>
+          <h2 className="font-display text-2xl tracking-wide">Your {monthLabel()} kitty</h2>
           <span className="text-sm text-muted-foreground">{budget.count} bets</span>
         </div>
         <p className="mt-2 text-3xl font-semibold text-primary">{money(budget.left)} left</p>
@@ -123,6 +141,15 @@ function MyMonth() {
         </p>
         {budget.bonusStaked ? (
           <p className="mt-1 text-xs text-muted-foreground">Bonus bets aren't counted in that.</p>
+        ) : null}
+        {lockedMoney ? (
+          <p className="mt-2 rounded-lg border border-primary/40 bg-primary/10 p-2 text-xs text-primary">
+            {money(Number(lockedMoney.amount))} from the months you didn't bet is locked.{" "}
+            <Link to="/bet-beggar" className="font-semibold underline underline-offset-2">
+              Complete your bet beggar photo
+            </Link>{" "}
+            to unlock it.
+          </p>
         ) : null}
         {bonus > 0 ? (
           <p className="mt-2 rounded-lg border border-primary/40 bg-primary/10 p-2 text-xs text-primary">
@@ -134,7 +161,13 @@ function MyMonth() {
           <Stat
             label={`${monthLabel()} performance`}
             value={monthForm.pct === null ? "—" : `${monthForm.pct.toFixed(0)}%`}
-            tone={monthForm.pct !== null && monthForm.pct >= 100 ? "good" : monthForm.pct !== null ? "bad" : undefined}
+            tone={
+              monthForm.pct !== null && monthForm.pct >= 100
+                ? "good"
+                : monthForm.pct !== null
+                  ? "bad"
+                  : undefined
+            }
             note={
               monthForm.pct === null
                 ? "No bets on yet this month"
@@ -163,17 +196,29 @@ function MyMonth() {
             <p className="text-2xl font-semibold text-primary">{money(climb.gap)}</p>
             <p className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">
               To climb to {climb.position - 1}
-              {climb.position - 1 === 1 ? "st" : climb.position - 1 === 2 ? "nd" : climb.position - 1 === 3 ? "rd" : "th"}
+              {climb.position - 1 === 1
+                ? "st"
+                : climb.position - 1 === 2
+                  ? "nd"
+                  : climb.position - 1 === 3
+                    ? "rd"
+                    : "th"}
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
-              That's how much more you need to collect to pass {climb.name} (currently {climb.position}
-              {climb.position === 1 ? "st" : climb.position === 2 ? "nd" : climb.position === 3 ? "rd" : "th"}).
+              That's how much more you need to collect to pass {climb.name} (currently{" "}
+              {climb.position}
+              {climb.position === 1
+                ? "st"
+                : climb.position === 2
+                  ? "nd"
+                  : climb.position === 3
+                    ? "rd"
+                    : "th"}
+              ).
             </p>
           </>
         )}
       </section>
-
-
 
       <h3 className="mt-6 font-display text-2xl tracking-wide">Your live bets ({myLive.length})</h3>
       <div className="mt-3 space-y-3">

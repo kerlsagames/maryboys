@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { extractBetSlip, type ExtractedBet } from "@/lib/slips.functions";
 import { pushBetPlaced } from "@/lib/push.functions";
 import { useAuth } from "@/hooks/useAuth";
-import { useBetBeggarTasks } from "@/hooks/useBetBeggar";
+import { useBetBeggarLocks } from "@/hooks/useBetBeggar";
 import {
   useBets,
   useClubSettings,
@@ -79,9 +79,9 @@ function NewBet() {
   /** Admin escape hatch for slips that were legitimately on before the kitty was tracked. */
   const [overrideKitty, setOverrideKitty] = useState(false);
 
-  const beggarTasks = useBetBeggarTasks(Boolean(userId) && !isGuest);
-  const spendingLocked = (beggarTasks.data ?? []).some(
-    (task) => task.user_id === userId && task.submitted_at == null,
+  const beggarLocks = useBetBeggarLocks(Boolean(userId) && !isGuest);
+  const lockedMoney = (beggarLocks.data ?? []).find(
+    (lock) => lock.user_id === userId && lock.released_at == null,
   );
   const bonuses = useBonusCredits();
   const monthly = Number(settings.data?.monthly_allowance ?? 40);
@@ -212,10 +212,6 @@ function NewBet() {
 
   async function confirm() {
     if (!slip) return;
-    if (spendingLocked) {
-      toast.error("Spending's locked until the bet beggar photo is in.");
-      return;
-    }
     const stake = Number(slip.stake ?? 0);
     const odds = Number(slip.odds ?? 0);
     if (!stake || !odds || !slip.selection) {
@@ -273,26 +269,17 @@ function NewBet() {
     );
   }
 
-  if (spendingLocked) {
-    const who = onBehalf ? onBehalf.display_name : "You";
-    return (
-      <AppShell title="Add a bet">
-        <div className="rounded-xl border border-border bg-card p-5">
-          <h1 className="font-display text-3xl tracking-wide">Spending's locked</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {who} {onBehalf ? "has" : "have"} a bet beggar photo to do first. That's what opens the
-            kitty back up.
-          </p>
-          <Button asChild className="mt-4 h-12 w-full text-base font-bold">
-            <Link to="/bet-beggar">Complete your bet beggar photo</Link>
-          </Button>
-        </div>
-      </AppShell>
-    );
-  }
-
   return (
     <AppShell title={onBehalf ? `Add a bet for ${onBehalf.display_name}` : "Add a bet"}>
+      {lockedMoney ? (
+        <div className="mb-4 rounded-xl border border-primary/40 bg-primary/10 p-3 text-sm">
+          {money(Number(lockedMoney.amount))} from the months you didn't bet is locked until the
+          photos are in.{" "}
+          <Link to="/bet-beggar" className="font-semibold underline underline-offset-2">
+            Complete your bet beggar photo
+          </Link>
+        </div>
+      ) : null}
       {onBehalf ? (
         <div className="mb-4 rounded-xl border border-primary/40 bg-primary/10 p-3 text-sm">
           Admin mode — this bet will be logged as{" "}

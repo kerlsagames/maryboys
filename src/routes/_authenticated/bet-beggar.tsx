@@ -7,10 +7,16 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { BET_BEGGAR_QUERY_KEY, useBetBeggarTasks } from "@/hooks/useBetBeggar";
+import {
+  BET_BEGGAR_LOCKS_KEY,
+  BET_BEGGAR_QUERY_KEY,
+  useBetBeggarLocks,
+  useBetBeggarTasks,
+} from "@/hooks/useBetBeggar";
 import { useMembers } from "@/hooks/useClubData";
 import { supabase } from "@/integrations/supabase/client";
 import { drawChallenge } from "@/lib/betBeggar";
+import { money } from "@/lib/club";
 
 const BUCKET = "bet-beggar";
 const MAX_PHOTO_BYTES = 12 * 1024 * 1024;
@@ -93,6 +99,7 @@ function BetBeggarBoard({
   isAdmin: boolean;
 }) {
   const members = useMembers();
+  const locks = useBetBeggarLocks(true);
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
   const [showJob, setShowJob] = useState(false);
@@ -102,13 +109,16 @@ function BetBeggarBoard({
   const nameOf = (id: string) =>
     members.data?.find((member) => member.id === id)?.display_name ?? "Someone";
 
-  const mine = tasks.find((task) => task.user_id === userId && task.submitted_at == null) ?? null;
-  const mineDone =
-    [...tasks].reverse().find((task) => task.user_id === userId && task.submitted_at != null) ??
-    null;
+  const mineOpen = tasks.filter((task) => task.user_id === userId && task.submitted_at == null);
+  const mineDone = tasks.filter((task) => task.user_id === userId && task.submitted_at != null);
+  const mine = mineOpen[0] ?? null;
+  const myLock = (locks.data ?? []).find((lock) => lock.user_id === userId) ?? null;
+  const lockedAmount = myLock && myLock.released_at == null ? Number(myLock.amount) : 0;
   const openTasks = tasks.filter((task) => task.submitted_at == null);
   const doneTasks = tasks.filter((task) => task.submitted_at != null);
   const jobOpen = Boolean(mine && (showJob || mine.revealed_at));
+  const photosLeft = mineOpen.length;
+  const photoLabel = photosLeft === 1 ? "1 photo" : `${photosLeft} photos`;
 
   async function receive() {
     if (!mine) return;
@@ -160,8 +170,15 @@ function BetBeggarBoard({
         .update({ photo_path: path, submitted_at: new Date().toISOString() })
         .eq("id", mine.id);
       if (error) throw error;
-      toast.success("Photo's in. You're done.");
+      const remaining = mineOpen.length - 1;
+      toast.success(
+        remaining > 0
+          ? `Photo's in. ${remaining} to go before the ${money(lockedAmount)} opens.`
+          : `Photo's in. ${money(lockedAmount)} is back in the kitty.`,
+      );
       await queryClient.invalidateQueries({ queryKey: BET_BEGGAR_QUERY_KEY });
+      await queryClient.invalidateQueries({ queryKey: BET_BEGGAR_LOCKS_KEY });
+      await queryClient.invalidateQueries({ queryKey: ["bonus-credits"] });
     } catch (error) {
       toast.error(errorText(error, "Couldn't upload that photo."));
     } finally {
@@ -184,7 +201,9 @@ function BetBeggarBoard({
               {receiving ? "Getting your challenge…" : "Complete your bet beggar photo"}
             </button>
             <p className="text-center text-sm text-muted-foreground">
-              Hit that. Your job's already been drawn. Do the photo and your spending opens back up.
+              {lockedAmount > 0
+                ? `${money(lockedAmount)} from the months you didn't bet is locked. ${photoLabel} to unlock it.`
+                : `Hit that. ${photoLabel} still to send.`}
             </p>
             {jobOpen ? (
               <div
@@ -221,17 +240,21 @@ function BetBeggarBoard({
                   Upload the photo
                 </Button>
                 <p className="text-xs text-muted-foreground">
-                  That's the proof. Once it's in, spending opens back up and the popup leaves you
-                  alone.
+                  {photosLeft > 1
+                    ? `Photo 1 of ${photosLeft}. The ${money(lockedAmount)} stays locked until they're all in.`
+                    : `That's the last one. The ${money(lockedAmount)} opens when this photo is in.`}
                 </p>
               </div>
             ) : null}
           </section>
-        ) : mineDone ? (
+        ) : mineDone.length > 0 ? (
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
-            <h2 className="font-display text-3xl tracking-wide">Photo's in. Spending's open.</h2>
-            <p className="text-sm text-muted-foreground">{mineDone.challenge}</p>
-            {mineDone.photo_path ? <BeggarPhoto path={mineDone.photo_path} /> : null}
+            <h2 className="font-display text-3xl tracking-wide">Photos are in.</h2>
+            <p className="text-sm text-muted-foreground">
+              {myLock?.released_at
+                ? `${money(Number(myLock.amount))} is back in the kitty.`
+                : "The money's unlocked."}
+            </p>
           </section>
         ) : (
           <section className="rounded-2xl border border-border bg-card p-4">
@@ -256,17 +279,24 @@ function BetBeggarBoard({
             <p className="text-sm text-muted-foreground">Nobody's holding a job right now.</p>
           ) : (
             <ul className="space-y-1.5">
-              {openTasks.map((task) => (
-                <li
-                  key={task.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2"
-                >
-                  <span className="text-sm font-semibold">{nameOf(task.user_id)}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {task.revealed_at ? "Got the challenge" : "Hasn't opened it"}
-                  </span>
-                </li>
-              ))}
+              {[...new Set(openTasks.map((task) => task.user_id))].map((id) => {
+                const count = openTasks.filter((task) => task.user_id === id).length;
+                const lock = (locks.data ?? []).find(
+                  (row) => row.user_id === id && row.released_at == null,
+                );
+                return (
+                  <li
+                    key={id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2"
+                  >
+                    <span className="text-sm font-semibold">{nameOf(id)}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {count === 1 ? "1 photo" : `${count} photos`}
+                      {lock ? ` · ${money(Number(lock.amount))} locked` : ""}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

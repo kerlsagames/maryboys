@@ -6,20 +6,49 @@ export { BET_BEGGAR_BANK };
 export const DOG_POSE_CHALLENGE = BET_BEGGAR_BANK[0];
 
 /**
- * The eight jobs already drawn. Richie is pinned to the dog pose.
- * The other seven are the next draws from the same bank, in member-key order
- * of a fixed shuffle, so the photo each of them owes doesn't change.
+ * One photo per month they didn't bet their money. The dollars stay locked
+ * until every photo for that person is in. Richie's first job is the dog pose.
  */
-export const SEEDED_BET_BEGGARS = {
-  RICHIE: BET_BEGGAR_BANK[0],
-  SKIP: BET_BEGGAR_BANK[1],
-  TUCKA: BET_BEGGAR_BANK[2],
-  SANGA: BET_BEGGAR_BANK[3],
-  HAWTHORN: BET_BEGGAR_BANK[4],
-  ARAM: BET_BEGGAR_BANK[5],
-  GRIFFO: BET_BEGGAR_BANK[6],
-  HEADO: BET_BEGGAR_BANK[7],
-} as const;
+export const BET_BEGGAR_ROSTER = [
+  { memberKey: "SKIP", jobs: 5, locked: 180 },
+  { memberKey: "GRIFFO", jobs: 2, locked: 70 },
+  { memberKey: "RICHIE", jobs: 2, locked: 70 },
+  { memberKey: "HAWTHORN", jobs: 2, locked: 55 },
+  { memberKey: "CAMO", jobs: 2, locked: 40 },
+  { memberKey: "SANGA", jobs: 1, locked: 40 },
+  { memberKey: "DAZ", jobs: 1, locked: 20 },
+  { memberKey: "TUCKA", jobs: 1, locked: 10 },
+] as const;
+
+const SEED_ORDER = [
+  "RICHIE",
+  "SKIP",
+  "GRIFFO",
+  "HAWTHORN",
+  "CAMO",
+  "SANGA",
+  "DAZ",
+  "TUCKA",
+] as const;
+
+export function assignSeededChallenges() {
+  const used = new Set<string>();
+  const rows: { memberKey: string; challenge: string }[] = [];
+  for (const memberKey of SEED_ORDER) {
+    const person = BET_BEGGAR_ROSTER.find((row) => row.memberKey === memberKey);
+    if (!person) continue;
+    for (let index = 0; index < person.jobs; index += 1) {
+      const challenge =
+        memberKey === "RICHIE" && index === 0
+          ? DOG_POSE_CHALLENGE
+          : BET_BEGGAR_BANK.find((line) => !used.has(line));
+      if (!challenge) break;
+      used.add(challenge);
+      rows.push({ memberKey, challenge });
+    }
+  }
+  return rows;
+}
 
 /** Prefer a job nobody else has already been given. */
 export function drawChallenge(used: readonly (string | null | undefined)[]) {

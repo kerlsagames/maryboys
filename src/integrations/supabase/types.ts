@@ -138,6 +138,27 @@ export type Database = {
           },
         ]
       }
+      bet_beggar_locks: {
+        Row: {
+          amount: number
+          created_at: string
+          released_at: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          released_at?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          released_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       bet_beggar_tasks: {
         Row: {
           challenge: string | null
